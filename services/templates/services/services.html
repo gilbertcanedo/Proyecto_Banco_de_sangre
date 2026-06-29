@@ -1,0 +1,93 @@
+{% extends 'core/base.html' %}
+
+{% load static %}
+
+{% block title %}Servicios{% endblock %}
+
+{% block content %}
+
+<style>
+/* === REPARACIÓN DE RESPONSIVIDAD "BUSINESS CASUAL" === */
+
+@media (max-width: 991.98px) {
+    /* 1. Forzar que las secciones no tengan un ancho fijo */
+    .product-item {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        width: 100% !important;
+        margin-bottom: 3rem !important;
+    }
+
+    /* 2. El título: quitar posición absoluta y centrarlo */
+    .product-item .product-item-title {
+        position: relative !important;
+        z-index: 1 !important;
+        width: 100% !important;
+        margin: 0 0 -2rem 0 !important; /* Superponer un poco sobre la imagen */
+    }
+
+    /* 3. La descripción: quitar posición absoluta y centrarla */
+    .product-item .product-item-description {
+        position: relative !important;
+        z-index: 1 !important;
+        width: 100% !important;
+        margin: -2rem 0 0 0 !important; /* Superponer un poco bajo la imagen */
+    }
+
+    /* 4. Los cuadros de fondo (bg-faded): asegurar que se ajusten al ancho */
+    .product-item .bg-faded {
+        width: 90% !important;
+        margin: 0 auto !important;
+        padding: 2rem !important;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    /* 5. La imagen: asegurar que no se desborde */
+    .product-item-img {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        margin: 0 auto !important;
+        object-fit: cover !important;
+    }
+
+    /* Ajuste de fuentes para móviles */
+    .section-heading-lower {
+        font-size: 2.5rem !important;
+        line-height: 1 !important;
+    }
+    .section-heading-upper {
+        font-size: 1rem !important;
+    }
+}
+</style>
+
+  {% for service in services %}
+  <section class="page-section">
+    <div class="container">
+      <div class="product-item">
+        
+        <div class="product-item-title d-flex">
+          <div class="bg-faded p-5 d-flex me-auto rounded">
+            <h2 class="section-heading mb-0">
+              <span class="section-heading-upper">{{service.subtitle}}</span>
+              <span class="section-heading-lower">{{service.title}}</span>
+            </h2>
+          </div>
+        </div>
+
+        <img class="product-item-img mx-auto d-flex rounded img-fluid mb-3 mb-lg-0" src="{{service.image.url}}" alt="">
+
+        <div class="product-item-description d-flex ms-auto">
+          <div class="bg-faded p-5 rounded">
+            <p class="mb-0">{{service.content}} </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+
+{% endblock %}

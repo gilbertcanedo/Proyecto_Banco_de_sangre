@@ -1,0 +1,21 @@
+<li>
+  <a>
+    <i class="fa fa-times-circle"></i>
+    Rechazos
+    <span class="fa fa-chevron-down"></span>
+  </a>
+
+  <ul class="nav child_menu">
+    <li>
+      <a href="{% url 'rechazos:rechazo_donante_listar' %}">
+        Rechazos de Donantes
+      </a>
+    </li>
+
+    <li>
+      <a href="{% url 'rechazos:posible_rechazo_listar' %}">
+        Posibles Rechazos
+      </a>
+    </li>
+  </ul>
+</li>

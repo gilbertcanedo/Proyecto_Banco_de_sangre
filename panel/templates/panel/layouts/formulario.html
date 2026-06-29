@@ -1,0 +1,40 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="{% block icono_formulario %}fa fa-edit{% endblock %}"></i>
+          {% block titulo_formulario %}Formulario{% endblock %}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        {% block buscador_previo %}
+        {% endblock %}
+
+        <form method="post" class="form-horizontal form-label-left" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          {% block contenido_formulario %}
+          {% endblock %}
+
+          {% block botones_formulario %}
+          {% endblock %}
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,88 @@
+{% load static %}
+
+<style>
+  .reporte-banco-header {
+    display: none;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+
+    #area_reporte,
+    #area_reporte * {
+      visibility: visible;
+    }
+
+    #area_reporte {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      padding: 15mm;
+    }
+
+    .no-print {
+      display: none !important;
+    }
+
+    .reporte-banco-header {
+      display: block;
+      text-align: center;
+      margin-bottom: 15px;
+      border-bottom: 2px solid #000;
+      padding-bottom: 8px;
+    }
+
+    .reporte-banco-header h3,
+    .reporte-banco-header h4,
+    .reporte-banco-header p {
+      margin: 2px 0;
+      color: #000;
+    }
+
+    table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+      font-size: 10.5px;
+    }
+
+    table th,
+    table td {
+      border: 1px solid #000 !important;
+      padding: 4px !important;
+      color: #000 !important;
+    }
+
+    table th {
+      background: #eaeaea !important;
+      font-weight: bold;
+    }
+
+    @page {
+      size: landscape;
+      margin: 10mm;
+    }
+  }
+</style>
+
+<div class="reporte-banco-header">
+  <h3>BANCO DE SANGRE</h3>
+  <h4>{{ titulo_reporte }}</h4>
+
+  <p>
+    {% if fecha_inicio or fecha_fin %}
+      Periodo:
+      {{ fecha_inicio|default:"-" }}
+      al
+      {{ fecha_fin|default:"-" }}
+    {% else %}
+      Periodo: Todos los registros
+    {% endif %}
+  </p>
+
+  <p>
+    Fecha de impresión: {% now "d/m/Y H:i" %}
+  </p>
+</div>

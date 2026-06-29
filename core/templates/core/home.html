@@ -1,0 +1,123 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Inicio{% endblock %}
+
+{% block content %}
+
+<style>
+/* === Transición suave para el texto === */
+.intro-text {
+    transition: all 0.3s ease;
+}
+
+/* === Ajustes para móviles (Pantallas pequeñas) === */
+@media (max-width: 991px) {
+    .intro-text {
+        position: relative !important;      /* Ya no flota sobre la imagen */
+        top: auto !important;
+        left: auto !important;
+        transform: none !important;
+        width: 100% !important;
+        max-width: none !important;
+        background: rgba(255, 255, 255, 1) !important; /* Fondo sólido para legibilidad */
+        margin-top: -30px;                   /* Solapamiento visual con la imagen */
+        padding: 30px !important;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        z-index: 11; /* Asegura que esté sobre la imagen */
+    }
+
+    /* Estilos para la imagen única en móviles */
+    .intro-img-container .intro-img {
+        height: 300px !important;           /* Altura fija en móviles */
+        width: 100%;
+        object-fit: cover;                  /* Mantiene proporción cubriendo el área */
+        border-radius: 10px;
+    }
+
+    .section-heading-lower {
+        font-size: 2rem !important;         /* Ajuste de título en móvil */
+    }
+}
+
+/* === Ajustes para Escritorio (Pantallas grandes) === */
+.intro {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Contenedor de la imagen única */
+.intro-img-container {
+    width: 100%;
+}
+
+.intro-img-container .intro-img {
+    height: 450px; /* Altura predeterminada (tablets/laptops pequeñas) */
+    width: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+@media (min-width: 992px) {
+    /* Texto encima de la imagen única en escritorio */
+    .intro-text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 10;
+        width: 60%;
+        max-width: 420px;
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 10px;
+        padding: 25px 30px;
+    }
+
+    /* Altura de la imagen en escritorio grande */
+    .intro-img-container .intro-img {
+        height: 520px;
+    }
+}
+</style>
+
+<section class="page-section clearfix">
+    <div class="container">
+        <div class="intro">
+
+            <div class="intro-img-container mb-3 mb-lg-0 rounded shadow">
+                <img src="{% static 'core/img/intro3.png' %}" class="intro-img d-block w-100 rounded" alt="Imagen de Introducción">
+            </div>
+
+            <div class="intro-text text-center bg-faded rounded shadow">
+                <h2 class="section-heading mb-4">
+                    <span class="section-heading-upper text-primary">transfusiones seguras</span>
+                    <span class="section-heading-lower">la sangre es vida</span>
+                </h2>
+                <p class="mb-3">COMPARTE LA VIDA, COMPÁRTELA A MENUDO</p>
+                <div class="intro-button mx-auto">
+                    <a class="btn btn-primary btn-xl" href="{% url 'store' %}">Visítanos</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<section class="page-section cta">
+    <div class="container">
+        <div class="row">
+            <div class="col-xl-9 mx-auto">
+                <div class="cta-inner text-center rounded shadow">
+                    <h2 class="section-heading mb-4">
+                        <span class="section-heading-upper">Compromiso total</span>
+                        <span class="section-heading-lower">Garantizado</span>
+                    </h2>
+                    <p class="mb-0">Transfusión segura.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,332 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+  .select2-container .select2-selection--single {
+    height: 38px !important;
+    padding-top: 4px;
+  }
+
+  .info-etapa-card {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    background: #f8fbff;
+    padding: 15px;
+    margin-bottom: 20px;
+  }
+
+  .info-etapa-title {
+    font-weight: 700;
+    color: #2A3F54;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #d9dee4;
+    padding-bottom: 8px;
+  }
+
+  .info-item {
+    margin-bottom: 8px;
+  }
+
+  .info-label {
+    font-weight: 700;
+    color: #2A3F54;
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+
+  .info-value {
+    font-size: 14px;
+    color: #333;
+  }
+
+  .form-section-title {
+    margin-top: 10px;
+    margin-bottom: 15px;
+    padding: 10px 12px;
+    background: #2A3F54;
+    color: white;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 768px) {
+    .btn {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% with codigo_padre=donacion.codigobarrapadre_set.first %}
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-tint"></i> Extracción</h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="info-etapa-card">
+          <div class="info-etapa-title">
+            <i class="fa fa-info-circle"></i> Información de la Donación
+          </div>
+
+          <div class="row">
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Código de Barra</span>
+                <span class="info-value">
+                  {% if codigo_padre %}
+                    <strong>{{ codigo_padre.codigo }}</strong>
+                  {% else %}
+                    -
+                  {% endif %}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Centro de Donación</span>
+                <span class="info-value">{{ donacion.centro_donacion_fk|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Código Donante</span>
+                <span class="info-value">{{ donacion.donante_fk.codigo_donante|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Fecha Donación</span>
+                <span class="info-value">{{ donacion.fecha|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Nombre completo del donante</span>
+                <span class="info-value"><strong>{{ donacion.donante_fk }}</strong></span>
+              </div>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Edad</span>
+                <span class="info-value">{{ donacion.donante_fk.edad|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Sexo</span>
+                <span class="info-value">{{ donacion.donante_fk.sexo|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Previa Serología</span>
+                <span class="info-value">
+                  {% if donacion.extraccion_previa_serologia %}
+                    <span class="badge badge-info">SÍ</span>
+                  {% else %}
+                    <span class="badge badge-secondary">NO</span>
+                  {% endif %}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Etapa / Estado</span>
+                <span class="info-value">
+                  {{ donacion.etapa_fk|default:"-" }} /
+                  {{ donacion.estado_donacion_fk|default:"-" }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form method="post" class="form-horizontal form-label-left">
+          {% csrf_token %}
+
+          <div class="form-section-title">
+            <i class="fa fa-edit"></i> Datos de extracción
+          </div>
+
+          <div class="row">
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Código Único</label>
+                {{ form.codigo_unico }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Fecha Extracción</label>
+                {{ form.fecha_extraccion }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Bolsa Producción</label>
+                {{ form.bolsa_produccion_fk }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Hora Inicio</label>
+                {{ form.hora_extraccion_inicio }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Hora Final</label>
+                {{ form.hora_extraccion_final }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Duración</label>
+                {{ form.duracion }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Peso Extracto</label>
+                {{ form.peso_extracto }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Número Tubuladura</label>
+                {{ form.numero_tubuladura }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Lote</label>
+                {{ form.lote }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Tipo Reacción</label>
+                {{ form.tipo_reaccion_fk }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Resultado</label>
+                {{ form.resultado_fk }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <label>Brazo</label><br>
+              {{ form.brazo }}
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <label>Reacciones</label><br>
+              {{ form.reacciones }}
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <label>Refrigerio</label><br>
+              {{ form.refrigerio }}
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <label>Incentivo</label><br>
+              {{ form.incentivo }}
+            </div>
+
+            <div class="col-md-12 col-sm-12">
+              <div class="form-group">
+                <label>Observación</label>
+                {{ form.observacion }}
+              </div>
+            </div>
+
+          </div>
+
+          {% if form.errors %}
+            <div class="alert alert-danger">
+              Revise los campos marcados.
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="form-group" style="margin-top:30px;">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i> Registrar Extracción
+            </button>
+            
+
+            <a href="{% url 'procesos:extraccion_panel' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i> Volver al Panel
+            </a>
+
+            <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-primary">
+              <i class="fa fa-eye"></i> Ver Seguimiento
+            </a>
+            {% if etapa_actual_rechazo %}
+              <a href="{% url 'rechazos:rechazo_donante_crear' donacion.id etapa_actual_rechazo.id %}" class="btn btn-danger">
+                <i class="fa fa-times"></i>
+                Rechazo
+              </a>
+            {% endif %}
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Escriba para buscar...',
+    allowClear: true
+  });
+});
+</script>
+{% endblock %}

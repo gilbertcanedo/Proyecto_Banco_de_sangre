@@ -1,0 +1,625 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+  .select2-container .select2-selection--single {
+    height: 38px !important;
+    padding-top: 4px;
+  }
+
+  .lab-info-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f8fbff;
+    margin-bottom: 20px;
+  }
+
+  .lab-info-title {
+    font-weight: bold;
+    color: #2A3F54;
+    border-bottom: 1px solid #d9dee4;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .info-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #2A3F54;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .info-value {
+    font-size: 14px;
+  }
+
+  .tab-content {
+    border: 1px solid #ddd;
+    border-top: none;
+    padding: 20px;
+    background: #fff;
+  }
+
+  @media (max-width: 768px) {
+    .btn {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% with codigo_padre=donacion.codigobarrapadre_set.first %}
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-flask"></i>
+          Laboratorio de Inmunohematología
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="lab-info-box">
+          <div class="lab-info-title">
+            <i class="fa fa-info-circle"></i>
+            Datos de Identificación
+          </div>
+
+          <div class="row">
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Barra</span>
+              <span class="info-value">
+                {% if codigo_padre %}
+                  <strong>{{ codigo_padre.codigo }}</strong>
+                {% else %}
+                  -
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Donante</span>
+              <span class="info-value">
+                {{ donacion.donante_fk.codigo_donante|default:"-" }}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Donante</span>
+              <span class="info-value">
+                ***************************
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Grupo Confirmado</span>
+              <span class="info-value">
+                {{ laboratorio.grupo_sanguineo_fk|default:"-" }}
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+        <ul class="nav nav-tabs" role="tablist">
+
+          <li class="nav-item">
+            <a class="nav-link active" href="#fenotipaje" role="tab" data-toggle="tab">
+              FENOTIPAJE / SUB GRUPOS
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="#anticuerpos" role="tab" data-toggle="tab">
+              ANTICUERPOS IRREGULARES
+            </a>
+          </li>
+
+        </ul>
+
+        <div class="tab-content">
+
+          <div role="tabpanel" class="tab-pane active" id="fenotipaje">
+
+            <div class="row">
+
+              <div class="col-md-5 col-sm-12">
+
+                <h4>
+                  <i class="fa fa-edit"></i>
+                  Registrar Fenotipaje/Subgrupo
+                </h4>
+
+                <div id="mensaje_detalle1"></div>
+
+                <form id="form_detalle1">
+                  {% csrf_token %}
+
+                  <div class="form-group">
+                    <label>Prueba Laboratorio</label>
+                    {{ detalle1_form.pruebas_laboratorio_fk }}
+                  </div>
+
+                  <div class="form-group">
+                    <label>Reactivo</label>
+                    {{ detalle1_form.reactivo_fk }}
+                  </div>
+
+                  <div class="form-group">
+                    <label>Subgrupo Sanguíneo</label>
+                    {{ detalle1_form.subgrupo_sanguineo_fk }}
+                  </div>
+
+                  <div class="form-group">
+                    <label>Indicaciones</label>
+                    {{ detalle1_form.indicaciones }}
+                  </div>
+
+                  <button type="button" id="btn_guardar_detalle1" class="btn btn-success">
+                    <i class="fa fa-save"></i>
+                    Registrar
+                  </button>
+                </form>
+
+              </div>
+
+              <div class="col-md-7 col-sm-12">
+
+                <h4>
+                  <i class="fa fa-list"></i>
+                  Registros realizados
+                </h4>
+
+                <div class="table-responsive">
+                  <table class="table table-bordered table-striped" id="tabla_detalle1">
+                    <thead>
+                      <tr>
+                        <th>Prueba</th>
+                        <th>Reactivo</th>
+                        <th>Subgrupo</th>
+                        <th>Indicaciones</th>
+                        <th>Acción</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {% for d in detalles1 %}
+                        <tr id="detalle1_{{ d.id }}">
+                          <td>{{ d.pruebas_laboratorio_fk|default:"-" }}</td>
+                          <td>{{ d.reactivo_fk|default:"-" }}</td>
+                          <td>{{ d.subgrupo_sanguineo_fk|default:"-" }}</td>
+                          <td>{{ d.indicaciones|default:"-" }}</td>
+                          <td>
+                            <a href="/laboratorio/inmunohematologia/detalle1/${data.id}/editar/"
+                              class="btn btn-primary btn-sm">
+                              <i class="fa fa-edit"></i>
+                              Editar
+                            </a>
+
+                            <button type="button"
+                                    class="btn btn-danger btn-sm btn-eliminar-detalle1"
+                                    data-id="${data.id}">
+                              <i class="fa fa-trash"></i>
+                              Borrar
+                            </button>
+                          </td>
+                        </tr>
+                      {% empty %}
+                        <tr id="detalle1_vacio">
+                          <td colspan="5" class="text-center">
+                            No hay registros todavía.
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <div role="tabpanel" class="tab-pane" id="anticuerpos">
+
+            <div class="row">
+
+              <div class="col-md-5 col-sm-12">
+
+                <h4>
+                  <i class="fa fa-edit"></i>
+                  Registrar Anticuerpo Irregular
+                </h4>
+
+                <div id="mensaje_detalle2"></div>
+
+                <form id="form_detalle2">
+                  {% csrf_token %}
+
+                  <div class="form-group">
+                    <label>Prueba Laboratorio</label>
+                    {{ detalle2_form.pruebas_laboratorio_fk }}
+                  </div>
+
+                  <div class="form-group">
+                    <label>Reactivo</label>
+                    {{ detalle2_form.reactivo_fk }}
+                  </div>
+
+                  <div class="form-group">
+                    <label>Anticuerpo Irregular</label>
+                    {{ detalle2_form.anticuerpos_irregulares_fk }}
+                  </div>
+
+                  <div class="form-group">
+                    <label>Indicaciones</label>
+                    {{ detalle2_form.indicaciones }}
+                  </div>
+
+                  <button type="button" id="btn_guardar_detalle2" class="btn btn-success">
+                    <i class="fa fa-save"></i>
+                    Registrar
+                  </button>
+                </form>
+
+              </div>
+
+              <div class="col-md-7 col-sm-12">
+
+                <h4>
+                  <i class="fa fa-list"></i>
+                  Registros realizados
+                </h4>
+
+                <div class="table-responsive">
+                  <table class="table table-bordered table-striped" id="tabla_detalle2">
+                    <thead>
+                      <tr>
+                        <th>Prueba</th>
+                        <th>Reactivo</th>
+                        <th>Anticuerpo</th>
+                        <th>Indicaciones</th>
+                        <th>Acción</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {% for d in detalles2 %}
+                        <tr id="detalle2_{{ d.id }}">
+                          <td>{{ d.pruebas_laboratorio_fk|default:"-" }}</td>
+                          <td>{{ d.reactivo_fk|default:"-" }}</td>
+                          <td>{{ d.anticuerpos_irregulares_fk|default:"-" }}</td>
+                          <td>{{ d.indicaciones|default:"-" }}</td>
+                          <td>
+                            <a href="/laboratorio/inmunohematologia/detalle2/${data.id}/editar/"
+                              class="btn btn-primary btn-sm">
+                              <i class="fa fa-edit"></i>
+                              Editar
+                            </a>
+
+                            <button type="button"
+                                    class="btn btn-danger btn-sm btn-eliminar-detalle2"
+                                    data-id="${data.id}">
+                              <i class="fa fa-trash"></i>
+                              Borrar
+                            </button>
+                          </td>
+                        </tr>
+                      {% empty %}
+                        <tr id="detalle2_vacio">
+                          <td colspan="5" class="text-center">
+                            No hay registros todavía.
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <hr>
+
+        <a href="{% url 'laboratorio:inmunohematologia_panel' %}" class="btn btn-secondary">
+          <i class="fa fa-arrow-left"></i>
+          Volver al Panel
+        </a>
+
+        <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-primary">
+          <i class="fa fa-eye"></i>
+          Ver Seguimiento
+        </a>
+
+       {% if mostrar_finalizar %}
+          <button type="button" id="btn_finalizar_inmunohematologia" class="btn btn-success">
+            <i class="fa fa-check"></i>
+            Registrar Todo
+          </button>
+        {% else %}
+          <a href="{% url 'laboratorio:inmunohematologia_listar' %}" class="btn btn-success">
+            <i class="fa fa-save"></i>
+            Finalizar modificación
+          </a>
+        {% endif %}
+        <button type="button" class="btn btn-danger">
+          <i class="fa fa-times"></i>
+          Rechazo
+        </button>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+{% if mostrar_finalizar %}
+<div class="modal fade" id="modalConfirmarFinalizar" tabindex="-1" role="dialog" aria-labelledby="modalConfirmarFinalizarLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title" id="modalConfirmarFinalizarLabel">
+          <i class="fa fa-check-circle"></i>
+          Confirmar registro final
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          ¿Está seguro de finalizar el registro de
+          <strong>Laboratorio de Inmunohematología</strong>?
+        </p>
+
+        <div class="alert alert-warning">
+          Al confirmar, el sistema avanzará la donación a la siguiente etapa del flujo.
+        </div>
+
+        <p>
+          Esta acción debe realizarse solo cuando los datos de grupo sanguíneo,
+          fenotipaje/subgrupos y anticuerpos irregulares hayan sido revisados.
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          Cancelar
+        </button>
+
+        <button type="button" id="btn_confirmar_finalizar_modal" class="btn btn-success">
+          <i class="fa fa-check"></i>
+          Confirmar y avanzar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Escriba para buscar...',
+    allowClear: true
+  });
+
+  function limpiarFormDetalle1() {
+    $("#form_detalle1")[0].reset();
+    $("#form_detalle1 .select2").val(null).trigger("change");
+  }
+
+  function limpiarFormDetalle2() {
+    $("#form_detalle2")[0].reset();
+    $("#form_detalle2 .select2").val(null).trigger("change");
+  }
+
+  $("#btn_guardar_detalle1").on("click", function() {
+    $.ajax({
+      url: "{% url 'laboratorio:inmunohematologia_detalle1_guardar_ajax' laboratorio.id %}",
+      method: "POST",
+      data: $("#form_detalle1").serialize(),
+      success: function(data) {
+        if (data.ok) {
+          $("#detalle1_vacio").remove();
+
+          $("#tabla_detalle1 tbody").append(`
+            <tr id="detalle1_${data.id}">
+              <td>${data.prueba || "-"}</td>
+              <td>${data.reactivo || "-"}</td>
+              <td>${data.subgrupo || "-"}</td>
+              <td>${data.indicaciones || "-"}</td>
+              <td>
+                <button type="button"
+                        class="btn btn-danger btn-sm btn-eliminar-detalle1"
+                        data-id="${data.id}">
+                  <i class="fa fa-trash"></i>
+                  Borrar
+                </button>
+              </td>
+            </tr>
+          `);
+
+          $("#mensaje_detalle1").html(`
+            <div class="alert alert-success">
+              Registro agregado correctamente.
+            </div>
+          `);
+
+          limpiarFormDetalle1();
+        }
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo registrar el detalle.";
+
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+
+        $("#mensaje_detalle1").html(`
+          <div class="alert alert-danger">
+            ${mensaje}
+          </div>
+        `);
+      }
+    });
+  });
+
+  $(document).on("click", ".btn-eliminar-detalle1", function() {
+    let id = $(this).data("id");
+
+    $.ajax({
+      url: `/laboratorio/inmunohematologia/detalle1/${id}/eliminar/`,
+      method: "POST",
+      data: {
+        csrfmiddlewaretoken: "{{ csrf_token }}"
+      },
+      success: function(data) {
+        if (data.ok) {
+          $(`#detalle1_${id}`).remove();
+        }
+      }
+    });
+  });
+
+  $("#btn_guardar_detalle2").on("click", function() {
+    $.ajax({
+      url: "{% url 'laboratorio:inmunohematologia_detalle2_guardar_ajax' laboratorio.id %}",
+      method: "POST",
+      data: $("#form_detalle2").serialize(),
+      success: function(data) {
+        if (data.ok) {
+          $("#detalle2_vacio").remove();
+
+          $("#tabla_detalle2 tbody").append(`
+            <tr id="detalle2_${data.id}">
+              <td>${data.prueba || "-"}</td>
+              <td>${data.reactivo || "-"}</td>
+              <td>${data.anticuerpo || "-"}</td>
+              <td>${data.indicaciones || "-"}</td>
+              <td>
+                <button type="button"
+                        class="btn btn-danger btn-sm btn-eliminar-detalle2"
+                        data-id="${data.id}">
+                  <i class="fa fa-trash"></i>
+                  Borrar
+                </button>
+              </td>
+            </tr>
+          `);
+
+          $("#mensaje_detalle2").html(`
+            <div class="alert alert-success">
+              Registro agregado correctamente.
+            </div>
+          `);
+
+          limpiarFormDetalle2();
+        }
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo registrar el detalle.";
+
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+
+        $("#mensaje_detalle2").html(`
+          <div class="alert alert-danger">
+            ${mensaje}
+          </div>
+        `);
+      }
+    });
+  });
+
+  $(document).on("click", ".btn-eliminar-detalle2", function() {
+    let id = $(this).data("id");
+
+    $.ajax({
+      url: `/laboratorio/inmunohematologia/detalle2/${id}/eliminar/`,
+      method: "POST",
+      data: {
+        csrfmiddlewaretoken: "{{ csrf_token }}"
+      },
+      success: function(data) {
+        if (data.ok) {
+          $(`#detalle2_${id}`).remove();
+        }
+      }
+    });
+  });
+       {% if mostrar_finalizar %}
+        $("#btn_finalizar_inmunohematologia").on("click", function() {
+        $("#modalConfirmarFinalizar").modal("show");
+        });
+
+        $("#btn_confirmar_finalizar_modal").on("click", function() {
+
+        let boton = $(this);
+        boton.prop("disabled", true).html('<i class="fa fa-spinner fa-spin"></i> Procesando...');
+
+        $.ajax({
+            url: "{% url 'laboratorio:inmunohematologia_finalizar' laboratorio.id %}",
+            method: "POST",
+            data: {
+            csrfmiddlewaretoken: "{{ csrf_token }}"
+            },
+            success: function(data) {
+            if (data.ok) {
+                $("#modalConfirmarFinalizar").modal("hide");
+                window.location.href = data.redirect_url;
+            }
+            },
+            error: function(xhr) {
+            let mensaje = "No se pudo finalizar Inmunohematología.";
+
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                mensaje = xhr.responseJSON.error;
+            }
+
+            boton.prop("disabled", false).html('<i class="fa fa-check"></i> Confirmar y avanzar');
+
+            $("#modalConfirmarFinalizar .modal-body").prepend(`
+                <div class="alert alert-danger">
+                ${mensaje}
+                </div>
+            `);
+            }
+        });
+
+        });
+      {% endif %}
+});
+</script>
+
+{% endblock %}

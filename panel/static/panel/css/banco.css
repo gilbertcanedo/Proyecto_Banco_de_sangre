@@ -1,0 +1,103 @@
+.banco-page-title {
+  margin-bottom: 18px;
+}
+
+.banco-page-title h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #2A3F54;
+}
+
+.banco-card {
+  border: 1px solid #e6e9ed;
+  border-radius: 6px;
+  background: #fff;
+  padding: 18px;
+  margin-bottom: 20px;
+}
+
+.banco-card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #2A3F54;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #e6e9ed;
+  padding-bottom: 8px;
+}
+
+.banco-card-title i {
+  margin-right: 6px;
+}
+
+.banco-actions {
+  margin-top: 25px;
+}
+
+.banco-search-box {
+  background: #f7f7f7;
+  border: 1px solid #e6e9ed;
+  border-radius: 6px;
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 768px) {
+  .banco-page-title h2 {
+    font-size: 18px;
+  }
+
+  .banco-card {
+    padding: 12px;
+  }
+
+  .btn {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+}
+
+/*======================================================
+    TARJETAS DEL SISTEMA
+======================================================*/
+
+.banco-card{
+
+    background:#ffffff;
+
+    border-radius:8px;
+
+    border:1px solid #d9dee4;
+
+    margin-bottom:20px;
+
+    overflow:hidden;
+
+    box-shadow:0 2px 4px rgba(0,0,0,.05);
+
+}
+
+.banco-card-title{
+
+    background:#2A3F54;
+
+    color:white;
+
+    padding:12px 18px;
+
+    font-size:16px;
+
+    font-weight:600;
+
+}
+
+.banco-card-title i{
+
+    margin-right:8px;
+
+}
+
+.banco-card-body{
+
+    padding:20px;
+
+}

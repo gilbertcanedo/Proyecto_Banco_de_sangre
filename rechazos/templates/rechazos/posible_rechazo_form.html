@@ -1,0 +1,156 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+  .select2-container .select2-selection--single {
+    height: 38px !important;
+    padding-top: 4px;
+  }
+
+  @media (max-width: 768px) {
+    .btn {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-edit"></i>
+          {{ titulo }}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="row">
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Clase de Rechazo</label>
+                {{ form.clase_rechazo_fk }}
+                {% for error in form.clase_rechazo_fk.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Nivel de Rechazo</label>
+                {{ form.nivel_rechazo_fk }}
+                {% for error in form.nivel_rechazo_fk.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Etapa</label>
+                {{ form.etapa_fk }}
+                {% for error in form.etapa_fk.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Días de Retorno</label>
+                {{ form.tiempo_retorno_dias }}
+                {% for error in form.tiempo_retorno_dias.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-12 col-sm-12">
+              <div class="form-group">
+                <label>Característica</label>
+                {{ form.caracteristica }}
+                {% for error in form.caracteristica.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-12 col-sm-12">
+              <div class="form-group">
+                <label>Descripción del Posible Rechazo</label>
+                {{ form.descripcion }}
+                {% for error in form.descripcion.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-12 col-sm-12">
+              <div class="form-group">
+                <label>Activo</label><br>
+                {{ form.activo }}
+                {% for error in form.activo.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+          </div>
+
+          {% if form.errors %}
+            <div class="alert alert-danger">
+              Revise los campos marcados.
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <button type="submit" class="btn btn-success">
+            <i class="fa fa-save"></i>
+            {{ boton }}
+          </button>
+
+          <a href="{% url 'rechazos:posible_rechazo_listar' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Volver
+          </a>
+
+        </form>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Escriba para buscar...',
+    allowClear: true
+  });
+});
+</script>
+{% endblock %}

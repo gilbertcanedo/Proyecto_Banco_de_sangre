@@ -1,0 +1,222 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-times-circle{% endblock %}
+{% block titulo_listado %}Rechazos de Donantes{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
+
+<style>
+  .solo-impresion {
+    display: none;
+  }
+
+  .reporte-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+  }
+
+  .reporte-tabla th,
+  .reporte-tabla td {
+    border: 1px solid #000;
+    padding: 4px;
+    color: #000;
+  }
+
+  .reporte-tabla th {
+    background: #eaeaea;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+
+    #area_reporte,
+    #area_reporte * {
+      visibility: visible;
+    }
+
+    #area_reporte {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      padding: 15mm;
+    }
+
+    .no-print {
+      display: none !important;
+    }
+
+    .solo-pantalla {
+      display: none !important;
+    }
+
+    .solo-impresion {
+      display: block !important;
+    }
+
+    @page {
+      size: landscape;
+      margin: 10mm;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block acciones_listado %}
+<div class="no-print">
+  <form method="get" class="form-inline" style="margin-bottom:15px;">
+    <label style="margin-right:5px;">Desde:</label>
+    <input type="date" name="fecha_inicio" class="form-control" value="{{ fecha_inicio|default:'' }}" style="margin-right:10px;">
+
+    <label style="margin-right:5px;">Hasta:</label>
+    <input type="date" name="fecha_fin" class="form-control" value="{{ fecha_fin|default:'' }}" style="margin-right:10px;">
+
+    <button type="submit" class="btn btn-primary">
+      <i class="fa fa-search"></i>
+      Consultar
+    </button>
+
+    <button type="button" onclick="window.print();" class="btn btn-secondary">
+      <i class="fa fa-print"></i>
+      Imprimir Informe
+    </button>
+  </form>
+</div>
+{% endblock %}
+
+{% block tabla_listado %}
+
+<div class="solo-pantalla">
+  <table id="tabla-rechazos" class="table table-bordered table-striped dt-responsive nowrap" style="width:100%;">
+    <thead>
+      <tr>
+        <th>Nro.</th>
+        <th>Fecha Rechazo</th>
+        <th>Donante</th>
+        <th>Etapa</th>
+        <th>Rechazo</th>
+        <th>Nivel</th>
+        <th>Fecha Retorno</th>
+        <th>Observación</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for r in rechazos %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ r.fecha_rechazo|default:"-" }}</td>
+          <td>{{ r.donante_fk|default:"-" }}</td>
+          <td>{{ r.posible_rechazo_fk.etapa_fk|default:"-" }}</td>
+          <td>{{ r.posible_rechazo_fk.descripcion|default:"-" }}</td>
+          <td>{{ r.posible_rechazo_fk.nivel_rechazo_fk|default:"-" }}</td>
+          <td>{{ r.fecha_retorno|default:"NO APLICA" }}</td>
+          <td>{{ r.observacion|default:"-" }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="8" class="text-center">
+            No existen rechazos registrados.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div id="area_reporte" class="solo-impresion">
+
+  {% include "panel/layouts/reporte_print.html" with titulo_reporte="INFORME DE RECHAZOS DE DONANTES" %}
+
+  <table class="reporte-tabla">
+    <thead>
+      <tr>
+        <th>Nro.</th>
+        <th>Fecha Rechazo</th>
+        <th>Donante</th>
+        <th>Etapa</th>
+        <th>Rechazo</th>
+        <th>Nivel</th>
+        <th>Fecha Retorno</th>
+        <th>Observación</th>
+        <th>Acción</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for r in rechazos %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ r.fecha_rechazo|default:"-" }}</td>
+          <td>{{ r.donante_fk|default:"-" }}</td>
+          <td>{{ r.posible_rechazo_fk.etapa_fk|default:"-" }}</td>
+          <td>{{ r.posible_rechazo_fk.descripcion|default:"-" }}</td>
+          <td>{{ r.posible_rechazo_fk.nivel_rechazo_fk|default:"-" }}</td>
+          <td>{{ r.fecha_retorno|default:"NO APLICA" }}</td>
+          <td>{{ r.observacion|default:"-" }}</td>
+          <td>
+            <a href="{% url 'rechazos:rechazo_donante_editar' r.id %}" class="btn btn-sm btn-primary">
+              <i class="fa fa-edit"></i>
+              Editar
+            </a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="9" style="text-align:center;">
+            No existen rechazos registrados.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <br>
+
+  <table class="reporte-tabla" style="width: 40%;">
+    <tr>
+      <th>Total registros</th>
+      <td>{{ rechazos|length }}</td>
+    </tr>
+  </table>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
+
+<script>
+$(document).ready(function() {
+  $('#tabla-rechazos').DataTable({
+    responsive: true,
+    pageLength: 10,
+    order: [[1, 'desc']],
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: {
+        next: "Siguiente",
+        previous: "Anterior"
+      },
+      zeroRecords: "No se encontraron registros",
+      infoEmpty: "No hay registros disponibles",
+      infoFiltered: "(filtrado de _MAX_ registros)"
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+      <div class="x_title">
+        <h2><i class="fa fa-tasks"></i> Seguimiento de Donación</h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        <div class="row">
+          <div class="col-md-5 col-sm-12">
+            <div class="x_panel">
+              <div class="x_title">
+                <h2><i class="fa fa-user"></i> Datos Generales</h2>
+                <div class="clearfix"></div>
+              </div>
+              <div class="x_content">
+                <p><strong>Donante:</strong> {{ donacion.donante_fk }}</p>
+                <p><strong>Estado:</strong> {{ donacion.estado_donacion_fk }}</p>
+                <p><strong>Etapa actual:</strong> {{ donacion.etapa_fk }}</p>
+                <p><strong>Citación:</strong> {{ donacion.citacion|yesno:"Sí,No" }}</p>
+                <p><strong>Pre-serología:</strong> {{ donacion.extraccion_previa_serologia|yesno:"Sí,No" }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-7 col-sm-12">
+            <div class="x_panel">
+              <div class="x_title">
+                <h2><i class="fa fa-road"></i> Etapas</h2>
+                <div class="clearfix"></div>
+              </div>
+              <div class="x_content table-responsive">
+
+                <table class="table table-bordered table-striped">
+                  <thead>
+                    <tr>
+                      <th>Etapa</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for item in etapas_control %}
+                      <tr>
+                        <td>{{ item.etapa_fk.nombre }}</td>
+                        <td>
+                          {% if item.estado == 'COMPLETADA' %}
+                            <span class="badge badge-success">COMPLETADA</span>
+                          {% elif item.estado == 'HABILITADA' %}
+                            <span class="badge badge-primary">HABILITADA</span>
+                          {% elif item.estado == 'BLOQUEADA' %}
+                            <span class="badge badge-warning">BLOQUEADA</span>
+                          {% else %}
+                            <span class="badge badge-danger">{{ item.estado }}</span>
+                          {% endif %}
+                        </td>
+                      </tr>
+                    {% empty %}
+                      <tr>
+                        <td colspan="2" class="text-center">Sin etapas registradas.</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <a href="{% url 'procesos:donacion_crear' %}" class="btn btn-success">
+          <i class="fa fa-plus"></i> Nueva Donación
+        </a>
+
+        <a href="{% url 'registrar_transfusion' %}" class="btn btn-secondary">
+          <i class="fa fa-home"></i> Inicio
+        </a>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

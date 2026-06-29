@@ -1,0 +1,27 @@
+<li>
+  <a>
+    <i class="fa fa-flask"></i>
+    Laboratorio
+    <span class="fa fa-chevron-down"></span>
+  </a>
+
+  <ul class="nav child_menu">
+    <li>
+      <a href="{% url 'laboratorio:inmunohematologia_panel' %}">
+        Inmunohematología
+      </a>
+    </li>
+
+    <li>
+      <a href="#">
+        Inmunoserología
+      </a>
+    </li>
+
+    <li>
+      <a href="{% url 'laboratorio:inmunohematologia_listar' %}">
+        Listado Inmunohematología
+      </a>
+    </li>
+  </ul>
+</li>

@@ -1,0 +1,46 @@
+<div class="form-group row">
+
+    <label class="col-xl-3 col-lg-3 col-md-12 col-sm-12 control-label">
+
+        {% if obligatorio %}
+            <strong>{{ titulo }}</strong>
+            <span class="text-danger">*</span>
+        {% else %}
+            {{ titulo }}
+        {% endif %}
+
+    </label>
+
+    <div class="col-xl-9 col-lg-9 col-md-12 col-sm-12">
+
+        <div class="input-group">
+
+            {% if icono %}
+            <div class="input-group-prepend">
+                <span class="input-group-text">
+                    <i class="{{ icono }}"></i>
+                </span>
+            </div>
+            {% endif %}
+
+            {{ campo }}
+
+        </div>
+
+        {% if ayuda %}
+            <small class="text-muted">
+                {{ ayuda }}
+            </small>
+        {% endif %}
+
+        {% if campo.errors %}
+            <div class="text-danger mt-1">
+                {% for error in campo.errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+    </div>
+
+</div>

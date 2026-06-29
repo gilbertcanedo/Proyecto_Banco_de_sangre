@@ -1,0 +1,258 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-user-md{% endblock %}
+{% block titulo_listado %}Tamizaje Clínico Registrado{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
+
+<style>
+  .solo-impresion {
+    display: none;
+  }
+
+  .reporte-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+  }
+
+  .reporte-tabla th,
+  .reporte-tabla td {
+    border: 1px solid #000;
+    padding: 4px;
+    color: #000;
+  }
+
+  .reporte-tabla th {
+    background: #eaeaea;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+
+    #area_reporte,
+    #area_reporte * {
+      visibility: visible;
+    }
+
+    #area_reporte {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      padding: 15mm;
+    }
+
+    .no-print {
+      display: none !important;
+    }
+
+    .solo-impresion {
+      display: block !important;
+    }
+
+    .solo-pantalla {
+      display: none !important;
+    }
+
+    @page {
+      size: landscape;
+      margin: 10mm;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block acciones_listado %}
+<div class="no-print">
+  <form method="get" class="form-inline" style="margin-bottom:15px;">
+    <label style="margin-right:5px;">Desde:</label>
+    <input type="date" name="fecha_inicio" class="form-control" value="{{ fecha_inicio|default:'' }}" style="margin-right:10px;">
+
+    <label style="margin-right:5px;">Hasta:</label>
+    <input type="date" name="fecha_fin" class="form-control" value="{{ fecha_fin|default:'' }}" style="margin-right:10px;">
+
+    <button type="submit" class="btn btn-primary">
+      <i class="fa fa-search"></i> Consultar
+    </button>
+
+    <button type="button" onclick="window.print();" class="btn btn-secondary">
+      <i class="fa fa-print"></i> Imprimir Informe
+    </button>
+
+    <a href="{% url 'procesos:tamizaje_clinico_panel' %}" class="btn btn-success">
+      <i class="fa fa-barcode"></i> Volver al Panel
+    </a>
+  </form>
+</div>
+{% endblock %}
+
+{% block tabla_listado %}
+
+<div class="solo-pantalla">
+  <table id="tabla-tamizaje-clinico" class="table table-bordered table-striped dt-responsive nowrap" style="width:100%;">
+    <thead>
+      <tr>
+        <th>Donación</th>
+        <th>Código Barra</th>
+        <th>Código Donante</th>
+        <th>Fecha</th>
+        <th>Donante</th>
+        <th>Apariencia</th>
+        <th>Inspección</th>
+        <th>Peso</th>
+        <th>Temperatura</th>
+        <th>Pulso</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for r in registros %}
+        <tr>
+          <td>{{ r.donacion_fk.id }}</td>
+
+          <td>
+            {% with codigo_padre=r.donacion_fk.codigobarrapadre_set.first %}
+              {% if codigo_padre %}
+                {{ codigo_padre.codigo }}
+              {% else %}
+                -
+              {% endif %}
+            {% endwith %}
+          </td>
+
+          <td>{{ r.donacion_fk.donante_fk.codigo_donante|default:"-" }}</td>
+          <td>{{ r.fecha_registro|default:"-" }}</td>
+          <td>{{ r.donacion_fk.donante_fk }}</td>
+          <td>{{ r.apariencia|default:"-" }}</td>
+          <td>{{ r.inspeccion_brazos|default:"-" }}</td>
+          <td>{{ r.peso|default:"-" }}</td>
+          <td>{{ r.temperatura_donante|default:"-" }}</td>
+          <td>{{ r.pulso|default:"-" }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="10" class="text-center">
+            No existen registros de Tamizaje Clínico.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div id="area_reporte" class="solo-impresion">
+
+  {% include "panel/layouts/reporte_print.html" with titulo_reporte="INFORME DE TAMIZAJE CLÍNICO" %}
+
+  <table class="reporte-tabla">
+    <thead>
+      <tr>
+        <th>Nro.</th>
+        <th>Código Barra</th>
+        <th>Código Donante</th>
+        <th>Fecha</th>
+        <th>Donante</th>
+        <th>Apariencia</th>
+        <th>Inspección</th>
+        <th>Peso</th>
+        <th>Temp.</th>
+        <th>Pulso</th>
+        <th>Presión</th>
+        <th>Comentario</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for r in registros %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+
+          <td>
+            {% with codigo_padre=r.donacion_fk.codigobarrapadre_set.first %}
+              {% if codigo_padre %}
+                {{ codigo_padre.codigo }}
+              {% else %}
+                -
+              {% endif %}
+            {% endwith %}
+          </td>
+
+          <td>{{ r.donacion_fk.donante_fk.codigo_donante|default:"-" }}</td>
+          <td>{{ r.fecha_registro|default:"-" }}</td>
+          <td>{{ r.donacion_fk.donante_fk }}</td>
+          <td>{{ r.apariencia|default:"-" }}</td>
+          <td>{{ r.inspeccion_brazos|default:"-" }}</td>
+          <td>{{ r.peso|default:"-" }}</td>
+          <td>{{ r.temperatura_donante|default:"-" }}</td>
+          <td>{{ r.pulso|default:"-" }}</td>
+          <td>
+            {{ r.presion_arterial_sistolica|default:"-" }}/{{ r.presion_diastolica|default:"-" }}
+          </td>
+          <td>{{ r.comentario|default:"-" }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="12" style="text-align:center;">
+            No existen registros de Tamizaje Clínico.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <br>
+
+  <table class="reporte-tabla" style="width: 40%;">
+    <tr>
+      <th>Total registros</th>
+      <td>{{ registros|length }}</td>
+    </tr>
+  </table>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
+
+<script>
+$(document).ready(function() {
+  $('#tabla-tamizaje-clinico').DataTable({
+    responsive: true,
+    pageLength: 10,
+    order: [[0, 'desc']],
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: {
+        next: "Siguiente",
+        previous: "Anterior"
+      },
+      zeroRecords: "No se encontraron registros",
+      infoEmpty: "No hay registros disponibles",
+      infoFiltered: "(filtrado de _MAX_ registros)"
+    }
+  });
+
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get("imprimir") === "1") {
+    setTimeout(function() {
+      window.print();
+    }, 600);
+  }
+});
+</script>
+{% endblock %}

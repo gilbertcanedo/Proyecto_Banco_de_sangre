@@ -1,0 +1,73 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-edit"></i>
+          Editar Rechazo de Donante
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          <strong>Donante:</strong> {{ rechazo.donante_fk }} <br>
+          <strong>Etapa:</strong> {{ rechazo.posible_rechazo_fk.etapa_fk }} <br>
+          <strong>Rechazo:</strong> {{ rechazo.posible_rechazo_fk.descripcion }} <br>
+          <strong>Nivel:</strong> {{ rechazo.posible_rechazo_fk.nivel_rechazo_fk }}
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="row">
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Fecha Retorno</label>
+                {{ form.fecha_retorno }}
+              </div>
+            </div>
+
+            <div class="col-md-8 col-sm-12">
+              <div class="form-group">
+                <label>Característica Personalizada</label>
+                {{ form.caracteristica_personalizada }}
+              </div>
+            </div>
+
+            <div class="col-md-12 col-sm-12">
+              <div class="form-group">
+                <label>Observación</label>
+                {{ form.observacion }}
+              </div>
+            </div>
+
+          </div>
+
+          <button type="submit" class="btn btn-success">
+            <i class="fa fa-save"></i>
+            Guardar Cambios
+          </button>
+
+          <a href="{% url 'rechazos:rechazo_donante_listar' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Volver
+          </a>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

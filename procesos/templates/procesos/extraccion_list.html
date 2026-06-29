@@ -1,0 +1,223 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .reporte-header {
+    display: none;
+  }
+
+  .filtros-card {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: #f8fbff;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+
+    #area_reporte,
+    #area_reporte * {
+      visibility: visible;
+    }
+
+    #area_reporte {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      padding: 20px;
+    }
+
+    .no-print {
+      display: none !important;
+    }
+
+    .reporte-header {
+      display: block;
+      text-align: center;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #000;
+      padding-bottom: 10px;
+    }
+
+    .reporte-header h3,
+    .reporte-header h4,
+    .reporte-header p {
+      margin: 2px 0;
+      color: #000;
+    }
+
+    table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+      font-size: 11px;
+    }
+
+    table th,
+    table td {
+      border: 1px solid #000 !important;
+      padding: 4px !important;
+      color: #000 !important;
+    }
+
+    table th {
+      background: #eaeaea !important;
+      font-weight: bold;
+    }
+
+    @page {
+      size: landscape;
+      margin: 15mm;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title no-print">
+        <h2>
+          <i class="fa fa-list"></i>
+          Historial de Extracciones
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        <div class="filtros-card no-print">
+          <form method="get">
+            <div class="row">
+
+              <div class="col-md-3 col-sm-12">
+                <div class="form-group">
+                  <label>Fecha inicio</label>
+                  <input type="date" name="fecha_inicio" class="form-control" value="{{ fecha_inicio|default:'' }}">
+                </div>
+              </div>
+
+              <div class="col-md-3 col-sm-12">
+                <div class="form-group">
+                  <label>Fecha final</label>
+                  <input type="date" name="fecha_fin" class="form-control" value="{{ fecha_fin|default:'' }}">
+                </div>
+              </div>
+
+              <div class="col-md-6 col-sm-12" style="padding-top: 25px;">
+                <button type="submit" class="btn btn-primary">
+                  <i class="fa fa-search"></i>
+                  Consultar
+                </button>
+
+                <button type="button" onclick="window.print();" class="btn btn-success">
+                  <i class="fa fa-print"></i>
+                  Imprimir Informe
+                </button>
+
+                <a href="{% url 'procesos:extraccion_panel' %}" class="btn btn-secondary">
+                  <i class="fa fa-arrow-left"></i>
+                  Volver al Panel
+                </a>
+              </div>
+
+            </div>
+          </form>
+        </div>
+
+        <div id="area_reporte">
+            {% include "panel/layouts/reporte_print.html" with titulo_reporte="INFORME DE EXTRACCIONES REGISTRADAS" %}
+
+        
+
+          <div class="table-responsive">
+            <table class="table table-bordered table-striped">
+              <thead>
+                <tr>
+                  <th>Nro.</th>
+                  <th>Código Barra</th>
+                  <th>Código Donante</th>
+                  <th>Donante</th>
+                  <th>Fecha Extracción</th>
+                  <th>Inicio</th>
+                  <th>Final</th>
+                  <th>Duración</th>
+                  <th>Peso Extracto</th>
+                  <th>Tubuladura</th>
+                  <th>Lote</th>
+                  <th>Resultado</th>
+                  <th>Reacción</th>
+                  <th>Observación</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {% for r in registros %}
+                  <tr>
+                    <td>{{ forloop.counter }}</td>
+
+                    <td>
+                      {% with codigo=r.donacion_fk.codigobarrapadre_set.first %}
+                        {% if codigo %}
+                          {{ codigo.codigo }}
+                        {% else %}
+                          -
+                        {% endif %}
+                      {% endwith %}
+                    </td>
+
+                    <td>{{ r.donacion_fk.donante_fk.codigo_donante|default:"-" }}</td>
+                    <td>{{ r.donacion_fk.donante_fk|default:"-" }}</td>
+                    <td>{{ r.fecha_extraccion|default:"-" }}</td>
+                    <td>{{ r.hora_extraccion_inicio|default:"-" }}</td>
+                    <td>{{ r.hora_extraccion_final|default:"-" }}</td>
+                    <td>{{ r.duracion|default:"-" }}</td>
+                    <td>{{ r.peso_extracto|default:"-" }}</td>
+                    <td>{{ r.numero_tubuladura|default:"-" }}</td>
+                    <td>{{ r.lote|default:"-" }}</td>
+                    <td>{{ r.resultado_fk|default:"-" }}</td>
+
+                    <td>
+                      {% if r.reacciones %}
+                        {{ r.tipo_reaccion_fk|default:"Sí" }}
+                      {% else %}
+                        No
+                      {% endif %}
+                    </td>
+
+                    <td>{{ r.observacion|default:"-" }}</td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="14" class="text-center">
+                      No existen extracciones registradas.
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <br>
+
+          <div class="reporte-header">
+            <p>Total de registros: {{ registros|length }}</p>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

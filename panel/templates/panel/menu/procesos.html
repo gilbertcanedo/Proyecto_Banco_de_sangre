@@ -1,0 +1,25 @@
+<li>
+  <a>
+    <i class="fa fa-tint"></i>
+    Donaciones
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+      <li>
+        <a href="{% url 'procesos:donacion_crear' %}">
+          Registrar Donación
+        </a>
+      </li>
+    <li>
+      <a href="{% url 'procesos:donacion_listar' %}">
+        Listado de Donaciones
+      </a>      
+    </li>
+    <li>
+      <a href="{% url 'procesos:citacion_listar' %}">
+        Citaciones
+      </a>
+    </li>
+
+  </ul>
+</li>

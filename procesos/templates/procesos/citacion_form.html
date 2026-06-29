@@ -1,0 +1,146 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+  .select2-container .select2-selection--single {
+    height: 38px !important;
+    padding-top: 4px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-calendar-check-o"></i>
+          {% if modo_edicion %}
+            Edición de Citación
+          {% else %}
+            Registro de Citación
+          {% endif %}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          <strong>Donación:</strong> {{ donacion.id }} <br>
+          <strong>Donante:</strong> {{ donacion.donante_fk }} <br>
+          <strong>Estado:</strong> {{ donacion.estado_donacion_fk }} <br>
+          <strong>Etapa actual:</strong> {{ donacion.etapa_fk }}
+        </div>
+
+        <form method="post" class="form-horizontal form-label-left">
+          {% csrf_token %}
+
+          <div class="row">
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Número Pedido Donación (*)</label>
+                {{ form.numero_pedido_donacion }}
+                {% for error in form.numero_pedido_donacion.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Fecha Citación</label>
+                {{ form.fecha_citacion }}
+                {% for error in form.fecha_citacion.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-12 col-sm-12">
+              <div class="form-group">
+                <label>Nombre Paciente</label>
+                {{ form.nombre_paciente }}
+                {% for error in form.nombre_paciente.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Unidad Transfusional</label>
+                {{ form.unidad_transfusional_fk }}
+                {% for error in form.unidad_transfusional_fk.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Cantidad Hemocomponentes</label>
+                {{ form.cantidad_hemocomponentes }}
+                {% for error in form.cantidad_hemocomponentes.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Grupo Sanguíneo</label>
+                {{ form.grupo_sanguineo_fk }}
+                {% for error in form.grupo_sanguineo_fk.errors %}
+                  <small class="text-danger d-block">{{ error }}</small>
+                {% endfor %}
+              </div>
+            </div>
+
+          </div>
+
+          <div class="form-group" style="margin-top:30px;">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i>
+              {% if modo_edicion %}
+                Guardar Cambios
+              {% else %}
+                Registrar Citación
+              {% endif %}
+            </button>
+
+            <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i>
+              Volver
+            </a>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Escriba para buscar...',
+    allowClear: true
+  });
+});
+</script>
+{% endblock %}

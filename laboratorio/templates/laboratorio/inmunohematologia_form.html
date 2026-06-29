@@ -1,0 +1,300 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+  .select2-container .select2-selection--single {
+    height: 38px !important;
+    padding-top: 4px;
+  }
+
+  .lab-info-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f8fbff;
+    margin-bottom: 20px;
+  }
+
+  .lab-info-title {
+    font-weight: bold;
+    color: #2A3F54;
+    border-bottom: 1px solid #d9dee4;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .info-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #2A3F54;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .info-value {
+    font-size: 14px;
+  }
+
+  .tab-content {
+    border: 1px solid #ddd;
+    border-top: none;
+    padding: 20px;
+    background: #fff;
+  }
+
+  @media (max-width: 768px) {
+    .btn {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% with codigo_padre=donacion.codigobarrapadre_set.first %}
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-flask"></i>
+          Laboratorio de Inmunohematología
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="lab-info-box">
+          <div class="lab-info-title">
+            <i class="fa fa-info-circle"></i>
+            Datos de Identificación
+          </div>
+
+          <div class="row">
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Barra</span>
+              <span class="info-value">
+                {% if codigo_padre %}
+                  <strong>{{ codigo_padre.codigo }}</strong>
+                {% else %}
+                  -
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Nro. Extracción</span>
+              <span class="info-value">
+                {% if extraccion %}
+                  {{ extraccion.codigo_unico }}
+                {% else %}
+                  -
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Donante</span>
+              <span class="info-value">
+                {{ donacion.donante_fk.codigo_donante|default:"-" }}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Fecha Registro</span>
+              <span class="info-value">Debe llenarse en el formulario</span>
+            </div>
+
+            <div class="col-lg-6 col-md-6 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Donante</span>
+              <span class="info-value">
+                ***************************
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Grupo Tamizaje Pre</span>
+              <span class="info-value">
+                {% if tamizaje_pre and tamizaje_pre.grupo_sanguineo_fk %}
+                  {{ tamizaje_pre.grupo_sanguineo_fk }}
+                {% else %}
+                  -
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Etapa / Estado</span>
+              <span class="info-value">
+                {{ donacion.etapa_fk|default:"-" }} /
+                {{ donacion.estado_donacion_fk|default:"-" }}
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item">
+              <a class="nav-link active" href="#grupo_sanguineo" role="tab" data-toggle="tab">
+                GRUPO SANGUÍNEO
+              </a>
+            </li>
+
+            <li class="nav-item">
+              <a class="nav-link disabled" href="#" tabindex="-1">
+                FENOTIPAJE / SUB GRUPOS
+              </a>
+            </li>
+
+            <li class="nav-item">
+              <a class="nav-link disabled" href="#" tabindex="-1">
+                ANTICUERPOS IRREGULARES
+              </a>
+            </li>
+          </ul>
+
+          <div class="tab-content">
+
+            <div role="tabpanel" class="tab-pane active" id="grupo_sanguineo">
+
+              <div class="row">
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Fecha Registro</label>
+                    {{ form.fecha_registro }}
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Número de Muestra</label>
+                    {{ form.numero_muestra }}
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Grupo Sanguíneo Final</label>
+                    {{ form.grupo_sanguineo_fk }}
+                  </div>
+                </div>
+
+                <div class="col-md-12">
+                  <hr>
+                  <h4>Grupo Sanguíneo Directo</h4>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Grupo ABO Directo</label>
+                    {{ form.grupo_abo_directo_fk }}
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Factor RH Directo</label>
+                    {{ form.factor_rh_directo_fk }}
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Resultado DL Directo</label>
+                    {{ form.resultado_dl_directo_fk }}
+                  </div>
+                </div>
+
+                <div class="col-md-12">
+                  <hr>
+                  <h4>Grupo Sanguíneo Indirecto</h4>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Grupo ABO Indirecto</label>
+                    {{ form.grupo_abo_indirecto_fk }}
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Factor RH Indirecto</label>
+                    {{ form.factor_rh_indirecto_fk }}
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Resultado DL Indirecto</label>
+                    {{ form.resultado_dl_indirecto_fk }}
+                  </div>
+                </div>
+
+                <div class="col-md-12">
+                  <div class="form-group">
+                    <label>Verificación por Tamizaje</label><br>
+                    {{ form.verificacion_por_tamizaje }}
+                  </div>
+                </div>
+
+              </div>
+
+              {% if form.errors %}
+                <div class="alert alert-danger">
+                  Revise los campos marcados.
+                  {{ form.non_field_errors }}
+                </div>
+              {% endif %}
+
+              <button type="submit" class="btn btn-success">
+                <i class="fa fa-check"></i>
+                Confirmar Grupo Sanguíneo
+              </button>
+
+              <a href="{% url 'laboratorio:inmunohematologia_panel' %}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i>
+                Volver
+              </a>
+
+            </div>
+
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Escriba para buscar...',
+    allowClear: true
+  });
+});
+</script>
+{% endblock %}

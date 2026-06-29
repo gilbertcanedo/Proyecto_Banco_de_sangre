@@ -1,0 +1,111 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-users{% endblock %}
+{% block titulo_listado %}Listado de Donantes{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'donantes:donante_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i> Registrar Donante
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+<table id="tabla-donantes" class="table table-bordered table-striped">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Código</th>
+      <th>Documento</th>
+      <th>Nombre completo</th>
+      <th>Celular</th>
+      <th>Estado</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for donante in donantes %}
+      <tr>
+        <td>{{ donante.id }}</td>
+        <td>{{ donante.codigo_donante|default:"-" }}</td>
+        <td>{{ donante.numero_documento|default:"-" }}</td>
+        <td>
+          {{ donante.nombre|default:"" }}
+          {{ donante.apellido_paterno|default:"" }}
+          {{ donante.apellido_materno|default:"" }}
+        </td>
+        <td>{{ donante.celular|default:"-" }}</td>
+        <td>
+          {% if donante.estado_donante_fk.nombre == "ACTIVO" %}
+            <span class="badge badge-success">ACTIVO</span>
+          {% elif donante.estado_donante_fk.nombre == "INACTIVO TEMPORAL" %}
+            <span class="badge badge-warning">INACTIVO TEMPORAL</span>
+          {% elif donante.estado_donante_fk.nombre == "BLOQUEADO PERMANENTE" %}
+            <span class="badge badge-danger">BLOQUEADO PERMANENTE</span>
+          {% else %}
+            <span class="badge badge-secondary">
+              {{ donante.estado_donante_fk }}
+            </span>
+          {% endif %}
+        </td>
+        <td>
+            <a href="{% url 'donantes:donante_editar' donante.id %}" class="btn btn-sm btn-primary">
+              <i class="fa fa-edit"></i>
+            </a>
+
+            <form method="post"
+                  action="{% url 'donantes:donante_eliminar' donante.id %}"
+                  style="display:inline;"
+                  onsubmit="return confirm('¿Está seguro de eliminar este donante?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-danger">
+                <i class="fa fa-trash"></i>
+              </button>
+            </form>
+          </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="7" class="text-center">
+          No existen donantes registrados.
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
+
+<script>
+$(document).ready(function() {
+  $('#tabla-donantes').DataTable({
+    responsive: true,
+    pageLength: 10,
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: {
+        first: "Primero",
+        last: "Último",
+        next: "Siguiente",
+        previous: "Anterior"
+      },
+      zeroRecords: "No se encontraron registros",
+      infoEmpty: "No hay registros disponibles",
+      infoFiltered: "(filtrado de _MAX_ registros)"
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,225 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-flask"></i>
+          {{ nombre_etapa }}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="row">
+          <div class="col-md-12 col-sm-12">
+            <div class="x_panel">
+
+              <div class="x_title">
+                <h2>
+                  <i class="fa fa-barcode"></i>
+                  Nro. Etiqueta
+                </h2>
+                <div class="clearfix"></div>
+              </div>
+
+              <div class="x_content">
+
+                <div class="row">
+                  <div class="col-md-8 col-sm-12">
+                    <label>Código del Tubo / Código de Barra Padre</label>
+
+                    <div class="input-group">
+                      <input
+                        type="text"
+                        id="codigo_barra_busqueda"
+                        class="form-control"
+                        placeholder="Escanee o escriba el código de barra padre"
+                        autocomplete="off"
+                        autofocus
+                      >
+
+                      <div class="input-group-append">
+                        <button type="button" id="btn_buscar_codigo" class="btn btn-success">
+                          <i class="fa fa-check"></i>
+                          Registrar
+                        </button>
+                      </div>
+                    </div>
+
+                    <small class="form-text text-muted">
+                      Puede escanear con pistola. Si el lector envía ENTER, el sistema continuará automáticamente.
+                    </small>
+                  </div>
+
+                  <div class="col-md-4 col-sm-12" style="margin-top:25px;">
+                    <a href="#" class="btn btn-primary">
+                      <i class="fa fa-search"></i>
+                      Consultar Registrados
+                    </a>
+
+                    <a href="#" class="btn btn-secondary">
+                      <i class="fa fa-print"></i>
+                      Imprimir
+                    </a>
+                  </div>
+                </div>
+
+                <div id="resultado_codigo" style="margin-top:15px;"></div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="x_panel">
+          <div class="x_title">
+            <h2>
+              <i class="fa fa-list"></i>
+              Donaciones pendientes para registrar
+            </h2>
+            <div class="clearfix"></div>
+          </div>
+
+          <div class="x_content table-responsive">
+            <table class="table table-bordered table-striped">
+              <thead>
+                <tr>
+                  <th>Nro. Etiqueta</th>
+                  <th>Código Donante</th>
+                  <th>Fecha Registro Donación</th>
+                  <th>Donante</th>
+                  <th>Etapa</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {% for item in pendientes %}
+                  <tr>
+                    <td>
+                      {% with codigo_padre=item.donacion_fk.codigobarrapadre_set.first %}
+                        {% if codigo_padre %}
+                          <strong>{{ codigo_padre.codigo }}</strong>
+                        {% else %}
+                          -
+                        {% endif %}
+                      {% endwith %}
+                    </td>
+
+                    <td>
+                      {{ item.donacion_fk.donante_fk.codigo_donante|default:"-" }}
+                    </td>
+
+                    <td>
+                      {{ item.donacion_fk.fecha|default:"-" }}
+                    </td>
+
+                    <td>
+                      ***************************
+                    </td>
+
+                    <td>
+                      {{ item.etapa_fk.nombre }}
+                    </td>
+
+                    <td>
+                      <span class="badge badge-primary">
+                        {{ item.estado }}
+                      </span>
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="6" class="text-center">
+                      No hay donaciones pendientes para esta etapa.
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  $("#codigo_barra_busqueda").focus();
+
+  function buscarCodigo() {
+    let codigo = $("#codigo_barra_busqueda").val().trim();
+
+    if (!codigo) {
+      $("#resultado_codigo").html(`
+        <div class="alert alert-warning">
+          Ingrese o escanee un código de barra.
+        </div>
+      `);
+      return;
+    }
+
+    $.ajax({
+      url: "{% url 'laboratorio:inmunohematologia_buscar_codigo' %}",
+      data: {
+        codigo: codigo
+      },
+      success: function(data) {
+        if (data.ok) {
+          $("#resultado_codigo").html(`
+            <div class="alert alert-success">
+              Código válido. Redirigiendo al formulario...
+            </div>
+          `);
+
+          window.location.href = data.redirect_url;
+        }
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo validar el código.";
+
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+
+        $("#resultado_codigo").html(`
+          <div class="alert alert-danger">
+            ${mensaje}
+          </div>
+        `);
+
+        $("#codigo_barra_busqueda").focus().select();
+      }
+    });
+  }
+
+  $("#btn_buscar_codigo").on("click", function() {
+    buscarCodigo();
+  });
+
+  $("#codigo_barra_busqueda").on("keypress", function(e) {
+    if (e.which === 13) {
+      e.preventDefault();
+      buscarCodigo();
+    }
+  });
+
+});
+</script>
+{% endblock %}

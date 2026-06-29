@@ -1,0 +1,17 @@
+<div class="form-group row" style="margin-top: 30px;">
+  <div class="offset-xl-4 offset-lg-4 col-xl-8 col-lg-8 col-md-12 col-sm-12">
+
+    <button type="submit" class="btn btn-success">
+      <i class="fa fa-save"></i>
+      {{ texto_guardar|default:"Guardar" }}
+    </button>
+
+    {% if url_cancelar %}
+      <a href="{{ url_cancelar }}" class="btn btn-secondary">
+        <i class="fa fa-arrow-left"></i>
+        {{ texto_cancelar|default:"Cancelar" }}
+      </a>
+    {% endif %}
+
+  </div>
+</div>

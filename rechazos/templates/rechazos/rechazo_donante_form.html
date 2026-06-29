@@ -1,0 +1,449 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .rechazo-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 25px;
+    background: #fff;
+    max-width: 900px;
+    margin: auto;
+  }
+
+  .rechazo-title {
+    text-align: center;
+    font-size: 28px;
+    font-weight: bold;
+    color: #2A3F54;
+    margin-bottom: 25px;
+    border-bottom: 3px solid #2A3F54;
+    padding-bottom: 10px;
+  }
+
+  .rechazo-info {
+    border: 1px solid #d9dee4;
+    padding: 15px;
+    margin-bottom: 20px;
+    background: #f8fbff;
+  }
+
+  .radio-box {
+    border: 1px solid #d9dee4;
+    padding: 10px 15px;
+    display: inline-block;
+    border-radius: 6px;
+    background: #f8f8f8;
+  }
+
+  @media (max-width: 768px) {
+    .btn {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .rechazo-title {
+      font-size: 22px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="rechazo-box">
+
+          <div class="rechazo-title">
+            RECHAZO DE DONANTES
+          </div>
+
+          <form method="post">
+            {% csrf_token %}
+
+            <div class="rechazo-info">
+              <div class="form-group">
+                <label>Donante:</label>
+                <input type="text" class="form-control" value="{{ donacion.donante_fk }}" readonly>
+              </div>
+
+              <div class="form-group">
+                <label>Etapa / Nivel de Rechazo:</label>
+                <input type="text" class="form-control" value="{{ etapa.nombre }}" readonly>
+              </div>
+            </div>
+
+            <div class="form-group text-center">
+              <label style="margin-right:15px;">Tipo de Rechazo:</label>
+
+              <div class="radio-box">
+                {% for nivel in niveles %}
+                  <label style="margin-right:20px;">
+                    <input
+                      type="radio"
+                      name="nivel_filtro"
+                      value="{{ nivel.id }}"
+                      data-nombre="{{ nivel.nombre|upper }}"
+                    >
+                    {{ nivel.nombre }}
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Rechazo:</label>
+
+              <div class="input-group">
+                <select name="posible_rechazo_id" id="posible_rechazo_id" class="form-control" required>
+                  <option value="">Seleccione rechazo...</option>
+
+                  {% for rechazo in posibles_rechazos %}
+                    <option
+                      value="{{ rechazo.id }}"
+                      data-nivel="{{ rechazo.nivel_rechazo_fk.id }}"
+                      data-nivel-nombre="{{ rechazo.nivel_rechazo_fk.nombre|upper }}"
+                      data-tiempo="{{ rechazo.tiempo_retorno_dias|default:'' }}"
+                      data-caracteristica="{{ rechazo.caracteristica|default:'' }}"
+                    >
+                      {{ rechazo.descripcion }}
+                    </option>
+                  {% endfor %}
+                </select>
+
+                <div class="input-group-append">
+
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        data-toggle="modal"
+                        data-target="#modalNuevoRechazo"
+                    >
+                        <i class="fa fa-plus"></i>
+                    </button>
+
+                </div>
+              </div>
+
+              <small class="form-text text-muted">
+                Solo se muestran rechazos activos correspondientes a la etapa actual.
+              </small>
+            </div>
+
+            <div class="form-group">
+                <label>Característica:</label>
+                <input type="text" name="caracteristica_personalizada" id="caracteristica_texto" class="form-control">
+                </div>
+
+            <div class="form-group">
+              <label>Motivo del Rechazo / Observación:</label>
+              <textarea
+                name="observacion"
+                id="observacion"
+                class="form-control"
+                rows="4"
+                placeholder="Describa el motivo u observación del rechazo..."
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+            <label>Fecha de Retorno:</label>
+            <input type="date" name="fecha_retorno_manual" id="fecha_retorno_texto" class="form-control">
+            </div>
+
+            <div class="alert alert-warning">
+              Al grabar, la donación pasará a RECHAZO, la etapa actual quedará RECHAZADA y las demás etapas pendientes quedarán BLOQUEADAS.
+            </div>
+
+            <div class="form-group text-center" style="margin-top:25px;">
+              <button type="submit" class="btn btn-success">
+                <i class="fa fa-save"></i>
+                Grabar
+              </button>
+
+              <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-secondary">
+                <i class="fa fa-times"></i>
+                Cancelar
+              </a>
+            </div>
+                <!-- ===================================================== -->
+                    <!-- MODAL NUEVO POSIBLE RECHAZO                           -->
+                    <!-- ===================================================== -->
+
+                    <div class="modal fade"
+                        id="modalNuevoRechazo"
+                        tabindex="-1">
+
+                        <div class="modal-dialog modal-lg">
+
+                            <div class="modal-content">
+
+                                <div class="modal-header bg-primary text-white">
+
+                                    <h4 class="modal-title">
+                                        Nuevo Posible Rechazo
+                                    </h4>
+
+                                    <button
+                                        type="button"
+                                        class="close"
+                                        data-dismiss="modal">
+
+                                        &times;
+
+                                    </button>
+
+                                </div>
+
+                                <div class="modal-body">
+
+                                    <div class="form-group">
+
+                                        <label>Clase de rechazo</label>
+
+                                        <select
+                                            id="modal_clase"
+                                            class="form-control">
+
+                                            <option value="">Seleccione...</option>
+
+                                            {% for c in clases_rechazo %}
+
+                                                <option value="{{ c.id }}">
+                                                    {{ c.nombre }}
+                                                </option>
+
+                                            {% endfor %}
+
+                                        </select>
+
+                                    </div>
+
+
+                                    <div class="form-group">
+
+                                        <label>Nivel</label>
+
+                                        <select
+                                            id="modal_nivel"
+                                            class="form-control">
+
+                                            <option value="">Seleccione...</option>
+
+                                            {% for n in niveles %}
+
+                                                <option value="{{ n.id }}">
+                                                    {{ n.nombre }}
+                                                </option>
+
+                                            {% endfor %}
+
+                                        </select>
+
+                                    </div>
+
+
+                                    <div class="form-group">
+
+                                        <label>Descripción</label>
+
+                                        <textarea
+                                            id="modal_descripcion"
+                                            class="form-control"
+                                            rows="3"></textarea>
+
+                                    </div>
+
+
+                                    <div class="form-group">
+
+                                        <label>Característica</label>
+
+                                        <input
+                                            id="modal_caracteristica"
+                                            class="form-control">
+
+                                    </div>
+
+
+                                    <div class="form-group">
+
+                                        <label>Días retorno</label>
+
+                                        <input
+                                            id="modal_dias"
+                                            type="number"
+                                            class="form-control">
+
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary"
+                                        data-dismiss="modal">
+
+                                        Cancelar
+
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        id="guardarNuevoRechazo"
+                                        class="btn btn-success">
+
+                                        Guardar
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+          </form>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  let opcionesOriginales = $("#posible_rechazo_id option").clone();
+
+  function calcularFechaRetorno(dias) {
+    if (!dias) {
+      $("#fecha_retorno_texto").val("");
+      return;
+    }
+
+    let fecha = new Date();
+    fecha.setDate(fecha.getDate() + parseInt(dias));
+
+    let anio = fecha.getFullYear();
+    let mes = String(fecha.getMonth() + 1).padStart(2, "0");
+    let dia = String(fecha.getDate()).padStart(2, "0");
+
+    $("#fecha_retorno_texto").val(`${anio}-${mes}-${dia}`);
+  }
+
+  $("input[name='nivel_filtro']").on("change", function() {
+    let nivelId = $(this).val();
+
+    $("#posible_rechazo_id").html(opcionesOriginales.filter(function() {
+      let valor = $(this).val();
+
+      if (!valor) {
+        return true;
+      }
+
+      return $(this).data("nivel").toString() === nivelId.toString();
+    }));
+
+    $("#caracteristica_texto").val("");
+    $("#fecha_retorno_texto").val("");
+  });
+
+  $("#posible_rechazo_id").on("change", function() {
+    let opcion = $(this).find(":selected");
+
+    let tiempo = opcion.data("tiempo") || "";
+    let caracteristica = opcion.data("caracteristica") || "";
+
+    $("#caracteristica_texto").val(caracteristica || "");
+    calcularFechaRetorno(tiempo);
+  });
+
+});
+
+//----------------------------------------------------
+// Guardar nuevo Posible Rechazo desde modal
+//----------------------------------------------------
+$("#guardarNuevoRechazo").on("click", function () {
+
+    let clase = $("#modal_clase").val();
+    let nivel = $("#modal_nivel").val();
+    let descripcion = $("#modal_descripcion").val();
+    let caracteristica = $("#modal_caracteristica").val();
+    let dias = $("#modal_dias").val();
+
+    if (!clase || !nivel || !descripcion) {
+        alert("Debe llenar clase, nivel y descripción.");
+        return;
+    }
+
+    $.ajax({
+        url: "{% url 'rechazos:posible_rechazo_crear_ajax' etapa.id %}",
+        method: "POST",
+        data: {
+            csrfmiddlewaretoken: "{{ csrf_token }}",
+            clase_rechazo_id: clase,
+            nivel_rechazo_id: nivel,
+            descripcion: descripcion,
+            caracteristica: caracteristica,
+            tiempo_retorno_dias: dias
+        },
+        success: function (data) {
+
+            if (data.ok) {
+
+                let nuevaOpcion = `
+                    <option
+                        value="${data.id}"
+                        data-nivel="${data.nivel_id}"
+                        data-nivel-nombre="${data.nivel_nombre}"
+                        data-tiempo="${data.tiempo}"
+                        data-caracteristica="${data.caracteristica}"
+                    >
+                        ${data.descripcion}
+                    </option>
+                `;
+
+                $("#posible_rechazo_id").append(nuevaOpcion);
+
+                opcionesOriginales = $("#posible_rechazo_id option").clone();
+
+                $("#posible_rechazo_id").val(data.id).trigger("change");
+
+                $("#modal_clase").val("");
+                $("#modal_nivel").val("");
+                $("#modal_descripcion").val("");
+                $("#modal_caracteristica").val("");
+                $("#modal_dias").val("");
+
+                $("#modalNuevoRechazo").modal("hide");
+            }
+        },
+        error: function (xhr) {
+            let mensaje = "No se pudo crear el nuevo rechazo.";
+
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                mensaje = xhr.responseJSON.error;
+            }
+
+            alert(mensaje);
+        }
+    });
+});
+</script>
+{% endblock %}

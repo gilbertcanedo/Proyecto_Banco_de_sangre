@@ -1,0 +1,314 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .barcode-main-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    background: #f8fff9;
+    padding: 25px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .barcode-code-text {
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin-top: 10px;
+    color: #2A3F54;
+    word-break: break-all;
+  }
+
+  .barcode-info-card {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    background: #fff;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+
+  .print-preview {
+    max-height: 450px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+  }
+
+  .barcode-label {
+    text-align: center;
+    padding: 14px 5px;
+    border-bottom: 1px dashed #999;
+    page-break-inside: avoid;
+  }
+
+  .barcode-label-text {
+    font-size: 17px;
+    font-weight: bold;
+    margin-bottom: 4px;
+    word-break: break-all;
+  }
+
+  @media (max-width: 768px) {
+    .barcode-code-text {
+      font-size: 18px;
+    }
+
+    .btn {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+
+    #area_impresion, #area_impresion * {
+      visibility: visible;
+    }
+
+    #area_impresion {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      padding: 0;
+      margin: 0;
+    }
+
+    .barcode-label {
+      page-break-inside: avoid;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-print"></i>
+          Reimpresión de Código de Barra Padre
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="row">
+
+          <div class="col-lg-5 col-md-12 col-sm-12">
+
+            <div class="barcode-info-card">
+              <h4>
+                <i class="fa fa-tint"></i>
+                Datos de la Donación
+              </h4>
+              <hr>
+
+              <p><strong>Donación:</strong> {{ donacion.id }}</p>
+              <p><strong>Donante:</strong> {{ donacion.donante_fk }}</p>
+              <p><strong>Etapa actual:</strong> {{ donacion.etapa_fk|default:"-" }}</p>
+              <p><strong>Estado:</strong> {{ donacion.estado_donacion_fk|default:"-" }}</p>
+
+              <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-primary">
+                <i class="fa fa-eye"></i>
+                Ver Seguimiento
+              </a>
+
+              <a href="{% url 'produccion:codigo_barra_padre_listar' %}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i>
+                Volver al Centro
+              </a>
+            </div>
+
+            <div class="barcode-main-box">
+              <h4>Código de Barra Padre</h4>
+
+              <svg id="barcode_principal"></svg>
+
+              <div class="barcode-code-text">
+                {{ codigo.codigo }}
+              </div>
+            </div>
+
+          </div>
+
+          <div class="col-lg-7 col-md-12 col-sm-12">
+
+            <div class="barcode-info-card">
+              <h4>
+                <i class="fa fa-cog"></i>
+                Configuración de Impresión
+              </h4>
+              <hr>
+
+              <div class="row">
+
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label>Cantidad de etiquetas</label>
+                    <input type="number" id="cantidad_etiquetas" class="form-control" value="1" min="1" max="100">
+                  </div>
+                </div>
+
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label>Tamaño visual</label>
+                    <select id="tamano_etiqueta" class="form-control">
+                      <option value="normal">Normal</option>
+                      <option value="pequeno">Pequeño</option>
+                      <option value="grande">Grande</option>
+                    </select>
+                  </div>
+                </div>
+
+              </div>
+
+              <button type="button" id="btn_generar_vista_impresion" class="btn btn-primary">
+                <i class="fa fa-eye"></i>
+                Generar Vista
+              </button>
+
+              <button type="button" id="btn_imprimir_etiquetas" class="btn btn-success">
+                <i class="fa fa-print"></i>
+                Imprimir
+              </button>
+
+            </div>
+
+            <div class="barcode-info-card">
+              <h4>
+                <i class="fa fa-list"></i>
+                Vista previa de etiquetas
+              </h4>
+              <hr>
+
+              <div class="print-preview">
+                <div id="area_impresion"></div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+<script>
+$(document).ready(function() {
+
+  const codigo = "{{ codigo.codigo }}";
+
+  function obtenerConfigTamano() {
+    let tamano = $("#tamano_etiqueta").val();
+
+    if (tamano === "pequeno") {
+      return {
+        width: 1.5,
+        height: 45,
+        fontSize: 14
+      };
+    }
+
+    if (tamano === "grande") {
+      return {
+        width: 2.5,
+        height: 80,
+        fontSize: 20
+      };
+    }
+
+    return {
+      width: 2,
+      height: 60,
+      fontSize: 17
+    };
+  }
+
+  function generarCodigoPrincipal() {
+    JsBarcode("#barcode_principal", codigo, {
+      format: "CODE128",
+      width: 2,
+      height: 90,
+      displayValue: false
+    });
+  }
+
+  function generarVistaImpresion() {
+    let cantidad = parseInt($("#cantidad_etiquetas").val());
+    let config = obtenerConfigTamano();
+
+    if (!cantidad || cantidad < 1) {
+      cantidad = 1;
+    }
+
+    if (cantidad > 100) {
+      cantidad = 100;
+      $("#cantidad_etiquetas").val(100);
+    }
+
+    let html = "";
+
+    for (let i = 1; i <= cantidad; i++) {
+      html += `
+        <div class="barcode-label">
+          <div class="barcode-label-text" style="font-size:${config.fontSize}px;">
+            ${codigo}
+          </div>
+          <svg id="barcode_print_${i}"></svg>
+        </div>
+      `;
+    }
+
+    $("#area_impresion").html(html);
+
+    for (let i = 1; i <= cantidad; i++) {
+      JsBarcode(`#barcode_print_${i}`, codigo, {
+        format: "CODE128",
+        width: config.width,
+        height: config.height,
+        displayValue: false
+      });
+    }
+  }
+
+  $("#btn_generar_vista_impresion").on("click", function() {
+    generarVistaImpresion();
+  });
+
+  $("#btn_imprimir_etiquetas").on("click", function() {
+    generarVistaImpresion();
+    window.print();
+  });
+
+  $("#cantidad_etiquetas, #tamano_etiqueta").on("change keyup", function() {
+    generarVistaImpresion();
+  });
+
+  generarCodigoPrincipal();
+  generarVistaImpresion();
+
+});
+</script>
+{% endblock %}

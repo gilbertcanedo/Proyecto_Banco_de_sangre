@@ -1,0 +1,25 @@
+<div class="form-group row">
+  <label class="col-xl-4 col-lg-4 col-md-12 col-sm-12 col-form-label">
+    {{ label }}
+  </label>
+
+  <div class="col-xl-8 col-lg-8 col-md-12 col-sm-12">
+    <div class="input-group">
+      <div class="input-group-prepend">
+        <span class="input-group-text">
+          <i class="{{ icono|default:'fa fa-edit' }}"></i>
+        </span>
+      </div>
+
+      {{ campo }}
+    </div>
+
+    {% if ayuda %}
+      <small class="form-text text-muted">{{ ayuda }}</small>
+    {% endif %}
+
+    {% for error in campo.errors %}
+      <small class="text-danger d-block">{{ error }}</small>
+    {% endfor %}
+  </div>
+</div>

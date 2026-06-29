@@ -1,0 +1,353 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+  .select2-container .select2-selection--single {
+    height: 38px !important;
+    padding-top: 4px;
+  }
+
+  .info-tamizaje-card {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    background: #f8fbff;
+    padding: 15px;
+    margin-bottom: 20px;
+  }
+
+  .info-tamizaje-title {
+    font-weight: 700;
+    color: #2A3F54;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #d9dee4;
+    padding-bottom: 8px;
+  }
+
+  .info-item {
+    margin-bottom: 8px;
+  }
+
+  .info-label {
+    font-weight: 700;
+    color: #2A3F54;
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+
+  .info-value {
+    font-size: 14px;
+    color: #333;
+  }
+
+  .form-section-title {
+    margin-top: 10px;
+    margin-bottom: 15px;
+    padding: 10px 12px;
+    background: #2A3F54;
+    color: white;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 768px) {
+    .btn {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .info-item {
+      border-bottom: 1px solid #e6e9ed;
+      padding-bottom: 6px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% with codigo_padre=donacion.codigobarrapadre_set.first %}
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-user-md"></i>
+          Tamizaje Clínico
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="info-tamizaje-card">
+          <div class="info-tamizaje-title">
+            <i class="fa fa-info-circle"></i>
+            Información de la Donación
+          </div>
+
+          <div class="row">
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Código de Barra</span>
+                <span class="info-value">
+                  {% if codigo_padre %}
+                    <strong>{{ codigo_padre.codigo }}</strong>
+                  {% else %}
+                    -
+                  {% endif %}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Centro de Donación</span>
+                <span class="info-value">{{ donacion.centro_donacion_fk|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Código Donante</span>
+                <span class="info-value">{{ donacion.donante_fk.codigo_donante|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Fecha Donación</span>
+                <span class="info-value">{{ donacion.fecha|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Nombre completo del donante</span>
+                <span class="info-value">
+                  <strong>{{ donacion.donante_fk }}</strong>
+                </span>
+              </div>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Edad</span>
+                <span class="info-value">{{ donacion.donante_fk.edad|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Sexo</span>
+                <span class="info-value">{{ donacion.donante_fk.sexo|default:"-" }}</span>
+              </div>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Previa Serología</span>
+                <span class="info-value">
+                  {% if donacion.extraccion_previa_serologia %}
+                    <span class="badge badge-info">SÍ</span>
+                  {% else %}
+                    <span class="badge badge-secondary">NO</span>
+                  {% endif %}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Etapa / Estado</span>
+                <span class="info-value">
+                  {{ donacion.etapa_fk|default:"-" }} /
+                  {{ donacion.estado_donacion_fk|default:"-" }}
+                </span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <form method="post" class="form-horizontal form-label-left">
+          {% csrf_token %}
+
+          <div class="form-section-title">
+            <i class="fa fa-edit"></i>
+            Datos clínicos a registrar
+          </div>
+
+          <div class="row">
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Fecha Registro</label>
+                {{ form.fecha_registro }}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Cuestionario</label>
+                {{ form.cuestionario_fk }}
+              </div>
+            </div>
+
+            <div class="col-md-3 col-sm-12">
+              <div class="form-group">
+                <label>¿Ha donado antes?</label><br>
+                {{ form.ha_donado_antes }}
+              </div>
+            </div>
+
+            <div class="col-md-3 col-sm-12">
+              <div class="form-group">
+                <label>¿En este banco?</label><br>
+                {{ form.en_el_banco_sangre }}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Fecha de esa donación</label>
+                {{ form.fecha_de_esa_donacion }}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Apariencia</label>
+                {{ form.apariencia }}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Inspección de Brazos</label>
+                {{ form.inspeccion_brazos }}
+              </div>
+            </div>
+
+            <div class="col-md-3 col-sm-12">
+              <div class="form-group">
+                <label>Actividad Arriesgada</label><br>
+                {{ form.actividad_arriesgada }}
+              </div>
+            </div>
+
+            <div class="col-md-3 col-sm-12">
+              <div class="form-group">
+                <label>Temperatura</label>
+                {{ form.temperatura_donante }}
+              </div>
+            </div>
+
+            <div class="col-md-3 col-sm-12">
+              <div class="form-group">
+                <label>Peso</label>
+                {{ form.peso }}
+              </div>
+            </div>
+
+            <div class="col-md-3 col-sm-12">
+              <div class="form-group">
+                <label>Talla</label>
+                {{ form.talla }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Pulso</label>
+                {{ form.pulso }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Presión Sistólica</label>
+                {{ form.presion_arterial_sistolica }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Presión Diastólica</label>
+                {{ form.presion_diastolica }}
+              </div>
+            </div>
+
+            <div class="col-md-12 col-sm-12">
+              <div class="form-group">
+                <label>Comentario</label>
+                {{ form.comentario }}
+              </div>
+            </div>
+
+          </div>
+
+          {% if form.errors %}
+            <div class="alert alert-danger">
+              Revise los campos marcados.
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="form-group" style="margin-top:30px;">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i>
+              Registrar Tamizaje Clínico
+            </button>
+              
+            <a href="{% url 'procesos:tamizaje_clinico_panel' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i>
+              Volver al Panel
+            </a>
+
+            <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-primary">
+              <i class="fa fa-eye"></i>
+              Ver Seguimiento
+            </a>
+            {% if etapa_actual_rechazo %}
+              <a href="{% url 'rechazos:rechazo_donante_crear' donacion.id etapa_actual_rechazo.id %}" class="btn btn-danger">
+                <i class="fa fa-times"></i>
+                Rechazo
+              </a>
+            {% endif %}
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endwith %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Escriba para buscar...',
+    allowClear: true
+  });
+});
+</script>
+
+
+
+{% endblock %}

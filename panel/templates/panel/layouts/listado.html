@@ -1,0 +1,39 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="{% block icono_listado %}fa fa-list{% endblock %}"></i>
+          {% block titulo_listado %}Listado{% endblock %}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="banco-actions">
+          {% block acciones_listado %}
+          {% endblock %}
+        </div>
+
+        <br>
+
+        <div class="table-responsive">
+          {% block tabla_listado %}
+          {% endblock %}
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
