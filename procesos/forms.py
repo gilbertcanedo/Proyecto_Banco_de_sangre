@@ -277,3 +277,14 @@ class ExtraccionForm(forms.ModelForm):
             'refrigerio': forms.CheckboxInput(attrs={'class': 'flat'}),
             'incentivo': forms.CheckboxInput(attrs={'class': 'flat'}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Estos campos son BooleanField(default=False) sin blank=True en el
+        # modelo, por lo que Django los genera como required=True. Para un
+        # checkbox eso invalida todo el formulario si queda sin marcar (su
+        # estado normal/por defecto), bloqueando el registro de Extracción
+        # con un error genérico aunque el resto de los datos sea correcto.
+        for campo in ('brazo', 'reacciones', 'refrigerio', 'incentivo'):
+            self.fields[campo].required = False

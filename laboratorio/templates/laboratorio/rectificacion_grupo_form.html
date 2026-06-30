@@ -1,0 +1,209 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+  .lab-info-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f8fbff;
+    margin-bottom: 20px;
+  }
+
+  .info-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #2A3F54;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .info-value {
+    font-size: 14px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-exchange"></i>
+          Confirmar Rectificación de Grupo Sanguíneo
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="lab-info-box">
+          <div class="row">
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Barra</span>
+              <span class="info-value">
+                {% with codigo_padre=donacion.codigobarrapadre_set.first %}
+                  {% if codigo_padre %}
+                    <strong>{{ codigo_padre.codigo }}</strong>
+                  {% else %}
+                    -
+                  {% endif %}
+                {% endwith %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Donante</span>
+              <span class="info-value">{{ donacion.donante_fk.codigo_donante|default:"-" }}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Donante</span>
+              <span class="info-value">***************************</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Laboratorio Inmunohematología</span>
+              <span class="info-value">
+                Registro #{{ info.laboratorio.id }} ({{ info.laboratorio.fecha_registro|default:"-" }})
+              </span>
+            </div>
+
+            <div class="col-lg-6 col-md-6 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Grupo Original (Tamizaje Pre-Laboratorial)</span>
+              <span class="info-value">
+                <span class="badge badge-secondary" style="font-size:14px;">{{ info.grupo_original }}</span>
+              </span>
+            </div>
+
+            <div class="col-lg-6 col-md-6 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Grupo Corregido Sugerido (Inmunohematología)</span>
+              <span class="info-value">
+                <span class="badge badge-warning" style="font-size:14px;">{{ info.grupo_corregido }}</span>
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="alert alert-warning">
+          <i class="fa fa-exclamation-triangle"></i>
+          Al confirmar, se actualizará el grupo sanguíneo de <strong>Tamizaje Pre-Laboratorial</strong>
+          de <strong>{{ info.grupo_original }}</strong> a <strong>{{ info.grupo_corregido }}</strong>,
+          y la rectificación quedará registrada como aprobada. Esta acción no se puede deshacer
+          desde esta pantalla.
+        </div>
+
+        <form method="post" id="form-rectificacion">
+          {% csrf_token %}
+
+          <div class="row">
+            <div class="col-md-5 col-sm-12">
+              <div class="form-group">
+                <label>Usuario Responsable (opcional)</label>
+                <select name="usuario_responsable_id" class="form-control select2">
+                  <option value="">-- No especificar --</option>
+                  {% for personal in personal_responsable %}
+                    <option value="{{ personal.id }}">{{ personal }}</option>
+                  {% endfor %}
+                </select>
+                <small class="form-text text-muted">
+                  El sistema no tiene un mecanismo automático para vincular el usuario de sesión
+                  con Personal Responsable; puede dejarlo en blanco.
+                </small>
+              </div>
+            </div>
+          </div>
+
+          <hr>
+
+          <a href="{% url 'laboratorio:rectificacion_grupo_panel' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Volver
+          </a>
+
+          <button type="button" id="btn_abrir_confirmacion" class="btn btn-danger">
+            <i class="fa fa-check"></i>
+            Confirmar Rectificación
+          </button>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalConfirmarRectificacion" tabindex="-1" role="dialog" aria-labelledby="modalConfirmarRectificacionLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="modalConfirmarRectificacionLabel">
+          <i class="fa fa-exclamation-triangle"></i>
+          Confirmar rectificación
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          ¿Confirma que el grupo sanguíneo correcto de esta donación es
+          <strong>{{ info.grupo_corregido }}</strong>?
+        </p>
+        <p>
+          Se actualizará Tamizaje Pre-Laboratorial y la rectificación quedará marcada como aprobada.
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          Cancelar
+        </button>
+
+        <button type="button" id="btn_confirmar_rectificacion" class="btn btn-danger">
+          <i class="fa fa-check"></i>
+          Sí, Rectificar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Escriba para buscar...',
+    allowClear: true
+  });
+
+  $("#btn_abrir_confirmacion").on("click", function() {
+    $("#modalConfirmarRectificacion").modal("show");
+  });
+
+  $("#btn_confirmar_rectificacion").on("click", function() {
+    $("#modalConfirmarRectificacion").modal("hide");
+    $("#form-rectificacion").trigger("submit");
+  });
+
+});
+</script>
+{% endblock %}

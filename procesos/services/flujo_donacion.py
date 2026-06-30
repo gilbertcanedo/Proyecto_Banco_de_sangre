@@ -357,14 +357,25 @@ def habilitar_etapas_siguientes(donacion, nombre_etapa_origen):
         nombre_destino = flujo.etapa_destino_fk.nombre
 
         # Regla especial:
-        # Si requiere serología previa, después de Tamizaje Pre-Laboratorial
-        # solo se habilita Laboratorio Inmunoserología.
-        if (
-            donacion.extraccion_previa_serologia
-            and nombre_etapa_origen == "TAMIZAJE PRE-LABORATORIAL"
-            and nombre_destino != "LABORATORIO INMUNOSEROLOGIA"
-        ):
-            continue
+        # Desde TAMIZAJE PRE-LABORATORIAL existen, además del camino normal
+        # hacia TAMIZAJE CLINICO, filas de FlujoEtapa configuradas para el
+        # camino alterno de serología previa (LABORATORIO INMUNOSEROLOGIA y
+        # LABORATORIO INMUNOHEMATOLOGIA). De esas:
+        #   - TAMIZAJE CLINICO siempre debe habilitarse (con o sin pre-serología),
+        #     para no bloquear el flujo normal de la donación.
+        #   - LABORATORIO INMUNOSEROLOGIA solo debe habilitarse en paralelo
+        #     cuando la donación tiene extraccion_previa_serologia=True.
+        #   - LABORATORIO INMUNOHEMATOLOGIA nunca debe habilitarse desde aquí:
+        #     solo corresponde después de EXTRACCION.
+        if nombre_etapa_origen == "TAMIZAJE PRE-LABORATORIAL":
+            if nombre_destino == "LABORATORIO INMUNOHEMATOLOGIA":
+                continue
+
+            if (
+                nombre_destino == "LABORATORIO INMUNOSEROLOGIA"
+                and not donacion.extraccion_previa_serologia
+            ):
+                continue
 
         control = habilitar_etapa_control(
             donacion,
@@ -494,6 +505,12 @@ def guardar_tamizaje_clinico(donacion):
         update_fields=['etapa_fk']
     )
 
+    # Si la donación requiere serología previa, EXTRACCION acaba de
+    # habilitarse de forma genérica (vía FlujoEtapa TAMIZAJE CLINICO ->
+    # EXTRACCION) pero todavía no debe quedar disponible hasta que
+    # Laboratorio de Inmunoserología tenga un resultado negativo.
+    sincronizar_control_extraccion_por_serologia(donacion)
+
     return etapas
 
 def guardar_extraccion(donacion):
@@ -521,6 +538,23 @@ def guardar_inmunohematologia(donacion):
 
     etapa = Etapa.objects.get(
         nombre="LABORATORIO INMUNOHEMATOLOGIA"
+    )
+
+    donacion.etapa_fk = etapa
+    donacion.save(
+        update_fields=['etapa_fk']
+    )
+
+    return etapas
+
+def guardar_inmunoserologia(donacion):
+    etapas = completar_etapa_y_habilitar_siguientes(
+        donacion,
+        "LABORATORIO INMUNOSEROLOGIA"
+    )
+
+    etapa = Etapa.objects.get(
+        nombre="LABORATORIO INMUNOSEROLOGIA"
     )
 
     donacion.etapa_fk = etapa
@@ -639,4 +673,262 @@ def validar_modelo_por_etapa(
         donacion,
         nombre_etapa
     )
+
+
+def validar_extraccion_por_serologia_previa(donacion):
+    """
+    Regla de negocio para donaciones con extraccion_previa_serologia=True:
+    Extracción no puede registrarse hasta que exista un resultado de
+    Laboratorio de Inmunoserología, y solo si ese resultado es negativo
+    (ninguna patología con resultado_final=True).
+
+    No aplica ninguna restricción cuando extraccion_previa_serologia=False;
+    en ese caso devuelve None y el flujo normal sigue intacto.
+
+    Si la extracción está permitida y corresponde a una donación con
+    pre-serología, devuelve un mensaje informativo para mostrar al usuario.
+    Si está bloqueada, lanza ValidationError con el mensaje correspondiente.
+    """
+    from django.core.exceptions import ValidationError
+
+    if not donacion.extraccion_previa_serologia:
+        return None
+
+    from laboratorio.models import LaboratorioInmunoserologia
+    from laboratorio.services.laboratorio_service import evaluar_resultados_negativos
+
+    laboratorio = LaboratorioInmunoserologia.objects.filter(
+        donacion_fk=donacion
+    ).order_by("-id").first()
+
+    if not laboratorio:
+        raise ValidationError(
+            "La donación tiene pre-serología activada. Debe esperar "
+            "resultados de Laboratorio de Inmunoserología antes de "
+            "registrar Extracción."
+        )
+
+    if not evaluar_resultados_negativos(laboratorio):
+        raise ValidationError(
+            "No se puede registrar Extracción. La donación fue rechazada "
+            "por resultado positivo en Laboratorio de Inmunoserología."
+        )
+
+    return "Resultado negativo de Inmunoserología. Donación aceptada para Extracción."
+
+
+def sincronizar_control_extraccion_por_serologia(donacion):
+    """
+    Mantiene coherente el DonacionEtapaControl de EXTRACCION para donaciones
+    con extraccion_previa_serologia=True, según el resultado vigente de
+    Laboratorio de Inmunoserología:
+        - Sin registro de Inmunoserología, o con alguna patología positiva:
+          EXTRACCION queda BLOQUEADA.
+        - Con registro de Inmunoserología y todos los resultados negativos:
+          EXTRACCION queda HABILITADA.
+
+    Se debe llamar tanto al completar TAMIZAJE CLINICO (que habilita
+    EXTRACCION de forma genérica vía FlujoEtapa) como al crear/editar
+    Laboratorio de Inmunoserología (porque el resultado puede cambiar).
+
+    No hace nada si extraccion_previa_serologia=False (flujo normal intacto),
+    si EXTRACCION todavía no fue habilitada (Tamizaje Clínico no registrado),
+    ni si EXTRACCION ya quedó COMPLETADA o RECHAZADA.
+    """
+    from procesos.models import DonacionEtapaControl
+
+    if not donacion.extraccion_previa_serologia:
+        return None
+
+    control = DonacionEtapaControl.objects.filter(
+        donacion_fk=donacion,
+        etapa_fk__nombre="EXTRACCION"
+    ).first()
+
+    if not control or control.estado in ("COMPLETADA", "RECHAZADA"):
+        return control
+
+    from laboratorio.models import LaboratorioInmunoserologia
+    from laboratorio.services.laboratorio_service import evaluar_resultados_negativos
+
+    laboratorio = LaboratorioInmunoserologia.objects.filter(
+        donacion_fk=donacion
+    ).order_by("-id").first()
+
+    if not laboratorio or not evaluar_resultados_negativos(laboratorio):
+        nuevo_estado = "BLOQUEADA"
+    else:
+        nuevo_estado = "HABILITADA"
+
+    if control.estado != nuevo_estado:
+        control.estado = nuevo_estado
+        control.save(update_fields=["estado"])
+
+    return control
+
+
+def revertir_rechazo_y_aceptar_etapa(donacion, nombre_etapa, motivo_anulacion):
+    """
+    Revierte el rechazo activo (si existe) que dejó `nombre_etapa` en estado
+    RECHAZADA, y deja esa etapa como aceptada (COMPLETADA), habilitando las
+    etapas siguientes según FlujoEtapa.
+
+    No borra el RechazoDonante original: lo marca anulado (vía
+    AnulacionRechazoDonante) para conservar el histórico. Solo reactiva al
+    donante (vuelve a ACTIVO) si no queda ningún otro RechazoDonante activo
+    que justifique mantenerlo bloqueado/inactivo, y solo regresa la donación
+    a EN PROCESO si su estado actual es RECHAZADA TEMPORAL/PERMANENTE y la
+    causa era este mismo rechazo.
+
+    Es un primitivo reutilizable de "deshacer rechazo" pensado para casos
+    donde un resultado de laboratorio se corrige de positivo a negativo
+    después de haber rechazado la donación por ese motivo (p. ej. Tamizaje
+    Serológico revisando Laboratorio de Inmunoserología).
+    """
+    from procesos.models import DonacionEtapaControl
+    from rechazos.models import RechazoDonante, AnulacionRechazoDonante
+
+    control = DonacionEtapaControl.objects.filter(
+        donacion_fk=donacion,
+        etapa_fk__nombre=nombre_etapa
+    ).first()
+
+    if not control:
+        raise ValueError(
+            f"La etapa {nombre_etapa} no existe para esta donación."
+        )
+
+    rechazo_activo = RechazoDonante.objects.filter(
+        donacion_fk=donacion,
+        posible_rechazo_fk__etapa_fk__nombre=nombre_etapa,
+        anulado=False
+    ).order_by("-id").first()
+
+    if rechazo_activo:
+        AnulacionRechazoDonante.objects.create(
+            rechazo_fk=rechazo_activo,
+            motivo_anulacion=motivo_anulacion
+        )
+
+        donante = rechazo_activo.donante_fk
+
+        otros_rechazos_activos = RechazoDonante.objects.filter(
+            donante_fk=donante,
+            anulado=False
+        ).exclude(pk=rechazo_activo.pk).exists()
+
+        if not otros_rechazos_activos:
+            cambiar_estado_donante(donante, "ACTIVO")
+
+        if (
+            donacion.estado_donacion_fk
+            and donacion.estado_donacion_fk.nombre in (
+                "RECHAZADA TEMPORAL", "RECHAZADA PERMANENTE"
+            )
+        ):
+            estado_en_proceso = EstadoDonacion.objects.get(nombre="EN PROCESO")
+            donacion.estado_donacion_fk = estado_en_proceso
+            donacion.save(update_fields=["estado_donacion_fk"])
+
+    if control.estado == "RECHAZADA":
+        completar_etapa_control(donacion, nombre_etapa)
+
+    etapas = habilitar_etapas_siguientes(donacion, nombre_etapa)
+
+    return etapas
+
+
+def evaluar_y_aplicar_resultado_tamizaje_serologico(donacion):
+    """
+    Punto central de decisión para Tamizaje Serológico: lee los resultados
+    VIGENTES de LaboratorioInmunoserologiaDetalle para la donación (sin
+    copiarlos ni duplicarlos) y aplica la consecuencia correspondiente sobre
+    DonacionEtapaControl, Donacion y Donante. Es reversible: puede llamarse
+    tanto al crear como al editar Tamizaje Serológico, y reacciona según el
+    estado actual de la etapa y de los resultados:
+
+      - Primera vez, resultados negativos -> acepta (guardar_tamizaje_serologico).
+      - Primera vez, algún resultado positivo -> NO rechaza automáticamente;
+        devuelve "requiere_rechazo_manual" para que la vista muestre el botón
+        "Rechazo" (igual que en las demás etapas), que envía al flujo
+        genérico de rechazos (rechazos:rechazo_donante_crear). Ese flujo ya
+        crea el RechazoDonante y deja la etapa en RECHAZADA.
+      - Ya estaba RECHAZADA (por ese flujo genérico) y ahora todo es negativo
+        -> revierte el rechazo y acepta (revertir_rechazo_y_aceptar_etapa).
+      - Ya estaba aceptada/rechazada y el resultado no cambió -> no hace nada.
+
+    Devuelve un dict con "accion" (string) describiendo lo que se hizo, para
+    que la vista pueda mostrar el mensaje adecuado. "accion" puede ser:
+    "aceptado", "revertido_aceptado", "ya_rechazado", "sin_cambios",
+    "requiere_rechazo_manual".
+    """
+    from procesos.models import DonacionEtapaControl
+    from laboratorio.models import LaboratorioInmunoserologia
+    from laboratorio.services.laboratorio_service import evaluar_resultados_negativos
+    from rechazos.models import RechazoDonante
+
+    nombre_etapa = "TAMIZAJE SEROLOGICO"
+
+    laboratorio = LaboratorioInmunoserologia.objects.filter(
+        donacion_fk=donacion
+    ).order_by("-id").first()
+
+    if not laboratorio:
+        raise ValueError(
+            "No existe un registro de Laboratorio de Inmunoserología para "
+            "esta donación. Debe registrarlo antes de continuar con "
+            "Tamizaje Serológico."
+        )
+
+    todos_negativos = evaluar_resultados_negativos(laboratorio)
+
+    control = DonacionEtapaControl.objects.filter(
+        donacion_fk=donacion,
+        etapa_fk__nombre=nombre_etapa
+    ).first()
+
+    if not control:
+        raise ValueError(
+            f"La etapa {nombre_etapa} no está habilitada para esta donación."
+        )
+
+    rechazo_activo = RechazoDonante.objects.filter(
+        donacion_fk=donacion,
+        posible_rechazo_fk__etapa_fk__nombre=nombre_etapa,
+        anulado=False
+    ).order_by("-id").first()
+
+    resultado = {
+        "laboratorio": laboratorio,
+        "todos_negativos": todos_negativos,
+        "accion": None,
+    }
+
+    if todos_negativos:
+        if control.estado == "RECHAZADA" or rechazo_activo:
+            revertir_rechazo_y_aceptar_etapa(
+                donacion,
+                nombre_etapa,
+                motivo_anulacion=(
+                    "Resultados de Laboratorio de Inmunoserología "
+                    "corregidos a negativo en Tamizaje Serológico."
+                )
+            )
+            resultado["accion"] = "revertido_aceptado"
+
+        elif control.estado == "HABILITADA":
+            guardar_tamizaje_serologico(donacion)
+            resultado["accion"] = "aceptado"
+
+        else:
+            resultado["accion"] = "sin_cambios"
+
+    else:
+        if rechazo_activo:
+            resultado["accion"] = "ya_rechazado"
+            resultado["rechazo"] = rechazo_activo
+        else:
+            resultado["accion"] = "requiere_rechazo_manual"
+
+    return resultado
 

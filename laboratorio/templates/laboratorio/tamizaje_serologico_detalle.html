@@ -1,0 +1,167 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .lab-info-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f8fbff;
+    margin-bottom: 20px;
+  }
+
+  .info-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #2A3F54;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .info-value {
+    font-size: 14px;
+  }
+
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-vial"></i>
+          Detalle Tamizaje Serológico
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="lab-info-box">
+          <div class="row">
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Donante</span>
+              <span class="info-value">{{ donacion.donante_fk.codigo_donante|default:"-" }}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Donante</span>
+              <span class="info-value">***************************</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Fecha Registro</span>
+              <span class="info-value">{{ tamizaje.fecha_registro|default:"-" }}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Estado</span>
+              <span class="info-value">
+                <span class="badge
+                  {% if control.estado == 'COMPLETADA' %}badge-success
+                  {% elif control.estado == 'RECHAZADA' %}badge-danger
+                  {% else %}badge-secondary{% endif %}">
+                  {{ control.estado|default:"-" }}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {% if todos_negativos is not None %}
+          {% if todos_negativos %}
+            <div class="alert alert-success">
+              <strong>Resultado global: NEGATIVO.</strong>
+            </div>
+          {% else %}
+            <div class="alert alert-danger">
+              <strong>Resultado global: POSITIVO.</strong>
+            </div>
+          {% endif %}
+        {% endif %}
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped">
+            <thead>
+              <tr>
+                <th>Patología</th>
+                <th>Cant. Muestras</th>
+                <th>Resultado Final</th>
+                <th>Enviado Centro Referencia</th>
+                <th>Resultado Centro Referencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in detalles %}
+                <tr>
+                  <td>{{ d.patologia_fk|default:"-" }}</td>
+                  <td>{{ d.cantidad_muestras|default:"-" }}</td>
+                  <td>{% if d.resultado_final %}Positivo{% else %}Negativo{% endif %}</td>
+                  <td>{% if d.enviado_referencia %}Sí{% else %}No{% endif %}</td>
+                  <td>{% if d.resultado_referencia %}Positivo{% else %}Negativo{% endif %}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5" class="text-center">No hay patologías registradas.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <hr class="no-print">
+
+        <a href="{% url 'laboratorio:tamizaje_serologico_listar' %}" class="btn btn-secondary no-print">
+          <i class="fa fa-arrow-left"></i>
+          Volver al Listado
+        </a>
+
+        <a href="{% url 'laboratorio:tamizaje_serologico_editar' tamizaje.id %}" class="btn btn-primary no-print">
+          <i class="fa fa-edit"></i>
+          Editar
+        </a>
+
+        <button type="button" id="btn_imprimir" class="btn btn-secondary no-print">
+          <i class="fa fa-print"></i>
+          Imprimir
+        </button>
+
+        <a href="{% url 'laboratorio:tamizaje_serologico_pdf' tamizaje.id %}" target="_blank" class="btn btn-danger no-print">
+          <i class="fa fa-file-pdf-o"></i>
+          Descargar PDF
+        </a>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  $("#btn_imprimir").on("click", function() {
+    window.print();
+  });
+
+  {% if request.GET.imprimir %}
+    window.print();
+  {% endif %}
+
+});
+</script>
+{% endblock %}

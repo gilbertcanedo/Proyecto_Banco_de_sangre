@@ -1,0 +1,196 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+  .lab-info-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f8fbff;
+    margin-bottom: 20px;
+  }
+
+  .info-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #2A3F54;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .info-value {
+    font-size: 14px;
+  }
+
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-exchange"></i>
+          Rectificación de Grupo Sanguíneo — Detalle
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="lab-info-box">
+          <div class="row">
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Donante</span>
+              <span class="info-value">{{ rectificacion.donacion_fk.donante_fk.codigo_donante|default:"-" }}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Donante</span>
+              <span class="info-value">***************************</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Fecha Rectificación</span>
+              <span class="info-value">{{ rectificacion.fecha_rectificacion|date:"d/m/Y H:i" }}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Aprobado</span>
+              <span class="info-value">
+                {% if rectificacion.aprobado %}
+                  <span class="badge badge-success">Sí</span>
+                {% else %}
+                  <span class="badge badge-secondary">No</span>
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-4 col-md-4 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Grupo Original</span>
+              <span class="info-value">
+                <span class="badge badge-secondary" style="font-size:13px;">
+                  {{ rectificacion.grupo_original_fk|default:"-" }}
+                </span>
+              </span>
+            </div>
+
+            <div class="col-lg-4 col-md-4 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Grupo Corregido</span>
+              <span class="info-value">
+                <span class="badge badge-warning" style="font-size:13px;">
+                  {{ rectificacion.grupo_corregido_fk|default:"-" }}
+                </span>
+              </span>
+            </div>
+
+            <div class="col-lg-4 col-md-4 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Fecha Aprobación</span>
+              <span class="info-value">
+                {{ rectificacion.fecha_aprobacion|date:"d/m/Y H:i"|default:"-" }}
+              </span>
+            </div>
+
+            <div class="col-lg-6 col-md-6 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Laboratorio Inmunohematología Relacionado</span>
+              <span class="info-value">
+                {% if rectificacion.laboratorio_inmunohematologia_fk %}
+                  Registro #{{ rectificacion.laboratorio_inmunohematologia_fk.id }}
+                  ({{ rectificacion.laboratorio_inmunohematologia_fk.fecha_registro|default:"-" }})
+                {% else %}
+                  -
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-6 col-md-6 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Usuario Responsable</span>
+              <span class="info-value">
+                {{ rectificacion.usuario_responsable_fk|default:"-" }}
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="alert alert-info no-print">
+          <i class="fa fa-info-circle"></i>
+          Por trazabilidad, el grupo original, el grupo corregido, el laboratorio relacionado,
+          el estado aprobado y la fecha de aprobación no son editables desde aquí. Solo puede
+          corregirse el usuario responsable.
+        </div>
+
+        <form method="post" id="form-rectificacion-editar">
+          {% csrf_token %}
+
+          <div class="row no-print">
+            <div class="col-md-5 col-sm-12">
+              <div class="form-group">
+                <label>Usuario Responsable</label>
+                {{ form.usuario_responsable_fk }}
+              </div>
+            </div>
+          </div>
+
+          <hr class="no-print">
+
+          <a href="{% url 'laboratorio:rectificacion_grupo_listar' %}" class="btn btn-secondary no-print">
+            <i class="fa fa-arrow-left"></i>
+            Volver al Listado
+          </a>
+
+          <button type="submit" class="btn btn-success no-print">
+            <i class="fa fa-save"></i>
+            Guardar
+          </button>
+
+          <button type="button" id="btn_imprimir" class="btn btn-secondary no-print">
+            <i class="fa fa-print"></i>
+            Imprimir
+          </button>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+
+  $('.select2, select[name="usuario_responsable_fk"]').select2({
+    width: '100%',
+    placeholder: 'Escriba para buscar...',
+    allowClear: true
+  });
+
+  $("#btn_imprimir").on("click", function() {
+    window.print();
+  });
+
+  {% if request.GET.imprimir %}
+    window.print();
+  {% endif %}
+
+});
+</script>
+{% endblock %}

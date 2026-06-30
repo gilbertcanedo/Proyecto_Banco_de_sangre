@@ -54,10 +54,72 @@ class RechazoDonante(models.Model):
     caracteristica_personalizada = models.CharField(max_length=150, blank=True, null=True)
     observacion = models.TextField(blank=True, null=True)
 
+    anulado = models.BooleanField(default=False)
+    fecha_anulacion = models.DateTimeField(blank=True, null=True)
+    motivo_anulacion = models.TextField(blank=True, null=True)
+
     class Meta:
         db_table = 'rechazo_donante'
         verbose_name = 'Rechazo de Donante'
         verbose_name_plural = 'Rechazos de Donantes'
+
+    def __str__(self):
+        return f"Rechazo {self.id} - Donación {self.donacion_fk_id}"
+
+
+class AnulacionRechazoDonante(models.Model):
+    fecha_anulacion = models.DateTimeField(auto_now_add=True)
+
+    rechazo_fk = models.ForeignKey(
+        RechazoDonante,
+        on_delete=models.PROTECT,
+        related_name='anulaciones'
+    )
+
+    motivo_anulacion = models.TextField()
+
+    usuario_responsable_fk = models.ForeignKey(
+        'personal.PersonalResponsable',
+        on_delete=models.PROTECT,
+        blank=True,
+        null=True
+    )
+
+    class Meta:
+        db_table = 'anulacion_rechazo_donante'
+        verbose_name = 'Anulación de Rechazo de Donante'
+        verbose_name_plural = 'Anulaciones de Rechazos de Donantes'
+
+    def __str__(self):
+        return f"Anulación Rechazo {self.id} - Rechazo {self.rechazo_fk_id}"
+
+    def clean(self):
+        if self.rechazo_fk_id and self.rechazo_fk.anulado and not self.pk:
+            raise ValidationError(
+                "Este rechazo ya fue anulado anteriormente."
+            )
+
+    def save(self, *args, **kwargs):
+        nuevo = self.pk is None
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
+        if nuevo:
+            from django.utils import timezone
+
+            rechazo = self.rechazo_fk
+            rechazo.anulado = True
+            rechazo.fecha_anulacion = timezone.now()
+            rechazo.motivo_anulacion = self.motivo_anulacion
+            rechazo.save(
+                update_fields=[
+                    'anulado',
+                    'fecha_anulacion',
+                    'motivo_anulacion'
+                ]
+            )
 
 
 class MotivoBaja(models.Model):

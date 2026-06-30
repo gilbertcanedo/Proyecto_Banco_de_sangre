@@ -27,6 +27,20 @@ from rechazos.models import PosibleRechazo
 from procesos.services.rechazo_service import rechazar_donacion_desde_etapa
 from base.models import Etapa
 
+LIMITES_PENDIENTES = (10, 30, 100)
+
+
+def _obtener_limite_pendientes(request):
+    try:
+        limite = int(request.GET.get("limite", 30))
+    except (TypeError, ValueError):
+        limite = 30
+
+    if limite not in LIMITES_PENDIENTES:
+        limite = 30
+
+    return limite
+
 
 
 
@@ -189,6 +203,7 @@ def donacion_listar(request):
 @login_required
 def tamizaje_pre_panel(request):
     nombre_etapa = "TAMIZAJE PRE-LABORATORIAL"
+    limite = _obtener_limite_pendientes(request)
 
     pendientes = DonacionEtapaControl.objects.filter(
         etapa_fk__nombre=nombre_etapa,
@@ -201,14 +216,16 @@ def tamizaje_pre_panel(request):
         "etapa_fk"
     ).prefetch_related(
         "donacion_fk__codigobarrapadre_set"
-    ).order_by("-id")
+    ).order_by("-id")[:limite]
 
     return render(
         request,
         "procesos/tamizaje_pre_panel.html",
         {
             "pendientes": pendientes,
-            "nombre_etapa": nombre_etapa
+            "nombre_etapa": nombre_etapa,
+            "limite": limite,
+            "limites_pendientes": LIMITES_PENDIENTES,
         }
     )
 
@@ -392,6 +409,7 @@ def tamizaje_pre_crear(request, donacion_id):
 @login_required
 def tamizaje_clinico_panel(request):
     nombre_etapa = "TAMIZAJE CLINICO"
+    limite = _obtener_limite_pendientes(request)
 
     pendientes = DonacionEtapaControl.objects.filter(
         etapa_fk__nombre=nombre_etapa,
@@ -404,14 +422,16 @@ def tamizaje_clinico_panel(request):
         "etapa_fk"
     ).prefetch_related(
         "donacion_fk__codigobarrapadre_set"
-    ).order_by("-id")
+    ).order_by("-id")[:limite]
 
     return render(
         request,
         "procesos/tamizaje_clinico_panel.html",
         {
             "pendientes": pendientes,
-            "nombre_etapa": nombre_etapa
+            "nombre_etapa": nombre_etapa,
+            "limite": limite,
+            "limites_pendientes": LIMITES_PENDIENTES,
         }
     )
 
@@ -597,6 +617,7 @@ def tamizaje_clinico_registrados(request):
 @login_required
 def extraccion_panel(request):
     nombre_etapa = "EXTRACCION"
+    limite = _obtener_limite_pendientes(request)
 
     pendientes = DonacionEtapaControl.objects.filter(
         etapa_fk__nombre=nombre_etapa,
@@ -609,14 +630,16 @@ def extraccion_panel(request):
         "etapa_fk"
     ).prefetch_related(
         "donacion_fk__codigobarrapadre_set"
-    ).order_by("-id")
+    ).order_by("-id")[:limite]
 
     return render(
         request,
         "procesos/extraccion_panel.html",
         {
             "pendientes": pendientes,
-            "nombre_etapa": nombre_etapa
+            "nombre_etapa": nombre_etapa,
+            "limite": limite,
+            "limites_pendientes": LIMITES_PENDIENTES,
         }
     )
 
@@ -672,12 +695,25 @@ def extraccion_buscar_codigo(request):
             "etapa_actual": etapa_actual
         }, status=400)
 
+    from procesos.services.flujo_donacion import validar_extraccion_por_serologia_previa
+
+    try:
+        nota_serologia = validar_extraccion_por_serologia_previa(donacion)
+    except ValidationError as e:
+        return JsonResponse({
+            "ok": False,
+            "error": e.messages[0],
+            "donacion_id": donacion.id,
+            "etapa_actual": donacion.etapa_fk.nombre if donacion.etapa_fk else ""
+        }, status=400)
+
     return JsonResponse({
         "ok": True,
         "redirect_url": f"/procesos/donaciones/{donacion.id}/extraccion/registro/",
         "donacion_id": donacion.id,
         "donante": str(donacion.donante_fk),
-        "codigo": codigo_padre.codigo
+        "codigo": codigo_padre.codigo,
+        "info": nota_serologia
     })
 
 
@@ -721,6 +757,14 @@ def extraccion_crear(request, donacion_id):
             donacion_id=donacion.id
         )
 
+    from procesos.services.flujo_donacion import validar_extraccion_por_serologia_previa
+
+    try:
+        nota_serologia = validar_extraccion_por_serologia_previa(donacion)
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+        return redirect('procesos:extraccion_panel')
+
     if request.method == 'POST':
         form = ExtraccionForm(request.POST)
 
@@ -753,6 +797,9 @@ def extraccion_crear(request, donacion_id):
 
     else:
         form = ExtraccionForm()
+
+    if nota_serologia:
+        messages.info(request, nota_serologia)
 
     etapa_actual_rechazo = Etapa.objects.filter(
         nombre=nombre_etapa

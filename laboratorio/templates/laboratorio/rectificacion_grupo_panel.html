@@ -1,0 +1,224 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-exchange"></i>
+          Rectificación de Grupo Sanguíneo
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="row">
+          <div class="col-md-12 col-sm-12">
+            <div class="x_panel">
+              <div class="x_title">
+                <h2>
+                  <i class="fa fa-barcode"></i>
+                  Nro. Etiqueta
+                </h2>
+                <div class="clearfix"></div>
+              </div>
+
+              <div class="x_content">
+                <div class="row">
+                  <div class="col-md-8 col-sm-12">
+                    <label>Código del Tubo / Código de Barra Padre</label>
+                    <div class="input-group">
+                      <input
+                        type="text"
+                        id="codigo_barra_busqueda"
+                        class="form-control"
+                        placeholder="Escanee o escriba el código de barra padre"
+                        autocomplete="off"
+                        autofocus
+                      >
+                      <div class="input-group-append">
+                        <button type="button" id="btn_buscar_codigo" class="btn btn-success">
+                          <i class="fa fa-check"></i>
+                          Buscar
+                        </button>
+                      </div>
+                    </div>
+                    <small class="form-text text-muted">
+                      Puede escanear con pistola. Si el código tiene el mismo grupo sanguíneo en
+                      ambos registros, se le informará que no es necesario rectificar.
+                    </small>
+                  </div>
+                </div>
+
+                <div id="resultado_codigo" style="margin-top:15px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% if pendientes %}
+          <div class="alert alert-danger">
+            <i class="fa fa-exclamation-triangle"></i>
+            Existen donaciones con diferencia de grupo sanguíneo que requieren rectificación.
+          </div>
+        {% else %}
+          <div class="alert alert-success">
+            <i class="fa fa-check-circle"></i>
+            No hay donaciones pendientes de rectificación de grupo sanguíneo.
+          </div>
+        {% endif %}
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped">
+            <thead>
+              <tr>
+                <th>Código Barra</th>
+                <th>Código Donante</th>
+                <th>Donante</th>
+                <th>Grupo Original (Tamizaje Pre)</th>
+                <th>Grupo Corregido (Inmunohematología)</th>
+                <th>Fecha Laboratorio</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for fila in pendientes %}
+                <tr>
+                  <td>
+                    {% with codigo_padre=fila.donacion.codigobarrapadre_set.first %}
+                      {% if codigo_padre %}
+                        <strong>{{ codigo_padre.codigo }}</strong>
+                      {% else %}
+                        -
+                      {% endif %}
+                    {% endwith %}
+                  </td>
+
+                  <td>{{ fila.donacion.donante_fk.codigo_donante|default:"-" }}</td>
+                  <td>***************************</td>
+
+                  <td>
+                    <span class="badge badge-secondary">{{ fila.grupo_original }}</span>
+                  </td>
+
+                  <td>
+                    <span class="badge badge-warning">{{ fila.grupo_corregido }}</span>
+                  </td>
+
+                  <td>{{ fila.laboratorio.fecha_registro|default:"-" }}</td>
+
+                  <td>
+                    <a href="{% url 'laboratorio:rectificacion_grupo_crear' fila.donacion.id %}" class="btn btn-sm btn-danger">
+                      <i class="fa fa-edit"></i>
+                      Rectificar
+                    </a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="7" class="text-center">
+                    No hay donaciones pendientes de rectificación.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <hr>
+
+        <a href="{% url 'laboratorio:rectificacion_grupo_listar' %}" class="btn btn-primary">
+          <i class="fa fa-search"></i>
+          Ver Historial de Rectificaciones
+        </a>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  $("#codigo_barra_busqueda").focus();
+
+  function buscarCodigo() {
+    let codigo = $("#codigo_barra_busqueda").val().trim();
+
+    if (!codigo) {
+      $("#resultado_codigo").html(`
+        <div class="alert alert-warning">
+          Ingrese o escanee un código de barra.
+        </div>
+      `);
+      return;
+    }
+
+    $.ajax({
+      url: "{% url 'laboratorio:rectificacion_grupo_buscar_codigo' %}",
+      data: {
+        codigo: codigo
+      },
+      success: function(data) {
+        if (data.ok) {
+          if (data.difiere) {
+            $("#resultado_codigo").html(`
+              <div class="alert alert-success">
+                Código válido. Redirigiendo a la rectificación...
+              </div>
+            `);
+          } else {
+            $("#resultado_codigo").html(`
+              <div class="alert alert-info">
+                Código válido. Los grupos sanguíneos coinciden, no es necesario rectificar.
+                Redirigiendo...
+              </div>
+            `);
+          }
+
+          window.location.href = data.redirect_url;
+        }
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo validar el código.";
+
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+
+        $("#resultado_codigo").html(`
+          <div class="alert alert-danger">
+            ${mensaje}
+          </div>
+        `);
+
+        $("#codigo_barra_busqueda").focus().select();
+      }
+    });
+  }
+
+  $("#btn_buscar_codigo").on("click", function() {
+    buscarCodigo();
+  });
+
+  $("#codigo_barra_busqueda").on("keypress", function(e) {
+    if (e.which === 13) {
+      e.preventDefault();
+      buscarCodigo();
+    }
+  });
+
+});
+</script>
+{% endblock %}

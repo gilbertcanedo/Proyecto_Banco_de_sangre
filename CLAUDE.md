@@ -87,3 +87,41 @@ donantes (donor) → procesos (collection/triage) → laboratorio (testing)
   → distribucion (to transfusion units) → despachos_pacientes (to patient)
 ```
 `rechazos` hooks into this chain in parallel to record donor/product rejections at any stage. `procesamiento` provides pediatric-specific variants of the inventory/processing steps.
+
+## Reglas críticas del proyecto
+
+**Dominio y nomenclatura**
+1. El sistema es para BANCO DE SANGRE. No usar el nombre "Medicina Transfusional" en pantallas, reportes o documentación interna nuevos, salvo que ya exista en código histórico y se solicite explícitamente cambiarlo.
+2. El usuario operativo trabaja por código de barras. No debe ingresar IDs internos manualmente.
+
+**Máquina de estados de la donación**
+3. `DonacionEtapaControl` es la autoridad para saber si una etapa está HABILITADA, COMPLETADA, BLOQUEADA o RECHAZADA.
+4. `procesos/services/flujo_donacion.py` es el punto central de la lógica de avance de etapas.
+5. La lógica de negocio debe ir en `services`, no en templates.
+6. Las vistas deben coordinar formularios, mensajes, renderizado y redirecciones, pero no contener reglas complejas de negocio si pueden ir a `services`.
+7. En modo registro de una etapa, sí se debe validar que la etapa esté HABILITADA.
+8. En modo edición de un registro ya creado, no se debe volver a ejecutar la lógica de avance de flujo ni bloquear por etapa COMPLETADA.
+
+**Privacidad y rechazos**
+9. En laboratorio, el nombre del donante debe ocultarse como `***************************` en listados y pantallas operativas.
+10. Los rechazos temporales deben cambiar el estado del donante a INACTIVO TEMPORAL.
+11. Los rechazos permanentes deben cambiar el estado del donante a BLOQUEADO PERMANENTE.
+
+**Estados base obligatorios**
+12. - `EstadoDonante`: ACTIVO, INACTIVO TEMPORAL, BLOQUEADO PERMANENTE.
+    - `NivelRechazo`: TEMPORAL, PERMANENTE.
+    - Etapas principales: REGISTRO DONACION, CITACION, CODIGO BARRA PADRE, TAMIZAJE PRE-LABORATORIAL, TAMIZAJE CLINICO, EXTRACCION, LABORATORIO INMUNOHEMATOLOGIA, LABORATORIO INMUNOSEROLOGIA, TAMIZAJE SEROLOGICO, RECTIFICACION SANGUINEA, FRACCIONAMIENTO, ALMACENAMIENTO, DISTRIBUCION, ENTREGA A PACIENTE, RECHAZO, FINALIZADO.
+
+**Cambios al esquema y a código histórico**
+13. No modificar migraciones antiguas sin autorización explícita.
+14. No cambiar nombres de modelos, campos, `db_table`, `ForeignKey` ni `related_name` existentes sin autorización.
+15. No tocar archivos vendorizados o minificados como `admin_lte`, `custom.min.js`, `bootstrap`, `jquery`, `select2` o `vendor`.
+
+**Disciplina de cambios**
+16. Antes de cambios grandes, primero explicar qué archivos se tocarán y por qué.
+17. Para cambios grandes, preferir pasos pequeños y verificables.
+
+**Estilo visual y UI compartida**
+18. Mantener el estilo visual basado en `panel/index_master.html` y `panel/layouts/listado.html`.
+19. Los listados deben seguir el patrón usado: filtros por fecha cuando corresponda, DataTables, botón editar, botón imprimir si aplica.
+20. Los mensajes deben usar el sistema de mensajes existente: `panel/componentes/mensajes.html`.

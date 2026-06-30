@@ -205,7 +205,7 @@
                           <td>{{ d.subgrupo_sanguineo_fk|default:"-" }}</td>
                           <td>{{ d.indicaciones|default:"-" }}</td>
                           <td>
-                            <a href="/laboratorio/inmunohematologia/detalle1/${data.id}/editar/"
+                            <a href="{% url 'laboratorio:inmunohematologia_detalle1_editar' d.id %}"
                               class="btn btn-primary btn-sm">
                               <i class="fa fa-edit"></i>
                               Editar
@@ -213,7 +213,7 @@
 
                             <button type="button"
                                     class="btn btn-danger btn-sm btn-eliminar-detalle1"
-                                    data-id="${data.id}">
+                                    data-id="{{ d.id }}">
                               <i class="fa fa-trash"></i>
                               Borrar
                             </button>
@@ -307,7 +307,7 @@
                           <td>{{ d.anticuerpos_irregulares_fk|default:"-" }}</td>
                           <td>{{ d.indicaciones|default:"-" }}</td>
                           <td>
-                            <a href="/laboratorio/inmunohematologia/detalle2/${data.id}/editar/"
+                            <a href="{% url 'laboratorio:inmunohematologia_detalle2_editar' d.id %}"
                               class="btn btn-primary btn-sm">
                               <i class="fa fa-edit"></i>
                               Editar
@@ -315,7 +315,7 @@
 
                             <button type="button"
                                     class="btn btn-danger btn-sm btn-eliminar-detalle2"
-                                    data-id="${data.id}">
+                                    data-id="{{ d.id }}">
                               <i class="fa fa-trash"></i>
                               Borrar
                             </button>
@@ -358,10 +358,10 @@
             Registrar Todo
           </button>
         {% else %}
-          <a href="{% url 'laboratorio:inmunohematologia_listar' %}" class="btn btn-success">
+          <button type="button" id="btn_finalizar_modificacion" class="btn btn-success">
             <i class="fa fa-save"></i>
             Finalizar modificación
-          </a>
+          </button>
         {% endif %}
         <button type="button" class="btn btn-danger">
           <i class="fa fa-times"></i>
@@ -419,6 +419,37 @@
   </div>
 </div>
 {% endif %}
+
+{% if not mostrar_finalizar %}
+<div class="modal fade" id="modalGuardadoExitoso" tabindex="-1" role="dialog" aria-labelledby="modalGuardadoExitosoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title" id="modalGuardadoExitosoLabel">
+          <i class="fa fa-check-circle"></i>
+          Modificación realizada
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p>Los cambios de Laboratorio de Inmunohematología fueron guardados correctamente.</p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="btn_aceptar_modificacion_finalizada" class="btn btn-success">
+          <i class="fa fa-check"></i>
+          Aceptar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
@@ -426,6 +457,14 @@
 
 <script>
 $(document).ready(function() {
+
+  $("#btn_finalizar_modificacion").on("click", function() {
+    $('#modalGuardadoExitoso').modal('show');
+  });
+
+  $("#btn_aceptar_modificacion_finalizada").on("click", function() {
+    window.location.href = "{% url 'laboratorio:inmunohematologia_listar' %}";
+  });
 
   $('.select2').select2({
     width: '100%',

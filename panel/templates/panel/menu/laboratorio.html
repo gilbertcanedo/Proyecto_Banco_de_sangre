@@ -13,7 +13,7 @@
     </li>
 
     <li>
-      <a href="#">
+      <a href="{% url 'laboratorio:inmunoserologia_panel' %}">
         Inmunoserología
       </a>
     </li>
@@ -21,6 +21,36 @@
     <li>
       <a href="{% url 'laboratorio:inmunohematologia_listar' %}">
         Listado Inmunohematología
+      </a>
+    </li>
+
+    <li>
+      <a href="{% url 'laboratorio:inmunoserologia_listar' %}">
+        Listado Inmunoserología
+      </a>
+    </li>
+
+    <li>
+      <a href="{% url 'laboratorio:tamizaje_serologico_panel' %}">
+        Tamizaje Serológico
+      </a>
+    </li>
+
+    <li>
+      <a href="{% url 'laboratorio:tamizaje_serologico_listar' %}">
+        Listado Tamizaje Serológico
+      </a>
+    </li>
+
+    <li>
+      <a href="{% url 'laboratorio:rectificacion_grupo_panel' %}">
+        Rectificación Grupo Sanguíneo
+      </a>
+    </li>
+
+    <li>
+      <a href="{% url 'laboratorio:rectificacion_grupo_listar' %}">
+        Listado Rectificaciones
       </a>
     </li>
   </ul>

@@ -68,6 +68,16 @@
         <div class="x_panel">
           <div class="x_title">
             <h2><i class="fa fa-list"></i> Donaciones pendientes para registrar</h2>
+
+            <form method="get" class="form-inline float-right" style="margin-top:-5px;">
+              <label style="margin-right:8px; font-weight:normal;">Mostrar últimos:</label>
+              <select name="limite" class="form-control" style="width:auto;" onchange="this.form.submit()">
+                {% for opcion in limites_pendientes %}
+                  <option value="{{ opcion }}" {% if opcion == limite %}selected{% endif %}>{{ opcion }}</option>
+                {% endfor %}
+              </select>
+            </form>
+
             <div class="clearfix"></div>
           </div>
 

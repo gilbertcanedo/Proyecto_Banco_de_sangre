@@ -1,0 +1,343 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .lab-info-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f8fbff;
+    margin-bottom: 20px;
+  }
+
+  .lab-info-title {
+    font-weight: bold;
+    color: #2A3F54;
+    border-bottom: 1px solid #d9dee4;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .info-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #2A3F54;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .info-value {
+    font-size: 14px;
+  }
+
+  @media (max-width: 768px) {
+    .btn {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-vial"></i>
+          Tamizaje Serológico
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="lab-info-box">
+          <div class="lab-info-title">
+            <i class="fa fa-info-circle"></i>
+            Datos de Identificación
+          </div>
+
+          <div class="row">
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Barra</span>
+              <span class="info-value">
+                {% with codigo_padre=donacion.codigobarrapadre_set.first %}
+                  {% if codigo_padre %}
+                    <strong>{{ codigo_padre.codigo }}</strong>
+                  {% else %}
+                    -
+                  {% endif %}
+                {% endwith %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Nro. Extracción</span>
+              <span class="info-value">
+                {% if extraccion %}
+                  {{ extraccion.codigo_unico }}
+                {% else %}
+                  -
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Donante</span>
+              <span class="info-value">
+                {{ donacion.donante_fk.codigo_donante|default:"-" }}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Donante</span>
+              <span class="info-value">
+                ***************************
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Grupo Sanguíneo (Tamizaje Pre)</span>
+              <span class="info-value">
+                {% if tamizaje_pre and tamizaje_pre.grupo_sanguineo_fk %}
+                  {{ tamizaje_pre.grupo_sanguineo_fk }}
+                {% else %}
+                  -
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Donación Previa Serología</span>
+              <span class="info-value">
+                {% if donacion.extraccion_previa_serologia %}
+                  Sí
+                {% else %}
+                  No
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Etapa / Estado Donación</span>
+              <span class="info-value">
+                {{ donacion.etapa_fk|default:"-" }} /
+                {{ donacion.estado_donacion_fk|default:"-" }}
+              </span>
+            </div>
+
+            {% if modo_edicion %}
+              <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+                <span class="info-label">Estado Tamizaje Serológico</span>
+                <span class="info-value">
+                  <span class="badge
+                    {% if control.estado == 'COMPLETADA' %}badge-success
+                    {% elif control.estado == 'RECHAZADA' %}badge-danger
+                    {% else %}badge-secondary{% endif %}">
+                    {{ control.estado|default:"-" }}
+                  </span>
+                </span>
+              </div>
+            {% endif %}
+
+          </div>
+        </div>
+
+        <div class="x_panel">
+          <div class="x_title">
+            <h2>
+              <i class="fa fa-list"></i>
+              Resultados de Laboratorio de Inmunoserología
+            </h2>
+            <div class="clearfix"></div>
+          </div>
+
+          <div class="x_content">
+
+            {% if todos_negativos %}
+              <div class="alert alert-success">
+                <i class="fa fa-check-circle"></i>
+                <strong>Resultado global: NEGATIVO.</strong>
+                Todas las patologías son no reactivas. La donación será aceptada.
+              </div>
+            {% else %}
+              <div class="alert alert-danger">
+                <i class="fa fa-exclamation-triangle"></i>
+                <strong>Resultado global: POSITIVO.</strong>
+                Existen patologías con resultado reactivo. La donación debe rechazarse.
+              </div>
+            {% endif %}
+
+            <div class="table-responsive">
+              <table class="table table-bordered table-striped">
+                <thead>
+                  <tr>
+                    <th>Patología</th>
+                    <th>Cant. Muestras</th>
+                    <th>Resultado Final</th>
+                    <th>Enviado Centro Referencia</th>
+                    <th>Resultado Centro Referencia</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {% for d in detalles %}
+                    <tr>
+                      <td>{{ d.patologia_fk|default:"-" }}</td>
+                      <td>{{ d.cantidad_muestras|default:"-" }}</td>
+                      <td>
+                        {% if d.resultado_final %}
+                          <span class="badge badge-danger">Positivo</span>
+                        {% else %}
+                          <span class="badge badge-success">Negativo</span>
+                        {% endif %}
+                      </td>
+                      <td>{% if d.enviado_referencia %}Sí{% else %}No{% endif %}</td>
+                      <td>
+                        {% if d.resultado_referencia %}
+                          <span class="badge badge-danger">Positivo</span>
+                        {% else %}
+                          <span class="badge badge-success">Negativo</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td colspan="5" class="text-center">
+                        No hay patologías registradas en Inmunoserología.
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <small class="form-text text-muted">
+              Estos resultados se leen directamente de Laboratorio de Inmunoserología.
+              Si necesita corregirlos, edite ese registro y luego vuelva a guardar este Tamizaje Serológico.
+            </small>
+
+          </div>
+        </div>
+
+        <form method="post" id="form-tamizaje-serologico">
+          {% csrf_token %}
+
+          <div class="row">
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Fecha Registro</label>
+                {{ form.fecha_registro }}
+              </div>
+            </div>
+          </div>
+
+          {% if not todos_negativos %}
+            <div class="alert alert-warning">
+              <i class="fa fa-exclamation-triangle"></i>
+              Existen resultados positivos. Use el botón <strong>Rechazo</strong> para
+              registrar el rechazo de la donación (seleccionará el motivo correspondiente
+              y aplicará el bloqueo del donante según el nivel de rechazo).
+            </div>
+          {% endif %}
+
+          {% if form.errors %}
+            <div class="alert alert-danger">
+              Revise los campos marcados.
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <hr>
+
+          <a href="{% url 'laboratorio:tamizaje_serologico_panel' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Volver
+          </a>
+
+          <button type="button" id="btn_abrir_confirmacion" class="btn btn-success">
+            <i class="fa fa-save"></i>
+            Guardar Tamizaje Serológico
+          </button>
+
+          {% if etapa_actual_rechazo %}
+            <a href="{% url 'rechazos:rechazo_donante_crear' donacion.id etapa_actual_rechazo.id %}" class="btn btn-danger">
+              <i class="fa fa-times"></i>
+              Rechazo
+            </a>
+          {% endif %}
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalConfirmarGuardado" tabindex="-1" role="dialog" aria-labelledby="modalConfirmarGuardadoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+
+      <div class="modal-header {% if todos_negativos %}bg-success{% else %}bg-danger{% endif %} text-white">
+        <h5 class="modal-title" id="modalConfirmarGuardadoLabel">
+          <i class="fa fa-check-circle"></i>
+          Confirmar guardado
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        {% if todos_negativos %}
+          <p>Los resultados son negativos. Al confirmar, la donación quedará aceptada y avanzará a la siguiente etapa del flujo.</p>
+        {% else %}
+          <p>
+            Existen resultados positivos. Al confirmar se guardará el registro, pero la
+            donación NO quedará rechazada automáticamente: use el botón
+            <strong>Rechazo</strong> para completar ese paso con el motivo correspondiente.
+          </p>
+        {% endif %}
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          Cancelar
+        </button>
+
+        <button type="button" id="btn_confirmar_guardado" class="btn {% if todos_negativos %}btn-success{% else %}btn-danger{% endif %}">
+          <i class="fa fa-check"></i>
+          Confirmar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  $("#btn_abrir_confirmacion").on("click", function() {
+    $("#modalConfirmarGuardado").modal("show");
+  });
+
+  $("#btn_confirmar_guardado").on("click", function() {
+    $("#modalConfirmarGuardado").modal("hide");
+    $("#form-tamizaje-serologico").trigger("submit");
+  });
+
+});
+</script>
+{% endblock %}
