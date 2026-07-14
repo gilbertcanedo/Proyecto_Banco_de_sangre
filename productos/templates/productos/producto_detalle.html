@@ -1,0 +1,700 @@
+{% extends 'panel/index_master.html' %}
+
+{% block extra_css %}
+<style>
+  .seccion { background:#f5f7fa; border:1px solid #e0e0e0; border-radius:6px; padding:18px 20px 10px; margin-bottom:22px; }
+  .seccion h5 { margin-top:0; margin-bottom:14px; color:#555; font-weight:600; }
+  .divider { border-top:2px solid #e0e0e0; margin:20px 0 18px; }
+  .no-spinner::-webkit-outer-spin-button,
+  .no-spinner::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .no-spinner { -moz-appearance: textfield; }
+  .fila-nueva { display:none; background:linear-gradient(135deg,#e8f8f2,#d4f0e6); border-left:5px solid #26B99A; }
+  .fila-nueva td { padding:6px 5px !important; }
+  .fila-nueva .form-control { font-size:13px; height:30px; padding:3px 6px; }
+  .fila-editar { background:linear-gradient(135deg,#fff8e1,#fff3cd); border-left:5px solid #f0a500; }
+  .fila-editar td { padding:6px 5px !important; }
+  .fila-editar .form-control { font-size:13px; height:30px; padding:3px 6px; }
+  .msg-inline { font-size:13px; font-weight:600; display:none; margin-left:10px; }
+  .msg-inline.ok    { color:#26B99A; }
+  .msg-inline.error { color:#dc3545; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="x_panel">
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-flask"></i>
+          Producto: {{ producto.codigo }} — {{ producto.descripcion|default:"" }}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+
+        {# ══ SECCIÓN 1: Datos generales ══ #}
+        <div class="seccion">
+          <h5><i class="fa fa-edit"></i> Datos del Hemocomponente</h5>
+          <form method="post">
+            {% csrf_token %}
+            <div class="row">
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>Código</label>
+                  {{ form.codigo }}
+                  {% if form.codigo.errors %}<small class="text-danger">{{ form.codigo.errors.0 }}</small>{% endif %}
+                </div>
+              </div>
+              <div class="col-md-9 col-sm-12">
+                <div class="form-group">
+                  <label>Descripción</label>
+                  {{ form.descripcion }}
+                </div>
+              </div>
+              <div class="col-md-12">
+                <div class="form-group">
+                  <label>Características</label>
+                  {{ form.caracteristica }}
+                </div>
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>Vence</label>
+                  {{ form.vence }}
+                </div>
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>Cada</label>
+                  <div class="input-group input-group-sm">
+                    {{ form.tipo_tiempo_fk }}
+                    <span class="input-group-btn">
+                      <button type="button" class="btn btn-default" onclick="abrirCatalogo('tiempo')" title="Gestionar tipos de tiempo"><i class="fa fa-plus"></i></button>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>Temperatura (°C)</label>
+                  {{ form.temperatura }}
+                </div>
+              </div>
+            </div>
+            <div class="banco-form-actions">
+              <button type="submit" class="btn btn-warning btn-sm">
+                <i class="fa fa-save"></i> Guardar Cambios
+              </button>
+              <a href="{% url 'productos:producto_listar' %}" class="btn btn-default btn-sm">
+                <i class="fa fa-arrow-left"></i> Volver al Listado
+              </a>
+            </div>
+          </form>
+        </div>
+
+        <div class="divider"></div>
+
+        {# ══ SECCIÓN 2: Precios por cantidad ══ #}
+        <h5><i class="fa fa-usd"></i> Precios por Cantidad</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped" id="tabla-precios">
+            <thead>
+              <tr class="bg-primary text-white">
+                <th>Cantidad</th>
+                <th>Precio USD$</th>
+                <th>Tipo UT</th>
+                <th style="width:60px;"></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-precios">
+              {% for precio in precios %}
+              <tr data-id="{{ precio.id }}">
+                <td>{{ precio.volumen_fk }}</td>
+                <td><strong>${{ precio.precio }}</strong></td>
+                <td>{{ precio.tipo_tarifa_fk }}</td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-danger btn-xs btn-del-precio"
+                          data-id="{{ precio.id }}" title="Eliminar">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+              {% empty %}
+              <tr id="fila-vacia-precio">
+                <td colspan="4" class="text-center text-muted">
+                  Sin precios. Use <strong>+ Agregar Precio</strong>.
+                </td>
+              </tr>
+              {% endfor %}
+
+              {# Fila inline nueva #}
+              <tr id="fila-nuevo-precio" class="fila-nueva">
+                <td>
+                  <div class="input-group input-group-sm">
+                    <select id="nuevo-volumen" class="form-control">
+                      <option value="">Cantidad...</option>
+                      {% for v in volumenes %}
+                      <option value="{{ v.id }}">{{ v }}</option>
+                      {% endfor %}
+                    </select>
+                    <span class="input-group-btn">
+                      <button type="button" class="btn btn-default" onclick="abrirCatalogo('volumen')" title="Gestionar volúmenes"><i class="fa fa-plus"></i></button>
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <div class="input-group-prepend">
+                      <span class="input-group-text">US$</span>
+                    </div>
+                    <input type="number" id="nuevo-precio" class="form-control"
+                           step="0.01" min="0" placeholder="0.00">
+                  </div>
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <select id="nuevo-tarifa" class="form-control">
+                      <option value="">Tipo UT...</option>
+                      {% for t in tarifas %}
+                      <option value="{{ t.id }}">{{ t }}</option>
+                      {% endfor %}
+                    </select>
+                    <span class="input-group-btn">
+                      <button type="button" class="btn btn-default" onclick="abrirCatalogo('tarifa')" title="Gestionar tipos de tarifa"><i class="fa fa-plus"></i></button>
+                    </span>
+                  </div>
+                </td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-success btn-xs" id="btn-confirmar-precio">
+                    <i class="fa fa-check"></i>
+                  </button>
+                  <button type="button" class="btn btn-default btn-xs" onclick="ocultarFilaPrecio()">
+                    <i class="fa fa-times"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="banco-actions" style="margin-top:-10px; margin-bottom:20px;">
+          <button type="button" class="btn btn-success btn-sm" onclick="mostrarFilaPrecio()">
+            <i class="fa fa-plus"></i> Agregar Precio
+          </button>
+          <span id="msg-precio" class="msg-inline"></span>
+        </div>
+
+        <div class="divider"></div>
+
+        {# ══ SECCIÓN 3: Variantes ══ #}
+        <h5><i class="fa fa-tags"></i> Variantes del Hemocomponente</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped" id="tabla-variantes">
+            <thead>
+              <tr class="bg-primary text-white">
+                <th style="width:100px;">Sufijo</th>
+                <th>Descripción</th>
+                <th style="width:100px;"></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-variantes">
+              {% for v in variantes %}
+              <tr data-id="{{ v.id }}" data-sufijo="{{ v.sufijo }}" data-descripcion="{{ v.descripcion|default:'' }}">
+                <td><strong>{{ v.sufijo }}</strong></td>
+                <td>{{ v.descripcion|default:"—" }}</td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-warning btn-xs btn-edit-variante"
+                          data-id="{{ v.id }}" title="Editar">
+                    <i class="fa fa-edit"></i>
+                  </button>
+                  <button type="button" class="btn btn-danger btn-xs btn-del-variante"
+                          data-id="{{ v.id }}" title="Eliminar">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+              {% empty %}
+              <tr id="fila-vacia-variante">
+                <td colspan="3" class="text-center text-muted">
+                  Sin variantes. Use <strong>+ Agregar Variante</strong>.
+                </td>
+              </tr>
+              {% endfor %}
+
+              {# Fila inline nueva variante #}
+              <tr id="fila-nueva-variante" class="fila-nueva">
+                <td>
+                  <input type="text" id="nuevo-sufijo" class="form-control"
+                         maxlength="3" placeholder="ej: A1" style="text-transform:uppercase;">
+                </td>
+                <td>
+                  <input type="text" id="nueva-descripcion" class="form-control"
+                         maxlength="100" placeholder="Descripción (opcional)">
+                </td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-success btn-xs" id="btn-confirmar-variante">
+                    <i class="fa fa-check"></i>
+                  </button>
+                  <button type="button" class="btn btn-default btn-xs" onclick="ocultarFilaVariante()">
+                    <i class="fa fa-times"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="banco-actions" style="margin-top:-10px; margin-bottom:20px;">
+          <button type="button" class="btn btn-success btn-sm" onclick="mostrarFilaVariante()">
+            <i class="fa fa-plus"></i> Agregar Variante
+          </button>
+          <span id="msg-variante" class="msg-inline"></span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ══ MODAL CATÁLOGO UNIFICADO ══ #}
+<div class="modal fade" id="modal-catalogo" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header" style="background:#3c8dbc; color:#fff; padding:12px 15px;">
+        <button type="button" class="close" data-dismiss="modal" style="color:#fff; opacity:1; font-size:20px;">&times;</button>
+        <h4 class="modal-title" id="cat-modal-title" style="font-size:15px;"></h4>
+      </div>
+      <div class="modal-body" style="padding:14px;">
+        <div id="cat-msg" class="alert alert-danger" style="display:none; padding:7px 10px; font-size:13px; margin-bottom:8px;"></div>
+        <div class="table-responsive" style="margin-bottom:0;">
+          <table class="table table-bordered table-condensed" style="margin-bottom:0; font-size:13px;">
+            <thead id="cat-thead"></thead>
+            <tbody id="cat-tbody">
+              <tr><td colspan="5" class="text-center text-muted"><i class="fa fa-spinner fa-spin"></i> Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <hr style="margin:12px 0 10px;">
+        <p style="font-size:12px; font-weight:600; color:#555; margin-bottom:6px;"><i class="fa fa-plus-circle text-success"></i> Agregar nuevo:</p>
+        <div id="cat-add-form"></div>
+      </div>
+      <div class="modal-footer" style="padding:10px 15px;">
+        <button type="button" class="btn btn-success btn-sm" id="cat-btn-agregar"><i class="fa fa-save"></i> Guardar nuevo</button>
+        <button type="button" class="btn btn-default btn-sm" data-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var CSRF               = '{{ csrf_token }}';
+var URL_PRECIO_AGREGAR = '{% url "productos:precio_agregar" producto.pk %}';
+var PK_PRODUCTO        = {{ producto.pk }};
+
+// ── Precios ──────────────────────────────────────────────────────────────────
+
+function mostrarFilaPrecio() {
+  $('#fila-vacia-precio').hide();
+  $('#nuevo-volumen, #nuevo-tarifa').val('');
+  $('#nuevo-precio').val('');
+  $('#fila-nuevo-precio').show();
+  setTimeout(() => $('#nuevo-volumen').focus(), 80);
+}
+function ocultarFilaPrecio() {
+  $('#fila-nuevo-precio').hide();
+  if ($('#tbody-precios tr[data-id]').length === 0) {
+    $('#fila-vacia-precio').show();
+  }
+}
+
+$('#btn-confirmar-precio').on('click', function() {
+  var volumen = $('#nuevo-volumen').val();
+  var tarifa  = $('#nuevo-tarifa').val();
+  var precio  = $('#nuevo-precio').val();
+  if (!volumen || !tarifa || !precio) {
+    mostrarMsgPrecio('Complete todos los campos.', 'error');
+    return;
+  }
+  var $btn = $(this).prop('disabled', true);
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF);
+  fd.append('volumen_fk', volumen);
+  fd.append('tipo_tarifa_fk', tarifa);
+  fd.append('precio', precio);
+  fetch(URL_PRECIO_AGREGAR, { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        $('#fila-vacia-precio').remove();
+        var fila = '<tr data-id="' + data.id + '">' +
+          '<td>' + data.volumen + '</td>' +
+          '<td><strong>$' + data.precio + '</strong></td>' +
+          '<td>' + data.tarifa + '</td>' +
+          '<td class="text-center"><button type="button" class="btn btn-danger btn-xs btn-del-precio" data-id="' + data.id + '" title="Eliminar"><i class="fa fa-trash"></i></button></td>' +
+        '</tr>';
+        $('#fila-nuevo-precio').before(fila);
+        ocultarFilaPrecio();
+        mostrarMsgPrecio('Precio guardado.', 'ok');
+      } else {
+        mostrarMsgPrecio(data.error || 'Error.', 'error');
+      }
+    })
+    .catch(() => mostrarMsgPrecio('Error de conexión.', 'error'))
+    .finally(() => $btn.prop('disabled', false));
+});
+
+$(document).on('click', '.btn-del-precio', function() {
+  if (!confirm('¿Eliminar este precio?')) return;
+  var id  = $(this).data('id');
+  var $tr = $(this).closest('tr');
+  var url = '/productos/' + PK_PRODUCTO + '/precio/' + id + '/eliminar/';
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF);
+  fetch(url, { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        $tr.remove();
+        if ($('#tbody-precios tr[data-id]').length === 0) {
+          $('#tbody-precios').prepend(
+            '<tr id="fila-vacia-precio"><td colspan="4" class="text-center text-muted">Sin precios. Use <strong>+ Agregar Precio</strong>.</td></tr>'
+          );
+        }
+      }
+    });
+});
+
+function mostrarMsgPrecio(txt, tipo) {
+  var $m = $('#msg-precio');
+  $m.removeClass('ok error').addClass(tipo).text(txt).show();
+  if (tipo === 'ok') setTimeout(() => $m.fadeOut(400), 2500);
+}
+
+// ── Variantes ─────────────────────────────────────────────────────────────────
+
+function mostrarFilaVariante() {
+  $('#fila-vacia-variante').hide();
+  $('#nuevo-sufijo').val('');
+  $('#nueva-descripcion').val('');
+  $('#fila-nueva-variante').show();
+  setTimeout(() => $('#nuevo-sufijo').focus(), 80);
+}
+function ocultarFilaVariante() {
+  $('#fila-nueva-variante').hide();
+  if ($('#tbody-variantes tr[data-id]').length === 0) {
+    $('#fila-vacia-variante').show();
+  }
+}
+
+$('#btn-confirmar-variante').on('click', function() {
+  var sufijo = $('#nuevo-sufijo').val().trim().toUpperCase();
+  var desc   = $('#nueva-descripcion').val().trim();
+  if (!sufijo) { mostrarMsgVariante('El sufijo es obligatorio.', 'error'); return; }
+  var $btn = $(this).prop('disabled', true);
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF);
+  fd.append('sufijo', sufijo);
+  fd.append('descripcion', desc);
+  fetch('/productos/' + PK_PRODUCTO + '/variante/agregar/', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        $('#fila-vacia-variante').remove();
+        var fila = construirFilaVariante(data.id, data.sufijo, data.descripcion);
+        $('#fila-nueva-variante').before(fila);
+        ocultarFilaVariante();
+        mostrarMsgVariante('Variante guardada.', 'ok');
+      } else {
+        mostrarMsgVariante(data.error || 'Error.', 'error');
+      }
+    })
+    .catch(() => mostrarMsgVariante('Error de conexión.', 'error'))
+    .finally(() => $btn.prop('disabled', false));
+});
+
+function construirFilaVariante(id, sufijo, descripcion) {
+  return '<tr data-id="' + id + '" data-sufijo="' + escHtml(sufijo) + '" data-descripcion="' + escHtml(descripcion) + '">' +
+    '<td><strong>' + escHtml(sufijo) + '</strong></td>' +
+    '<td>' + (descripcion ? escHtml(descripcion) : '—') + '</td>' +
+    '<td class="text-center">' +
+      '<button type="button" class="btn btn-warning btn-xs btn-edit-variante" data-id="' + id + '" title="Editar"><i class="fa fa-edit"></i></button> ' +
+      '<button type="button" class="btn btn-danger btn-xs btn-del-variante" data-id="' + id + '" title="Eliminar"><i class="fa fa-trash"></i></button>' +
+    '</td></tr>';
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+$(document).on('click', '.btn-edit-variante', function() {
+  var $tr = $(this).closest('tr');
+  if ($tr.hasClass('fila-editar-variante')) return;
+  var id   = $tr.data('id');
+  var suf  = $tr.data('sufijo');
+  var desc = $tr.data('descripcion');
+  $tr.addClass('fila-editar-variante').html(
+    '<td><input type="text" class="form-control edit-suf" maxlength="3" value="' + escHtml(suf) + '" style="text-transform:uppercase;"></td>' +
+    '<td><input type="text" class="form-control edit-desc" maxlength="100" value="' + escHtml(desc) + '"></td>' +
+    '<td class="text-center">' +
+      '<button type="button" class="btn btn-success btn-xs btn-save-variante" data-id="' + id + '" title="Guardar"><i class="fa fa-check"></i></button> ' +
+      '<button type="button" class="btn btn-default btn-xs btn-cancel-variante" title="Cancelar"><i class="fa fa-times"></i></button>' +
+    '</td>'
+  );
+  $tr.find('.edit-suf').focus();
+});
+
+$(document).on('click', '.btn-cancel-variante', function() {
+  var $tr = $(this).closest('tr');
+  var id   = $tr.data('id');
+  var suf  = $tr.data('sufijo');
+  var desc = $tr.data('descripcion');
+  $tr.removeClass('fila-editar-variante').html(
+    '<td><strong>' + escHtml(suf) + '</strong></td>' +
+    '<td>' + (desc ? escHtml(desc) : '—') + '</td>' +
+    '<td class="text-center">' +
+      '<button type="button" class="btn btn-warning btn-xs btn-edit-variante" data-id="' + id + '" title="Editar"><i class="fa fa-edit"></i></button> ' +
+      '<button type="button" class="btn btn-danger btn-xs btn-del-variante" data-id="' + id + '" title="Eliminar"><i class="fa fa-trash"></i></button>' +
+    '</td>'
+  );
+});
+
+$(document).on('click', '.btn-save-variante', function() {
+  var $btn = $(this).prop('disabled', true);
+  var $tr  = $(this).closest('tr');
+  var id   = $(this).data('id');
+  var suf  = $tr.find('.edit-suf').val().trim().toUpperCase();
+  var desc = $tr.find('.edit-desc').val().trim();
+  if (!suf) { mostrarMsgVariante('El sufijo es obligatorio.', 'error'); $btn.prop('disabled', false); return; }
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF);
+  fd.append('sufijo', suf);
+  fd.append('descripcion', desc);
+  fetch('/productos/' + PK_PRODUCTO + '/variante/' + id + '/editar/', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        $tr.data('sufijo', data.sufijo).data('descripcion', data.descripcion);
+        $tr.removeClass('fila-editar-variante').html(
+          '<td><strong>' + escHtml(data.sufijo) + '</strong></td>' +
+          '<td>' + (data.descripcion ? escHtml(data.descripcion) : '—') + '</td>' +
+          '<td class="text-center">' +
+            '<button type="button" class="btn btn-warning btn-xs btn-edit-variante" data-id="' + data.id + '" title="Editar"><i class="fa fa-edit"></i></button> ' +
+            '<button type="button" class="btn btn-danger btn-xs btn-del-variante" data-id="' + data.id + '" title="Eliminar"><i class="fa fa-trash"></i></button>' +
+          '</td>'
+        );
+        mostrarMsgVariante('Variante actualizada.', 'ok');
+      } else {
+        mostrarMsgVariante(data.error || 'Error.', 'error');
+        $btn.prop('disabled', false);
+      }
+    })
+    .catch(() => { mostrarMsgVariante('Error de conexión.', 'error'); $btn.prop('disabled', false); });
+});
+
+$(document).on('click', '.btn-del-variante', function() {
+  if (!confirm('¿Eliminar esta variante?')) return;
+  var id  = $(this).data('id');
+  var $tr = $(this).closest('tr');
+  var fd  = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF);
+  fetch('/productos/' + PK_PRODUCTO + '/variante/' + id + '/eliminar/', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        $tr.remove();
+        if ($('#tbody-variantes tr[data-id]').length === 0) {
+          $('#tbody-variantes').prepend(
+            '<tr id="fila-vacia-variante"><td colspan="3" class="text-center text-muted">Sin variantes. Use <strong>+ Agregar Variante</strong>.</td></tr>'
+          );
+        }
+      }
+    });
+});
+
+function mostrarMsgVariante(txt, tipo) {
+  var $m = $('#msg-variante');
+  $m.removeClass('ok error').addClass(tipo).text(txt).show();
+  if (tipo === 'ok') setTimeout(() => $m.fadeOut(400), 2500);
+}
+
+// ── Catálogo unificado (TipoTiempo / Volumen / TipoTarifa) ───────────────────
+
+var catActual = null;
+var catItems  = {};
+
+var CAT = {
+  tiempo: {
+    title: '<i class="fa fa-clock-o"></i> Tipos de Tiempo (campo "Cada")',
+    thead: '<tr class="bg-primary text-white"><th>Característica</th><th>Descripción</th><th style="width:90px;"></th></tr>',
+    addForm: '<div class="row"><div class="col-sm-5"><input type="text" id="cat-f1" class="form-control input-sm" placeholder="Característica *" maxlength="100"></div><div class="col-sm-7"><input type="text" id="cat-f2" class="form-control input-sm" placeholder="Descripción (opcional)" maxlength="100"></div></div>',
+    getAddFd: function() { var fd=new FormData(); fd.append('csrfmiddlewaretoken',CSRF); fd.append('caracteristica',$('#cat-f1').val().trim()); fd.append('descripcion',$('#cat-f2').val().trim()); return fd; },
+    getEditHtml: function(it) { return '<input type="text" class="form-control input-sm ef1" value="'+escHtml(it.caracteristica||'')+'" placeholder="Característica *" maxlength="100" style="margin-bottom:3px;"><input type="text" class="form-control input-sm ef2" value="'+escHtml(it.descripcion||'')+'" placeholder="Descripción" maxlength="100">'; },
+    getEditFd: function($tr) { var fd=new FormData(); fd.append('csrfmiddlewaretoken',CSRF); fd.append('caracteristica',$tr.find('.ef1').val().trim()); fd.append('descripcion',$tr.find('.ef2').val().trim()); return fd; },
+    buildRow: function(it) { return '<td><strong>'+escHtml(it.caracteristica||'')+'</strong></td><td>'+escHtml(it.descripcion||'—')+'</td>'+catAcciones(it.id); },
+    urlListar:  '/productos/catalogo/tiempo/',
+    urlAgregar: '/productos/catalogo/tiempo/agregar/',
+    urlEditar:  function(id){ return '/productos/catalogo/tiempo/'+id+'/editar/'; },
+    urlEliminar:function(id){ return '/productos/catalogo/tiempo/'+id+'/eliminar/'; },
+    cols: 3,
+    afterSave:   function(d,esNuevo){ catActualizarSel('#id_tipo_tiempo_fk', d.id, d.texto, esNuevo); },
+    afterDelete: function(id){ $('#id_tipo_tiempo_fk option[value="'+id+'"]').remove(); },
+  },
+  volumen: {
+    title: '<i class="fa fa-flask"></i> Volúmenes',
+    thead: '<tr class="bg-primary text-white"><th style="width:100px;">Cantidad</th><th>Unidad</th><th style="width:90px;"></th></tr>',
+    addForm: '<div class="row"><div class="col-sm-5"><input type="number" id="cat-f1" class="form-control input-sm" placeholder="Cantidad *" min="1"></div><div class="col-sm-7"><input type="text" id="cat-f2" class="form-control input-sm" placeholder="Unidad" value="ml" maxlength="20"></div></div>',
+    getAddFd: function() { var fd=new FormData(); fd.append('csrfmiddlewaretoken',CSRF); fd.append('cantidad',$('#cat-f1').val().trim()); fd.append('unidad',$('#cat-f2').val().trim()||'ml'); return fd; },
+    getEditHtml: function(it) { return '<input type="number" class="form-control input-sm ef1" value="'+it.cantidad+'" placeholder="Cantidad *" min="1" style="margin-bottom:3px;"><input type="text" class="form-control input-sm ef2" value="'+escHtml(it.unidad||'ml')+'" placeholder="Unidad" maxlength="20">'; },
+    getEditFd: function($tr) { var fd=new FormData(); fd.append('csrfmiddlewaretoken',CSRF); fd.append('cantidad',$tr.find('.ef1').val().trim()); fd.append('unidad',$tr.find('.ef2').val().trim()||'ml'); return fd; },
+    buildRow: function(it) { return '<td><strong>'+it.cantidad+'</strong></td><td>'+escHtml(it.unidad||'ml')+'</td>'+catAcciones(it.id); },
+    urlListar:  '/productos/catalogo/volumen/',
+    urlAgregar: '/productos/catalogo/volumen/agregar/',
+    urlEditar:  function(id){ return '/productos/catalogo/volumen/'+id+'/editar/'; },
+    urlEliminar:function(id){ return '/productos/catalogo/volumen/'+id+'/eliminar/'; },
+    cols: 3,
+    afterSave:   function(d,esNuevo){ catActualizarSel('#nuevo-volumen', d.id, d.texto, esNuevo); },
+    afterDelete: function(id){ $('#nuevo-volumen option[value="'+id+'"]').remove(); },
+  },
+  tarifa: {
+    title: '<i class="fa fa-tag"></i> Tipos de Tarifa (UT)',
+    thead: '<tr class="bg-primary text-white"><th>Nombre</th><th style="width:90px;"></th></tr>',
+    addForm: '<input type="text" id="cat-f1" class="form-control input-sm" placeholder="Nombre del tipo de tarifa *" maxlength="50">',
+    getAddFd: function() { var fd=new FormData(); fd.append('csrfmiddlewaretoken',CSRF); fd.append('nombre',$('#cat-f1').val().trim()); return fd; },
+    getEditHtml: function(it) { return '<input type="text" class="form-control input-sm ef1" value="'+escHtml(it.nombre||'')+'" placeholder="Nombre *" maxlength="50">'; },
+    getEditFd: function($tr) { var fd=new FormData(); fd.append('csrfmiddlewaretoken',CSRF); fd.append('nombre',$tr.find('.ef1').val().trim()); return fd; },
+    buildRow: function(it) { return '<td><strong>'+escHtml(it.nombre||'')+'</strong></td>'+catAcciones(it.id); },
+    urlListar:  '/productos/catalogo/tarifa/',
+    urlAgregar: '/productos/catalogo/tarifa/agregar/',
+    urlEditar:  function(id){ return '/productos/catalogo/tarifa/'+id+'/editar/'; },
+    urlEliminar:function(id){ return '/productos/catalogo/tarifa/'+id+'/eliminar/'; },
+    cols: 2,
+    afterSave:   function(d,esNuevo){ catActualizarSel('#nuevo-tarifa', d.id, d.texto, esNuevo); },
+    afterDelete: function(id){ $('#nuevo-tarifa option[value="'+id+'"]').remove(); },
+  },
+};
+
+function catAcciones(id) {
+  return '<td class="text-center" style="white-space:nowrap;">' +
+    '<button type="button" class="btn btn-warning btn-xs cat-btn-edit" data-id="'+id+'" title="Editar"><i class="fa fa-edit"></i></button> ' +
+    '<button type="button" class="btn btn-danger btn-xs cat-btn-del" data-id="'+id+'" title="Eliminar"><i class="fa fa-trash"></i></button>' +
+    '</td>';
+}
+
+function catActualizarSel(selector, id, texto, esNuevo) {
+  var $s = $(selector);
+  var $o = $s.find('option[value="'+id+'"]');
+  if ($o.length) { $o.text(texto); }
+  else if (esNuevo) { $s.append('<option value="'+id+'">'+escHtml(texto)+'</option>'); }
+}
+
+function abrirCatalogo(tipo) {
+  catActual = tipo; catItems = {};
+  var cfg = CAT[tipo];
+  $('#cat-modal-title').html(cfg.title);
+  $('#cat-thead').html(cfg.thead);
+  $('#cat-add-form').html(cfg.addForm);
+  $('#cat-msg').hide().text('');
+  $('#cat-tbody').html('<tr><td colspan="'+cfg.cols+'" class="text-center text-muted"><i class="fa fa-spinner fa-spin"></i> Cargando...</td></tr>');
+  $('#modal-catalogo').modal('show');
+  fetch(cfg.urlListar)
+    .then(r => r.json())
+    .then(function(data) {
+      if (!data.items || !data.items.length) {
+        $('#cat-tbody').html('<tr><td colspan="'+cfg.cols+'" class="text-center text-muted">Sin registros aún.</td></tr>');
+        return;
+      }
+      var html = '';
+      data.items.forEach(function(it) { catItems[it.id] = it; html += '<tr data-id="'+it.id+'">'+cfg.buildRow(it)+'</tr>'; });
+      $('#cat-tbody').html(html);
+    })
+    .catch(function(){ $('#cat-tbody').html('<tr><td colspan="'+CAT[catActual].cols+'" class="text-center text-danger">Error al cargar.</td></tr>'); });
+}
+
+$('#cat-btn-agregar').on('click', function() {
+  var cfg = CAT[catActual];
+  var $btn = $(this).prop('disabled', true);
+  $('#cat-msg').hide();
+  fetch(cfg.urlAgregar, { method: 'POST', body: cfg.getAddFd() })
+    .then(r => r.json())
+    .then(function(d) {
+      if (d.ok) {
+        catItems[d.id] = d;
+        if ($('#cat-tbody tr[data-id]').length === 0) $('#cat-tbody').empty();
+        $('#cat-tbody').append('<tr data-id="'+d.id+'">'+cfg.buildRow(d)+'</tr>');
+        $('#cat-add-form input').val('');
+        if (catActual === 'volumen') $('#cat-f2').val('ml');
+        cfg.afterSave(d, true);
+      } else { $('#cat-msg').text(d.error||'Error.').show(); }
+    })
+    .catch(function(){ $('#cat-msg').text('Error de conexión.').show(); })
+    .finally(function(){ $btn.prop('disabled', false); });
+});
+
+$(document).on('click', '.cat-btn-edit', function() {
+  var $tr = $(this).closest('tr');
+  if ($tr.hasClass('cat-editing')) return;
+  var id = parseInt($(this).data('id'));
+  var cfg = CAT[catActual];
+  var it  = catItems[id] || {};
+  $tr.addClass('cat-editing fila-editar-variante').html(
+    '<td colspan="'+(cfg.cols-1)+'">'+cfg.getEditHtml(it)+'</td>' +
+    '<td class="text-center" style="white-space:nowrap;">' +
+      '<button type="button" class="btn btn-success btn-xs cat-btn-save" data-id="'+id+'" title="Guardar"><i class="fa fa-check"></i></button> ' +
+      '<button type="button" class="btn btn-default btn-xs cat-btn-cancel" data-id="'+id+'" title="Cancelar"><i class="fa fa-times"></i></button>' +
+    '</td>'
+  );
+  $tr.find('.ef1').focus();
+});
+
+$(document).on('click', '.cat-btn-cancel', function() {
+  var $tr = $(this).closest('tr');
+  var id  = parseInt($(this).data('id'));
+  var cfg = CAT[catActual];
+  $tr.removeClass('cat-editing fila-editar-variante').html(cfg.buildRow(catItems[id] || {}));
+});
+
+$(document).on('click', '.cat-btn-save', function() {
+  var $tr  = $(this).closest('tr');
+  var id   = parseInt($(this).data('id'));
+  var cfg  = CAT[catActual];
+  var $btn = $(this).prop('disabled', true);
+  $('#cat-msg').hide();
+  fetch(cfg.urlEditar(id), { method: 'POST', body: cfg.getEditFd($tr) })
+    .then(r => r.json())
+    .then(function(d) {
+      if (d.ok) {
+        catItems[d.id] = d;
+        $tr.removeClass('cat-editing fila-editar-variante').html(cfg.buildRow(d));
+        cfg.afterSave(d, false);
+      } else { $('#cat-msg').text(d.error||'Error.').show(); $btn.prop('disabled', false); }
+    })
+    .catch(function(){ $('#cat-msg').text('Error de conexión.').show(); $btn.prop('disabled', false); });
+});
+
+$(document).on('click', '.cat-btn-del', function() {
+  if (!confirm('¿Eliminar este registro?')) return;
+  var $tr  = $(this).closest('tr');
+  var id   = parseInt($(this).data('id'));
+  var cfg  = CAT[catActual];
+  var fd   = new FormData(); fd.append('csrfmiddlewaretoken', CSRF);
+  $('#cat-msg').hide();
+  fetch(cfg.urlEliminar(id), { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(function(d) {
+      if (d.ok) {
+        delete catItems[id]; $tr.remove();
+        if ($('#cat-tbody tr[data-id]').length === 0) {
+          $('#cat-tbody').html('<tr><td colspan="'+cfg.cols+'" class="text-center text-muted">Sin registros.</td></tr>');
+        }
+        cfg.afterDelete(id);
+      } else { $('#cat-msg').text(d.error||'No se puede eliminar.').show(); }
+    })
+    .catch(function(){ $('#cat-msg').text('Error de conexión.').show(); });
+});
+</script>
+{% endblock %}

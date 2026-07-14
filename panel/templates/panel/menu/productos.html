@@ -1,0 +1,27 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'productos:producto_listar' as p_prod %}
+{% if p_prod %}
+<li>
+  <a>
+    <i class="fa fa-flask"></i>
+    Productos Hemocomponentes
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_prod %}
+    <li>
+      <a href="{% url 'productos:producto_listar' %}">
+        <i class="fa fa-list"></i>
+        Listado de Productos
+      </a>
+    </li>
+    <li>
+      <a href="{% url 'productos:producto_crear' %}">
+        <i class="fa fa-plus"></i>
+        Nuevo Producto
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}

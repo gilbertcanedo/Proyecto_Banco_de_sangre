@@ -22,27 +22,27 @@ def vista_redireccion(request):
     
     # Si eres superusuario, te mandamos a registrar_transfusion
     if user.is_superuser:
-        return redirect('registrar_transfusion') 
+        return redirect('registro') 
 
     # Redirección por Grupos 
     if user.groups.filter(name='Banco_de_Sangre').exists():
-        return redirect('informe_banco_sangre')
+        return redirect('inventario:inventario_dashboard')
     
     elif user.groups.filter(name='Transfusion').exists():
-        return redirect('registrar_transfusion')
+        return redirect('registro')
     
     elif user.groups.filter(name='PNS').exists():
         return redirect('caratula_PNS')
 
-    # Si está logueado pero no tiene ningún grupo asignado, lo dejamos en una página de espera o error
-    return render(request, 'agregados/login.html')
+    # Sin grupo específico: el menú dinámico controla qué puede ver
+    return redirect('inventario:inventario_dashboard')
 
 
 # --- 3. VISTAS PROTEGIDAS ---
 
-# --- Grupo: Transfusión ---
+# Cualquier usuario autenticado puede entrar al panel base; el menú dinámico
+# controla la visibilidad por ítem.
 @login_required
-@user_passes_test(es_transfusion, login_url='vista_redireccion')
 def registrar_transfusion(request):
     return render(request, 'panel/index.html')
 

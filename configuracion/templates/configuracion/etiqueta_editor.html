@@ -1,0 +1,587 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+{% load l10n %}
+
+{% block extra_css %}
+<style>
+  .badge-morado { background-color: #6f42c1; color: #fff; }
+
+  .lista-bloques {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #e6e9ed;
+    border-radius: 4px;
+    margin-bottom: 15px;
+  }
+
+  .bloque-item {
+    display: block;
+    padding: 8px 10px;
+    border-bottom: 1px solid #eee;
+    color: #333;
+    font-size: 13px;
+  }
+  .bloque-item:last-child { border-bottom: none; }
+  .bloque-item:hover { background: #f5f7fa; text-decoration: none; color: #333; }
+  .bloque-item.activo { background: #e8f1fc; border-left: 3px solid #0066cc; font-weight: 600; }
+
+  #etiqueta-preview-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    padding: 10px;
+    background: #f7f7f7;
+    border: 1px solid #e6e9ed;
+    border-radius: 4px;
+    overflow-x: auto;
+  }
+
+  #etiqueta-preview {
+    position: relative;
+    background: #fff;
+    border: 1px solid #ccc;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .bloque-preview-item {
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.15;
+  }
+
+  .bloque-preview-item.bloque-activo {
+    border-color: #0066cc !important;
+    background-color: rgba(0, 102, 204, 0.08);
+    box-shadow: 0 0 0 2px #0066cc;
+  }
+
+  #escala-indicador { font-size: 12px; color: #777; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-eye"></i>
+          Editor Visual — {{ plantilla.nombre }}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="row">
+
+          {# ══════════════ PANEL IZQUIERDO: FORMULARIO ══════════════ #}
+          <div class="col-lg-5 col-md-12">
+
+            <div class="banco-actions" style="margin-bottom:12px;">
+              <a href="{% url 'configuracion:etiqueta_bloques_listar' plantilla.id %}" class="btn btn-secondary btn-sm">
+                <i class="fa fa-arrow-left"></i> Volver al listado de bloques
+              </a>
+            </div>
+
+            <h5><i class="fa fa-list"></i> Bloques de la plantilla</h5>
+            <div class="lista-bloques">
+              {% for b in bloques %}
+                <a href="{% url 'configuracion:etiqueta_editor_bloque' plantilla.id b.id %}"
+                   class="bloque-item{% if b.id == bloque_activo.id %} activo{% endif %}"
+                   onclick="return confirmarNavegacion(event)">
+                  {% if b.tipo_bloque == "TEXTO_FIJO" %}
+                    <span class="badge badge-secondary">Texto fijo</span>
+                  {% elif b.tipo_bloque == "CAMPO" %}
+                    <span class="badge badge-primary">Campo</span>
+                  {% elif b.tipo_bloque == "CODIGO_BARRA" %}
+                    <span class="badge badge-success">Cód. barras</span>
+                  {% elif b.tipo_bloque == "CAJA" %}
+                    <span class="badge badge-warning">Caja</span>
+                  {% elif b.tipo_bloque == "LINEA" %}
+                    <span class="badge badge-danger">Línea</span>
+                  {% elif b.tipo_bloque == "LOGO" %}
+                    <span class="badge badge-morado">Logo</span>
+                  {% endif %}
+                  {{ b.nombre }}
+                  {% if not b.activo %}
+                    <i class="fa fa-eye-slash text-muted ml-1" title="Bloque inactivo"></i>
+                  {% endif %}
+                </a>
+              {% endfor %}
+            </div>
+
+            <h5><i class="fa fa-edit"></i> Editando: {{ bloque_activo.nombre }}</h5>
+
+            <form method="post"
+                  id="form-bloque"
+                  action="{% url 'configuracion:etiqueta_editor_bloque' plantilla.id bloque_activo.id %}">
+              {% csrf_token %}
+
+              {% if form.errors %}
+                <div class="alert alert-danger">
+                  Revise los campos marcados.
+                  {{ form.non_field_errors }}
+                </div>
+              {% endif %}
+
+              <div class="row">
+                <div class="col-md-8 col-sm-12">
+                  <div class="form-group">
+                    <label>Nombre</label>
+                    {{ form.nombre }}
+                  </div>
+                </div>
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Orden</label>
+                    {{ form.orden }}
+                  </div>
+                </div>
+
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label>Tipo de bloque</label>
+                    {{ form.tipo_bloque }}
+                  </div>
+                </div>
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label>Campo dinámico</label>
+                    {{ form.campo_origen }}
+                  </div>
+                </div>
+
+                <div class="col-md-12 col-sm-12">
+                  <div class="form-group">
+                    <label>Texto fijo</label>
+                    {{ form.texto_fijo }}
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                  <div class="form-group">
+                    <label>X mm</label>
+                    {{ form.x_mm }}
+                  </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <div class="form-group">
+                    <label>Y mm</label>
+                    {{ form.y_mm }}
+                  </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <div class="form-group">
+                    <label>Ancho mm</label>
+                    {{ form.ancho_mm }}
+                  </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <div class="form-group">
+                    <label>Alto mm</label>
+                    {{ form.alto_mm }}
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-6">
+                  <div class="form-group">
+                    <label>Tamaño fuente (pt)</label>
+                    {{ form.tamano_fuente }}
+                  </div>
+                </div>
+                <div class="col-md-4 col-sm-6">
+                  <div class="form-group">
+                    <label>Alineación</label>
+                    {{ form.alineacion }}
+                  </div>
+                </div>
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group" style="margin-top:28px;">
+                    <label class="mr-3">
+                      {{ form.negrita }} Negrita
+                    </label>
+                    <label>
+                      {{ form.mostrar_borde }} Borde
+                    </label>
+                  </div>
+                </div>
+
+                <div class="col-md-6 col-sm-6">
+                  <div class="form-group">
+                    <label>Alto código barras mm</label>
+                    {{ form.barcode_altura_mm }}
+                  </div>
+                </div>
+                <div class="col-md-6 col-sm-6">
+                  <div class="form-group">
+                    <label>Grosor código barras</label>
+                    {{ form.barcode_grosor }}
+                  </div>
+                </div>
+
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label class="d-block">Activo</label>
+                    {{ form.activo }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="banco-form-actions">
+                <button type="submit" class="btn btn-success">
+                  <i class="fa fa-save"></i> Guardar cambio
+                </button>
+              </div>
+            </form>
+
+          </div>
+
+          {# ══════════════ PANEL DERECHO: PREVIEW ══════════════ #}
+          <div class="col-lg-7 col-md-12">
+            <h5>
+              <i class="fa fa-image"></i> Vista previa (datos de muestra)
+              <small id="escala-indicador"></small>
+            </h5>
+
+            <div id="etiqueta-preview-wrapper">
+              <div id="etiqueta-preview"></div>
+            </div>
+
+            <p class="text-muted mt-2" style="font-size:12px;">
+              <i class="fa fa-exclamation-triangle"></i>
+              Esta vista usa datos de muestra. Los valores reales se ven al imprimir la
+              etiqueta desde producción.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+// Datos de muestra fijos para el preview (no vienen del servidor)
+// ─────────────────────────────────────────────────────────────
+const DATOS_MUESTRA = {
+  codigo: "0010000020090010",
+  codigo_producto: "14001",
+  sigla: "CE",
+  hemocomponente: "CONCENTRADO DE ERITROCITOS",
+  fecha_vencimiento: "19/05/2026",
+  numero_extraccion: "78954",
+  fecha_fraccionamiento: "15/03/2026",
+  grupo: "O",
+  grupo_rh: "RH+",
+  volumen: "300 ml",
+  fenotipos: "C+ c- E- e+ K-",
+  anticuerpos: "Negativo",
+  serologia: "CHAGAS MAI - HEPATITIS C - HEPATITIS D - SÍFILIS - CHAGAS ELISA - SIDA",
+  tubuladura: "T-01",
+  lote: "L-2026-001",
+  anticoagulante: "CPDA-1",
+  temperatura: "-30 °C",
+  advertencia: "REALICE PRUEBAS CRUZADAS Y GRUPO SANGUÍNEO BOLSA/RECEPTOR OBLIGATORIAMENTE.",
+  control_calidad: "Ext.: Frac.: FCA-Ser.: Hemi.: Lab.: SQR",
+  pie: "C. Claudio Sanjinés s/n Complejo Miraflores - 591-2-2114594"
+};
+
+// Bloques de la plantilla, tal como están guardados en el servidor
+const BLOQUES_DATA = {{ bloques_json|safe }};
+const BLOQUE_ACTIVO_ID = {{ bloque_activo.id }};
+
+{# unlocalize es obligatorio aquí: con LANGUAGE_CODE='es' Django renderiza los #}
+{# Decimal/float con coma decimal ("75,00"), lo que rompe la sintaxis JS. #}
+const ANCHO_MM = {{ plantilla.ancho_mm|unlocalize }};
+const ALTO_MM = {{ plantilla.alto_mm|unlocalize }};
+const ESCALA_SUGERIDA_SERVIDOR = {{ escala_factor_sugerida|unlocalize }};
+const LOGO_URL = {% if plantilla.logo %}"{{ plantilla.logo.url }}"{% else %}null{% endif %};
+
+const URL_EDITOR_BASE = "{% url 'configuracion:etiqueta_editor' plantilla.id %}";
+
+// 1pt = 25.4/72 mm — tamano_fuente se guarda en puntos (mismo criterio que
+// el PDF real, ver configuracion/services/etiqueta_service.py::dibujar_texto_bloque)
+const MM_POR_PUNTO = 25.4 / 72;
+
+let formularioOriginal = null;
+
+// ─────────────────────────────────────────────────────────────
+// Escala
+// ─────────────────────────────────────────────────────────────
+function calcularEscala() {
+  const contenedor = document.getElementById('etiqueta-preview-wrapper');
+  const anchoDisponible = contenedor.clientWidth - 20;
+  let escala = Math.min(anchoDisponible / ANCHO_MM, 600 / ALTO_MM);
+  if (!escala || escala <= 0 || !isFinite(escala)) {
+    escala = ESCALA_SUGERIDA_SERVIDOR;
+  }
+  return escala;
+}
+
+function actualizarIndicadorEscala(escala) {
+  document.getElementById('escala-indicador').textContent =
+    ` — Vista al ${Math.round(escala * 0.2645 * 100)}% del tamaño real`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Render de bloques
+// ─────────────────────────────────────────────────────────────
+function renderizarTodosLosBloques(escala) {
+  const preview = document.getElementById('etiqueta-preview');
+  preview.style.width = (ANCHO_MM * escala) + 'px';
+  preview.style.height = (ALTO_MM * escala) + 'px';
+  preview.innerHTML = '';
+
+  BLOQUES_DATA.forEach(function (bloque) {
+    renderizarBloque(bloque, escala, bloque.id === BLOQUE_ACTIVO_ID);
+  });
+}
+
+function renderizarBloque(bloque, escala, esActivo) {
+  const preview = document.getElementById('etiqueta-preview');
+  let div = document.getElementById('bloque-preview-' + bloque.id);
+
+  if (!div) {
+    div = document.createElement('div');
+    div.id = 'bloque-preview-' + bloque.id;
+    div.addEventListener('click', function (e) {
+      e.stopPropagation();
+      seleccionarBloque(bloque.id);
+    });
+    preview.appendChild(div);
+  }
+
+  const x = parseFloat(bloque.x_mm) || 0;
+  const y = parseFloat(bloque.y_mm) || 0;
+  const ancho = parseFloat(bloque.ancho_mm) || 0;
+  const alto = parseFloat(bloque.alto_mm) || 0;
+  const tamanoFuentePx = (parseFloat(bloque.tamano_fuente) || 7) * MM_POR_PUNTO * escala;
+  const conBorde = !!bloque.mostrar_borde || bloque.tipo_bloque === 'CAJA';
+
+  div.className = 'bloque-preview-item' + (esActivo ? ' bloque-activo' : '');
+  div.style.position = 'absolute';
+  div.style.left = (x * escala) + 'px';
+  div.style.top = (y * escala) + 'px';
+  div.style.width = Math.max(ancho * escala, 1) + 'px';
+  div.style.height = Math.max(alto * escala, 1) + 'px';
+  div.style.boxSizing = 'border-box';
+  div.style.overflow = 'hidden';
+  div.style.cursor = 'pointer';
+  div.style.border = conBorde ? '1px solid #000' : 'none';
+  div.style.background = 'transparent';
+  div.style.display = 'block';
+  div.style.fontSize = tamanoFuentePx + 'px';
+  div.style.fontWeight = bloque.negrita ? 'bold' : 'normal';
+  div.style.textAlign = bloque.alineacion === 'CENTRO' ? 'center'
+    : (bloque.alineacion === 'DERECHA' ? 'right' : 'left');
+  div.style.padding = '0 ' + Math.max(1 * escala, 1) + 'px';
+  div.style.whiteSpace = 'normal';
+  div.style.wordBreak = 'break-word';
+  div.textContent = '';
+  div.innerHTML = '';
+
+  if (bloque.tipo_bloque === 'CAJA') {
+    // solo el borde, sin contenido
+
+  } else if (bloque.tipo_bloque === 'LINEA') {
+    div.style.border = 'none';
+    div.style.height = '1px';
+    div.style.background = '#000';
+
+  } else if (bloque.tipo_bloque === 'LOGO') {
+    div.style.padding = '0';
+    if (LOGO_URL) {
+      const img = document.createElement('img');
+      img.src = LOGO_URL;
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.objectFit = 'contain';
+      div.appendChild(img);
+    } else {
+      div.style.display = 'flex';
+      div.style.alignItems = 'center';
+      div.style.justifyContent = 'center';
+      div.style.background = '#e9ecef';
+      div.style.color = '#6c757d';
+      div.style.fontSize = '10px';
+      div.textContent = 'LOGO';
+    }
+
+  } else if (bloque.tipo_bloque === 'TEXTO_FIJO') {
+    div.textContent = bloque.texto_fijo || '';
+
+  } else if (bloque.tipo_bloque === 'CAMPO') {
+    const campo = bloque.campo_origen;
+    let valor = '';
+    let sinDato = false;
+
+    if (campo && DATOS_MUESTRA.hasOwnProperty(campo)) {
+      valor = DATOS_MUESTRA[campo];
+    } else if (campo) {
+      valor = '[' + campo + ']';
+      sinDato = true;
+    }
+
+    const prefijo = bloque.texto_fijo ? bloque.texto_fijo + ' ' : '';
+    div.textContent = prefijo + valor;
+    div.style.color = sinDato ? '#999' : '';
+
+  } else if (bloque.tipo_bloque === 'CODIGO_BARRA') {
+    const campo = bloque.campo_origen;
+    const valor = (campo && DATOS_MUESTRA[campo]) ? DATOS_MUESTRA[campo] : '';
+    renderizarCodigoBarra(div, valor, bloque, escala);
+  }
+}
+
+function renderizarCodigoBarra(div, valor, bloque, escala) {
+  div.style.display = 'flex';
+  div.style.alignItems = 'center';
+  div.style.justifyContent = 'center';
+  div.style.padding = '0';
+
+  if (!valor) {
+    mostrarPlaceholderBarcode(div);
+    return;
+  }
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  div.appendChild(svg);
+
+  try {
+    if (typeof JsBarcode === 'undefined') {
+      throw new Error('JsBarcode no está disponible');
+    }
+
+    JsBarcode(svg, valor, {
+      format: 'CODE128',
+      width: Math.max((parseFloat(bloque.barcode_grosor) || 0.3) * escala, 0.5),
+      height: Math.max((parseFloat(bloque.barcode_altura_mm) || 10) * escala, 5),
+      displayValue: false,
+      margin: 0
+    });
+    svg.style.maxWidth = '100%';
+    svg.style.maxHeight = '100%';
+  } catch (e) {
+    div.innerHTML = '';
+    mostrarPlaceholderBarcode(div);
+  }
+}
+
+function mostrarPlaceholderBarcode(div) {
+  div.style.background = '#e9ecef';
+  div.style.color = '#6c757d';
+  div.style.fontSize = '10px';
+  div.style.letterSpacing = '1px';
+  div.textContent = '|||||||';
+}
+
+// ─────────────────────────────────────────────────────────────
+// Lectura del formulario y actualización instantánea
+// ─────────────────────────────────────────────────────────────
+function leerFormulario() {
+  const val = function (id) {
+    const el = document.getElementById(id);
+    return el ? el.value : '';
+  };
+  const checked = function (id) {
+    const el = document.getElementById(id);
+    return el ? el.checked : false;
+  };
+
+  return {
+    id: BLOQUE_ACTIVO_ID,
+    nombre: val('id_nombre'),
+    tipo_bloque: val('id_tipo_bloque'),
+    campo_origen: val('id_campo_origen'),
+    texto_fijo: val('id_texto_fijo'),
+    x_mm: parseFloat(val('id_x_mm')) || 0,
+    y_mm: parseFloat(val('id_y_mm')) || 0,
+    ancho_mm: parseFloat(val('id_ancho_mm')) || 0,
+    alto_mm: parseFloat(val('id_alto_mm')) || 0,
+    tamano_fuente: parseFloat(val('id_tamano_fuente')) || 7,
+    negrita: checked('id_negrita'),
+    alineacion: val('id_alineacion'),
+    mostrar_borde: checked('id_mostrar_borde'),
+    barcode_altura_mm: parseFloat(val('id_barcode_altura_mm')) || 10,
+    barcode_grosor: parseFloat(val('id_barcode_grosor')) || 0.3,
+    activo: checked('id_activo'),
+    orden: parseFloat(val('id_orden')) || 0
+  };
+}
+
+function actualizarPreview() {
+  const escala = calcularEscala();
+  const bloqueActualizado = leerFormulario();
+
+  const idx = BLOQUES_DATA.findIndex(function (b) { return b.id === BLOQUE_ACTIVO_ID; });
+  if (idx !== -1) {
+    BLOQUES_DATA[idx] = bloqueActualizado;
+  }
+
+  renderizarBloque(bloqueActualizado, escala, true);
+}
+
+// ─────────────────────────────────────────────────────────────
+// Selección de bloque / cambios sin guardar
+// ─────────────────────────────────────────────────────────────
+function capturarEstadoFormulario() {
+  return JSON.stringify(leerFormulario());
+}
+
+function hayCambiosSinGuardar() {
+  return formularioOriginal !== null && capturarEstadoFormulario() !== formularioOriginal;
+}
+
+function confirmarNavegacion(event) {
+  if (hayCambiosSinGuardar()) {
+    if (!confirm('¿Descartar cambios del bloque actual?')) {
+      event.preventDefault();
+      return false;
+    }
+  }
+  return true;
+}
+
+function seleccionarBloque(id) {
+  if (id === BLOQUE_ACTIVO_ID) {
+    return;
+  }
+  if (hayCambiosSinGuardar() && !confirm('¿Descartar cambios del bloque actual?')) {
+    return;
+  }
+  window.location.href = URL_EDITOR_BASE + id + '/';
+}
+
+// ─────────────────────────────────────────────────────────────
+// Inicialización
+// ─────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+  const escalaInicial = calcularEscala();
+  renderizarTodosLosBloques(escalaInicial);
+  actualizarIndicadorEscala(escalaInicial);
+
+  document.querySelectorAll('#form-bloque input, #form-bloque select, #form-bloque textarea')
+    .forEach(function (el) {
+      el.addEventListener('input', actualizarPreview);
+      el.addEventListener('change', actualizarPreview);
+    });
+
+  formularioOriginal = capturarEstadoFormulario();
+});
+
+window.addEventListener('resize', function () {
+  const escala = calcularEscala();
+  actualizarIndicadorEscala(escala);
+  renderizarTodosLosBloques(escala);
+});
+</script>
+{% endblock %}

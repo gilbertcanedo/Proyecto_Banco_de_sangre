@@ -1,23 +1,60 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'procesos:tamizaje_pre_panel'     as p_pre %}
+{% tiene_permiso request 'procesos:tamizaje_clinico_panel' as p_cli %}
+{% tiene_permiso request 'laboratorio:tamizaje_serologico_panel'  as p_ts %}
+{% tiene_permiso request 'laboratorio:tamizaje_serologico_listar' as p_ts_l %}
+{% tiene_permiso request 'laboratorio:rectificacion_grupo_panel'  as p_rg %}
+{% tiene_permiso request 'laboratorio:rectificacion_grupo_listar' as p_rg_l %}
+{% if p_pre or p_cli or p_ts or p_ts_l or p_rg or p_rg_l %}
 <li>
-    <a>
-        <i class="fa fa-flask"></i>
-        Tamizajes
-        <span class="fa fa-chevron-down"></span>
-    </a>
-
-    <ul class="nav child_menu">
-
-        <li>
-            <a href="{% url 'procesos:tamizaje_pre_panel' %}">
-                Pre-Laboratorial
-            </a>
-        </li>
-
-        <li>
-            <a href="{% url 'procesos:tamizaje_clinico_panel' %}">
-                 Tamizaje Clínico
-            </a>
-        </li>
-
-    </ul>
+  <a>
+    <i class="fa fa-flask"></i>
+    Tamizajes
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_pre %}
+    <li>
+      <a href="{% url 'procesos:tamizaje_pre_panel' %}">
+        Pre-Laboratorial
+      </a>
+    </li>
+    {% endif %}
+    {% if p_cli %}
+    <li>
+      <a href="{% url 'procesos:tamizaje_clinico_panel' %}">
+        Tamizaje Clínico
+      </a>
+    </li>
+    {% endif %}
+    {% if p_ts %}
+    <li>
+      <a href="{% url 'laboratorio:tamizaje_serologico_panel' %}">
+        Tamizaje Serológico
+      </a>
+    </li>
+    {% endif %}
+    {% if p_ts_l %}
+    <li>
+      <a href="{% url 'laboratorio:tamizaje_serologico_listar' %}">
+        Listado Tamizaje Serológico
+      </a>
+    </li>
+    {% endif %}
+    {% if p_rg %}
+    <li>
+      <a href="{% url 'laboratorio:rectificacion_grupo_panel' %}">
+        Rectificación Grupo Sanguíneo
+      </a>
+    </li>
+    {% endif %}
+    {% if p_rg_l %}
+    <li>
+      <a href="{% url 'laboratorio:rectificacion_grupo_listar' %}">
+        Listado Rectificaciones
+      </a>
+    </li>
+    {% endif %}
+  </ul>
 </li>
+{% endif %}

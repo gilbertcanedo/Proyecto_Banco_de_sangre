@@ -1,0 +1,141 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-cubes{% endblock %}
+{% block titulo_listado %}Listado de Almacenamiento{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'inventario:almacenamiento_panel' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i>
+  Almacenar Unidad
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+<table id="tabla-almacenamiento" class="table table-bordered table-striped nowrap" style="width:100%;">
+  <thead>
+    <tr>
+      <th>Nro.</th>
+      <th>Código Unidad</th>
+      <th>Tipo Unidad</th>
+      <th>Equipo</th>
+      <th>Fila</th>
+      <th>Columna</th>
+      <th>Estado</th>
+      <th>Fecha Liberación</th>
+      <th>Baja</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for r in registros %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+
+        <td>
+          {% if r.bolsa_hija_fk %}
+            {{ r.bolsa_hija_fk.codigo_hijo }}
+          {% elif r.inventario_pediatrico_fk %}
+            {{ r.inventario_pediatrico_fk.codigo_barras_pediatrico }}
+          {% elif r.inventario_lavado_fk %}
+            {{ r.inventario_lavado_fk.codigo_barras_lavado }}
+          {% elif r.inventario_str_fk %}
+            {{ r.inventario_str_fk.codigo_barras_str }}
+          {% else %}
+            -
+          {% endif %}
+        </td>
+
+        <td>
+          {% if r.bolsa_hija_fk %}
+            Bolsa Hija
+          {% elif r.inventario_pediatrico_fk %}
+            Pediátrico
+          {% elif r.inventario_lavado_fk %}
+            Lavado
+          {% elif r.inventario_str_fk %}
+            STR
+          {% else %}
+            -
+          {% endif %}
+        </td>
+
+        <td>{{ r.tipo_posicion_fk.equipo_almacenamiento_fk|default:"-" }}</td>
+        <td>{{ r.tipo_posicion_fk.fila }}</td>
+        <td>{{ r.tipo_posicion_fk.columna }}</td>
+
+        <td>
+          {% if r.estado == "OCUPADO" %}
+            <span class="badge badge-danger">OCUPADO</span>
+          {% elif r.estado == "DISPONIBLE" %}
+            <span class="badge badge-success">DISPONIBLE</span>
+          {% else %}
+            <span class="badge badge-secondary">{{ r.estado }}</span>
+          {% endif %}
+        </td>
+
+        <td>{{ r.fecha_liberacion|default:"-" }}</td>
+        <td>
+          {% if not r.fecha_liberacion %}
+            {% if r.bolsa_hija_fk %}
+              <a href="{% url 'rechazos:baja_panel' %}?codigo={{ r.bolsa_hija_fk.codigo_hijo }}"
+                 class="btn btn-danger btn-xs" title="Rechazar Hemocomponente">
+                <i class="fa fa-ban"></i> Rechazar Hemocomponente
+              </a>
+            {% elif r.inventario_pediatrico_fk %}
+              <a href="{% url 'rechazos:baja_panel' %}?codigo={{ r.inventario_pediatrico_fk.codigo_barras_pediatrico }}"
+                 class="btn btn-danger btn-xs" title="Rechazar Hemocomponente">
+                <i class="fa fa-ban"></i> Rechazar Hemocomponente
+              </a>
+            {% elif r.inventario_lavado_fk %}
+              <a href="{% url 'rechazos:baja_panel' %}?codigo={{ r.inventario_lavado_fk.codigo_barras_lavado }}"
+                 class="btn btn-danger btn-xs" title="Rechazar Hemocomponente">
+                <i class="fa fa-ban"></i> Rechazar Hemocomponente
+              </a>
+            {% elif r.inventario_str_fk %}
+              <a href="{% url 'rechazos:baja_panel' %}?codigo={{ r.inventario_str_fk.codigo_barras_str }}"
+                 class="btn btn-danger btn-xs" title="Rechazar Hemocomponente">
+                <i class="fa fa-ban"></i> Rechazar Hemocomponente
+              </a>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="9" class="text-center">
+          No existen registros de almacenamiento.
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('#tabla-almacenamiento').DataTable({
+    pageLength: 10,
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: {
+        next: "Siguiente",
+        previous: "Anterior"
+      },
+      zeroRecords: "No se encontraron registros",
+      infoEmpty: "No hay registros disponibles",
+      infoFiltered: "(filtrado de _MAX_ registros)"
+    }
+  });
+});
+</script>
+{% endblock %}

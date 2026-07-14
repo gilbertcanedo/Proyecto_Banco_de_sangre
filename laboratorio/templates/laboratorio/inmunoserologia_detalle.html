@@ -21,6 +21,8 @@
 
   .info-value {
     font-size: 14px;
+    font-weight: 600;
+    color: #1a2b3c;
   }
 
   @media print {
@@ -42,6 +44,9 @@
           <i class="fa fa-flask"></i>
           Detalle Laboratorio de Inmunoserología
         </h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right no-print" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
         <div class="clearfix"></div>
       </div>
 
@@ -100,25 +105,27 @@
 
         <hr class="no-print">
 
-        <a href="{% url 'laboratorio:inmunoserologia_listar' %}" class="btn btn-secondary no-print">
-          <i class="fa fa-arrow-left"></i>
-          Volver al Listado
-        </a>
+        <div class="banco-actions no-print">
+          <a href="{% url 'laboratorio:inmunoserologia_listar' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Volver al Listado
+          </a>
 
-        <a href="{% url 'laboratorio:inmunoserologia_editar' laboratorio.id %}" class="btn btn-primary no-print">
-          <i class="fa fa-edit"></i>
-          Editar
-        </a>
+          <a href="{% url 'laboratorio:inmunoserologia_editar' laboratorio.id %}" class="btn btn-primary">
+            <i class="fa fa-edit"></i>
+            Editar
+          </a>
 
-        <button type="button" id="btn_imprimir" class="btn btn-secondary no-print">
-          <i class="fa fa-print"></i>
-          Imprimir
-        </button>
+          <button type="button" id="btn_imprimir" class="btn btn-secondary">
+            <i class="fa fa-print"></i>
+            Imprimir
+          </button>
 
-        <a href="{% url 'laboratorio:inmunoserologia_pdf' laboratorio.id %}" target="_blank" class="btn btn-danger no-print">
-          <i class="fa fa-file-pdf-o"></i>
-          Descargar PDF
-        </a>
+          <a href="{% url 'laboratorio:inmunoserologia_pdf' laboratorio.id %}" target="_blank" class="btn btn-danger">
+            <i class="fa fa-file-pdf-o"></i>
+            Descargar PDF
+          </a>
+        </div>
 
       </div>
     </div>

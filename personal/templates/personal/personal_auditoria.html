@@ -1,0 +1,87 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-history"></i> Auditoría de Cambios (últimas 200 acciones)</h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="table-responsive">
+          <table id="tabla-auditoria" class="table table-bordered table-striped">
+            <thead>
+              <tr class="bg-primary text-white">
+                <th>Fecha</th>
+                <th>Usuario</th>
+                <th>Modelo</th>
+                <th>Acción</th>
+                <th>ID Registro</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in eventos %}
+                <tr>
+                  <td>{{ e.fecha|date:"d/m/Y H:i:s" }}</td>
+                  <td>{{ e.usuario|default:"—" }}</td>
+                  <td>{{ e.modelo }}</td>
+                  <td>
+                    {% if e.accion == "Created" %}
+                      <span class="badge badge-success">CREACIÓN</span>
+                    {% elif e.accion == "Changed" %}
+                      <span class="badge badge-warning">MODIFICACIÓN</span>
+                    {% elif e.accion == "Deleted" %}
+                      <span class="badge badge-danger">ELIMINACIÓN</span>
+                    {% else %}
+                      <span class="badge badge-secondary">{{ e.accion }}</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ e.registro_id }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('#tabla-auditoria').DataTable({
+    pageLength: 25,
+    order: [],
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros",
+      emptyTable: "Todavía no hay historial registrado (los cambios se auditan desde que se instaló django-simple-history)."
+    }
+  });
+});
+</script>
+{% endblock %}

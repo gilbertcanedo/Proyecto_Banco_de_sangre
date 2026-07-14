@@ -120,10 +120,12 @@ class FlujoEtapaAdmin(admin.ModelAdmin):
         'orden',
         'etapa_origen_fk',
         'etapa_destino_fk',
+        'condicion',
         'activo'
     )
 
     list_editable = (
+        'condicion',
         'activo',
     )
 

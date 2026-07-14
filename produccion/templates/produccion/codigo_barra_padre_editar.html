@@ -1,0 +1,63 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-7 col-sm-12 form-box-centrado">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-barcode"></i>
+          Editar Código de Barra Padre
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          <strong>Donación:</strong> {{ donacion.id }} <br>
+          <strong>Donante:</strong> {{ donacion.donante_fk }}
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="form-group">
+            <label>{{ form.codigo.label }}</label>
+            {{ form.codigo }}
+            {% for error in form.codigo.errors %}
+              <small class="text-danger d-block">{{ error }}</small>
+            {% endfor %}
+          </div>
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="banco-form-actions">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i>
+              Guardar Cambios
+            </button>
+
+            <a href="{% url 'produccion:codigo_barra_padre_listar' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i>
+              Cancelar
+            </a>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

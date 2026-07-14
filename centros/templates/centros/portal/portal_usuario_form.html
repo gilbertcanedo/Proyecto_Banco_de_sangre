@@ -1,0 +1,218 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  .fp-card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 24px rgba(44,62,80,.10), 0 1.5px 6px rgba(192,57,43,.06);
+    overflow: hidden;
+    max-width: 620px;
+    margin: 2rem auto;
+  }
+  .fp-card-top {
+    background: linear-gradient(135deg, #922b21 0%, #c0392b 100%);
+    padding: 1.5rem 2rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .fp-icon-chip {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(255,255,255,.18);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; color: #fff; flex-shrink: 0;
+  }
+  .fp-card-header-text h4 { color: #fff; font-weight: 700; font-size: 1.05rem; margin: 0 0 .15rem; font-family: 'Inter',sans-serif; }
+  .fp-card-header-text small { color: rgba(255,255,255,.75); font-size: .78rem; }
+
+  .fp-body { padding: 1.75rem 2rem; }
+  .fp-unidad-banner {
+    background: #f4f6f9; border-radius: 10px;
+    padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: 1rem;
+    border-left: 4px solid #c0392b;
+  }
+  .fp-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #922b21, #c0392b);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: .9rem; font-weight: 700; flex-shrink: 0;
+  }
+  .fp-unidad-info strong { display: block; font-size: .9rem; color: #2c3e50; font-family: 'Inter',sans-serif; }
+  .fp-unidad-info small { color: #718096; font-size: .78rem; }
+
+  .fp-label {
+    display: block; font-size: .72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .07em;
+    color: #4a5568; margin-bottom: .4rem; font-family: 'Inter',sans-serif;
+  }
+  .fp-input {
+    width: 100%; padding: .65rem .9rem;
+    border: 1.5px solid #e2e8f0; border-radius: 8px;
+    font-family: 'Inter',sans-serif; font-size: .9rem; color: #2d3748;
+    outline: none; transition: border-color .2s, box-shadow .2s;
+    background: #f9fafb;
+  }
+  .fp-input:focus { border-color: #c0392b; background: #fff; box-shadow: 0 0 0 3px rgba(192,57,43,.1); }
+  .fp-input-wrap { position: relative; }
+  .fp-input-wrap .fp-eye {
+    position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
+    cursor: pointer; color: #a0aec0; font-size: .9rem; background: none; border: none; padding: 0;
+  }
+  .fp-hint { font-size: .75rem; color: #a0aec0; margin-top: .3rem; font-family: 'Inter',sans-serif; }
+
+  .fp-action-bar {
+    display: flex; gap: .75rem; flex-wrap: wrap;
+    padding: 1.25rem 2rem; border-top: 1px solid #f0f0f0; background: #fafbfc;
+  }
+  .fp-btn-primary {
+    padding: .6rem 1.5rem; border-radius: 8px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #922b21, #c0392b);
+    color: #fff; font-family: 'Inter',sans-serif; font-size: .88rem; font-weight: 600;
+    transition: all .2s; box-shadow: 0 2px 8px rgba(192,57,43,.3);
+  }
+  .fp-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(192,57,43,.4); }
+  .fp-btn-ghost {
+    padding: .6rem 1.25rem; border-radius: 8px;
+    border: 1.5px solid #e2e8f0; background: #fff;
+    color: #4a5568; font-family: 'Inter',sans-serif; font-size: .88rem; font-weight: 600;
+    cursor: pointer; transition: all .2s; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem;
+  }
+  .fp-btn-ghost:hover { border-color: #cbd5e0; background: #f7fafc; color: #2d3748; }
+  .fp-btn-danger {
+    padding: .6rem 1.25rem; border-radius: 8px; border: none; cursor: pointer;
+    background: #fff0f0; color: #c0392b; border: 1.5px solid #f7c5c5;
+    font-family: 'Inter',sans-serif; font-size: .88rem; font-weight: 600; transition: all .2s;
+    margin-left: auto;
+  }
+  .fp-btn-danger:hover { background: #c0392b; color: #fff; }
+
+  .form-group { margin-bottom: 1.25rem; }
+  .divider { border: none; border-top: 1px solid #f0f0f0; margin: 1.25rem 0; }
+  .section-title { font-size: .78rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .07em; color: #a0aec0; margin-bottom: 1rem; font-family: 'Inter',sans-serif; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    {% include "panel/componentes/mensajes.html" %}
+
+    <div class="fp-card">
+      <div class="fp-card-top">
+        <div class="fp-icon-chip"><i class="fa fa-key"></i></div>
+        <div class="fp-card-header-text">
+          <h4>{% if usuario_actual %}Editar acceso al portal{% else %}Crear acceso al portal{% endif %}</h4>
+          <small>Unidad de Medicina Transfusional</small>
+        </div>
+      </div>
+
+      <div class="fp-body">
+        <!-- Banner de la unidad -->
+        <div class="fp-unidad-banner">
+          <div class="fp-avatar">
+            <i class="fa fa-hospital-o"></i>
+          </div>
+          <div class="fp-unidad-info">
+            <strong>{{ unidad.descripcion|default:"Unidad Transfusional" }}</strong>
+            <small>
+              {% if unidad.responsable %}Responsable: {{ unidad.responsable }}{% endif %}
+              {% if unidad.tipo_unidad_transfusional_fk %} · {{ unidad.tipo_unidad_transfusional_fk }}{% endif %}
+            </small>
+          </div>
+        </div>
+
+        {% if usuario_actual %}
+        <p class="fp-hint" style="margin-bottom:1.25rem;font-size:.82rem;color:#4a5568;">
+          <i class="fa fa-info-circle" style="color:#c0392b;"></i>
+          Usuario actual: <strong>{{ usuario_actual.username }}</strong>.
+          Deje la contraseña en blanco para no cambiarla.
+        </p>
+        {% endif %}
+
+        <form method="post" id="form-usuario">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="guardar">
+
+          <p class="section-title"><i class="fa fa-user"></i> Credenciales de acceso</p>
+
+          <div class="form-group">
+            <label class="fp-label">Nombre de usuario</label>
+            <input type="text" name="username" class="fp-input"
+                   placeholder="ej: umt_cardiologia"
+                   value="{{ usuario_actual.username|default:'' }}"
+                   autocomplete="off" required>
+            <span class="fp-hint">Solo letras, números y guiones bajos. Sin espacios.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="fp-label">
+              Contraseña {% if usuario_actual %}<span style="font-weight:400;text-transform:none;">(dejar en blanco para no cambiar)</span>{% endif %}
+            </label>
+            <div class="fp-input-wrap">
+              <input type="password" name="password" id="id_password" class="fp-input"
+                     placeholder="{% if usuario_actual %}Nueva contraseña (opcional){% else %}Contraseña{% endif %}"
+                     autocomplete="new-password">
+              <button type="button" class="fp-eye" onclick="togglePass('id_password', this)">
+                <i class="fa fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="fp-label">Confirmar contraseña</label>
+            <div class="fp-input-wrap">
+              <input type="password" name="password2" id="id_password2" class="fp-input"
+                     placeholder="Repita la contraseña"
+                     autocomplete="new-password">
+              <button type="button" class="fp-eye" onclick="togglePass('id_password2', this)">
+                <i class="fa fa-eye"></i>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="fp-action-bar">
+        <button type="submit" form="form-usuario" class="fp-btn-primary">
+          <i class="fa fa-save"></i>
+          {% if usuario_actual %}Guardar cambios{% else %}Crear usuario{% endif %}
+        </button>
+        <a href="{% url 'centros:portal_usuarios_listar' %}" class="fp-btn-ghost">
+          <i class="fa fa-arrow-left"></i> Volver
+        </a>
+
+        {% if usuario_actual %}
+        <form method="post" style="margin:0;margin-left:auto;"
+              onsubmit="return confirm('¿Desvincular el usuario {{ usuario_actual.username }} de esta unidad?');">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="desvincular">
+          <button type="submit" class="fp-btn-danger">
+            <i class="fa fa-unlink"></i> Desvincular usuario
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePass(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const icon = btn.querySelector('i');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.className = 'fa fa-eye-slash';
+  } else {
+    input.type = 'password';
+    icon.className = 'fa fa-eye';
+  }
+}
+</script>
+{% endblock %}

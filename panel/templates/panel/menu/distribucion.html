@@ -1,0 +1,30 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'distribucion:distribucion_crear'  as p_crear %}
+{% tiene_permiso request 'distribucion:distribucion_listar' as p_listar %}
+{% if p_crear or p_listar %}
+<li>
+  <a>
+    <i class="fa fa-truck"></i>
+    Distribución
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_crear %}
+    <li>
+      <a href="{% url 'distribucion:distribucion_crear' %}">
+        <i class="fa fa-plus"></i>
+        Nueva Distribución
+      </a>
+    </li>
+    {% endif %}
+    {% if p_listar %}
+    <li>
+      <a href="{% url 'distribucion:distribucion_listar' %}">
+        <i class="fa fa-list"></i>
+        Listado de Distribuciones
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}

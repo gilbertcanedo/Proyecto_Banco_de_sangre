@@ -1,130 +1,259 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Banco de Sangre - Hospital de Clínicas, La Paz Bolivia">
+  <title>{% block title %}{% endblock %} | Banco de Sangre</title>
+  {% load static %}
 
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="">
-    <meta name="author" content="">
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            blood: { 400:'#FF4444', 500:'#CC0000', 600:'#AA0000', 700:'#880000', 800:'#660000', 900:'#440000' },
+            navy:  { 800:'#1a2535', 900:'#0f1824' }
+          },
+          fontFamily: {
+            sans:    ['Inter','system-ui','sans-serif'],
+            display: ['Poppins','system-ui','sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
 
-    <title>{% block title %}{% endblock %} | MEDICINA TRASFUSIONAL</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@600;700;800;900&display=swap" rel="stylesheet">
 
-    {% load static %}
+  <!-- Font Awesome -->
+  <link href="{% static 'core/vendor/font-awesome/css/font-awesome.min.css' %}" rel="stylesheet">
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
 
-    <link href="{% static 'core/vendor/font-awesome/css/font-awesome.min.css' %}" rel="stylesheet" type="text/css">
-    <link href="https://fonts.googleapis.com/css?family=Raleway:100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css?family=Lora:400,400i,700,700i" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', system-ui, sans-serif; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
 
-    <link href="{% static 'core/css/business-casual.css' %}" rel="stylesheet">
+    /* Nav scroll effect */
+    #mainNav { transition: background 0.4s ease, box-shadow 0.4s ease; }
+    #mainNav.scrolled { background: rgba(10,18,30,0.97) !important; box-shadow: 0 2px 20px rgba(0,0,0,0.4); backdrop-filter: blur(12px); }
 
+    /* Pulse dot animation */
+    @keyframes pulseRed {
+      0%,100% { box-shadow: 0 0 0 0 rgba(204,0,0,.5); }
+      50%      { box-shadow: 0 0 0 8px rgba(204,0,0,0); }
+    }
+    .pulse-dot { animation: pulseRed 2s infinite; }
+
+    /* Card hover lift */
+    .card-lift { transition: transform .25s ease, box-shadow .25s ease; }
+    .card-lift:hover { transform: translateY(-6px); box-shadow: 0 24px 48px rgba(0,0,0,.12); }
+
+    /* Text shadow for hero */
+    .ts { text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+
+    /* Counter font */
+    .counter { font-family: 'Poppins', sans-serif; }
+
+    /* Dropdown hover */
+    .dropdown-group:hover .dropdown-menu-item { opacity:1; visibility:visible; transform:translateY(0); }
+    .dropdown-menu-item { opacity:0; visibility:hidden; transform:translateY(-8px); transition: all .2s ease; }
+  </style>
 </head>
 
-<body>
+<body class="bg-gray-50 text-gray-800 antialiased">
 
-    <h1 class="site-heading text-center text-white d-none d-lg-block">
-        <span class="site-heading-upper text-primary mb-3">MEDICINA TRANSFUSIONAL </span>
-        <span class="site-heading-lower">HOSPITAL DE CLINICAS</span>
-    </h1>
+<!-- ═══════════════════════════════════════════════
+     NAVBAR
+═══════════════════════════════════════════════ -->
+<nav id="mainNav" class="fixed top-0 inset-x-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16 lg:h-20">
 
-    <nav class="navbar navbar-expand-lg navbar-dark py-lg-4" id="mainNav">
-        <div class="container">
-            <a class="navbar-brand text-uppercase text-expanded font-weight-bold d-lg-none" href="{% url 'home' %}">MED. TRANSFUSIONAL</a>
-            
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse" id="navbarResponsive">
-                <ul class="navbar-nav mx-auto">
-                    <li class="nav-item px-lg-4 {% if request.path == '/' %}active{% endif %}">
-                        <a class="nav-link text-uppercase text-expanded" href="{% url 'home' %}">Inicio</a>
-                    </li>
-                    <li class="nav-item px-lg-4 {% if request.path == '/about/' %}active{% endif %}">
-                        <a class="nav-link text-uppercase text-expanded" href="{% url 'about' %}">Historia</a>
-                    </li>
-                    <li class="nav-item px-lg-4 {% if request.path == '/services/' %}active{% endif %}">
-                        <a class="nav-link text-uppercase text-expanded" href="{% url 'services' %}">Servicios</a>
-                    </li>
-                    <li class="nav-item px-lg-4 {% if request.path == '/store/' %}active{% endif %}">
-                        <a class="nav-link text-uppercase text-expanded" href="{% url 'store' %}">Visítanos</a>
-                    </li>
-
-                    <li class="nav-item px-lg-4 dropdown {% if '/contact/' in request.path %}active{% endif %}">
-                        <a class="nav-link text-uppercase text-expanded dropdown-toggle navbar-style" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de registros">
-                            Registros
-                        </a>
-                        <div class="dropdown-menu navbar-dropdown-style" aria-labelledby="navbarDropdown">
-                            <a class="dropdown-item text-uppercase navbar-item-style" href="{% url 'login' %}"> REGISTROS</a>
-                            <a class="dropdown-item text-uppercase navbar-item-style" href="{% url 'home' %}">ESTADISTICAS</a>
-                            
-                            
-                            
-                        </div>
-                    </li>
-
-                    <li class="nav-item px-lg-4 {% if request.path == '/estadisticas/dashboard-completoo/' %}active{% endif %}">
-                        <a class="nav-link text-uppercase text-expanded fw-bold" href="{% url 'home' %}">Banco de Sangre</a>
-                    </li>
-
-                    <li class="nav-item px-lg-4 {% if request.path == '/estadisticas/dashboard-completoo/' %}active{% endif %}">
-                        <a class="nav-link text-uppercase text-expanded fw-bold" href="{% url 'home' %}">Programa Nacional Sangre</a>
-                    </li>
-
-                    <li class="nav-item px-lg-4 {% if request.path|slice:':6' == '/blog/' %}active{% endif %}">
-                        <a class="nav-link text-uppercase text-expanded" href="{% url 'blog' %}">Blog</a>
-                    </li>
-                </ul>
-            </div>
+      <!-- Logo -->
+      <a href="{% url 'home' %}" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 bg-blood-500 rounded-full flex items-center justify-center shadow-lg shadow-red-900/40 group-hover:bg-blood-600 transition-colors">
+          <i class="fa fa-tint text-white text-base"></i>
         </div>
-    </nav>
-
-    {% block content %} {% endblock %}
-
-    <footer class="footer text-faded text-center py-5">
-        <div class="container">
-            <p class="m-0">
-                {% if LINK_TWITTER %}
-                <a href="{{LINK_TWITTER}}" class="link">
-                    <span class="fa-stack fa-lg">
-                        <i class="fa fa-circle fa-stack-2x"></i>
-                        <i class="fa fa-twitter fa-stack-1x fa-inverse"></i>
-                    </span>
-                </a>
-                {% endif %}
-                {% if LINK_FACEBOOK %}
-                <a href="{{LINK_FACEBOOK}}" class="link">
-                    <span class="fa-stack fa-lg">
-                        <i class="fa fa-circle fa-stack-2x"></i>
-                        <i class="fa fa-facebook fa-stack-1x fa-inverse"></i>
-                    </span>
-                </a>
-                {% endif %}
-                {% if LINK_INSTAGRAM %}
-                <a href="{{LINK_INSTAGRAM}}" class="link">
-                    <span class="fa-stack fa-lg">
-                        <i class="fa fa-circle fa-stack-2x"></i>
-                        <i class="fa fa-instagram fa-stack-1x fa-inverse"></i>
-                    </span>
-                </a>
-                {% endif %}
-            </p>
-            <p class="m-0 mbt">
-                {% load pages_extras %}
-                {% get_page_list as page_list %}
-                {% for page in page_list %}
-                <a href="{% url 'page' page.id page.title|slugify %}" class="link">{{page.title}}</a> {% if not forloop.last %}·{% endif %}
-                {% endfor %}
-            </p>
-            <p class="m-0 mbt1">&copy; MEDICINA TRANSFUSIONAL</p>
+        <div>
+          <div class="text-white font-black text-sm leading-none tracking-wide" style="font-family:'Poppins',sans-serif;">BANCO DE SANGRE</div>
+          <div class="text-red-300 text-xs leading-tight">Hospital de Clínicas · La Paz</div>
         </div>
-    </footer>
+      </a>
 
-    <script src="{% static 'core/vendor/jquery/jquery.min.js' %}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+      <!-- Desktop Links -->
+      <div class="hidden lg:flex items-center gap-1">
+        <a href="{% url 'home' %}" class="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-all">Inicio</a>
+        <a href="{% url 'about' %}" class="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-all">Historia</a>
+        <a href="{% url 'services' %}" class="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-all">Servicios</a>
+        <a href="{% url 'store' %}" class="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-all">Visítanos</a>
 
+        <!-- Dropdown -->
+        <div class="relative dropdown-group">
+          <button class="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-all flex items-center gap-1">
+            Registros <i class="fa fa-chevron-down text-[10px] mt-px"></i>
+          </button>
+          <div class="dropdown-menu-item absolute top-full left-0 mt-2 w-52 bg-navy-900/95 backdrop-blur-sm border border-white/10 rounded-xl shadow-2xl overflow-hidden">
+            <a href="{% url 'login' %}" class="flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:text-white hover:bg-blood-500/20 transition-colors">
+              <i class="fa fa-sign-in text-blood-400"></i> Acceso al sistema
+            </a>
+            <a href="{% url 'estadisticas_pns:vista_estadisticas' %}" class="flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:text-white hover:bg-blood-500/20 transition-colors border-t border-white/5">
+              <i class="fa fa-bar-chart text-blood-400"></i> Estadísticas
+            </a>
+          </div>
+        </div>
+
+        <a href="{% url 'centros:portal_login' %}" class="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-all">Banco de Sangre</a>
+        <a href="{% url 'home' %}" class="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-all">PNS</a>
+        <a href="{% url 'blog' %}" class="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-all">Blog</a>
+
+        <a href="{% url 'login' %}" class="ml-3 inline-flex items-center gap-2 bg-blood-500 hover:bg-blood-600 text-white text-sm font-semibold px-5 py-2.5 rounded-full transition-all hover:shadow-lg hover:shadow-red-900/40">
+          <i class="fa fa-sign-in"></i> Ingresar
+        </a>
+      </div>
+
+      <!-- Mobile toggle -->
+      <button id="navToggle" class="lg:hidden text-white p-2 rounded-lg hover:bg-white/10 transition-colors" aria-label="Menú">
+        <i class="fa fa-bars text-xl" id="navIcon"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Menu -->
+  <div id="mobileMenu" class="hidden lg:hidden border-t border-white/10 bg-navy-900/98 backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
+      <a href="{% url 'home' %}" class="flex items-center gap-2 text-white py-2.5 px-3 rounded-lg hover:bg-white/10 text-sm">Inicio</a>
+      <a href="{% url 'about' %}" class="flex items-center gap-2 text-gray-300 hover:text-white py-2.5 px-3 rounded-lg hover:bg-white/10 text-sm">Historia</a>
+      <a href="{% url 'services' %}" class="flex items-center gap-2 text-gray-300 hover:text-white py-2.5 px-3 rounded-lg hover:bg-white/10 text-sm">Servicios</a>
+      <a href="{% url 'store' %}" class="flex items-center gap-2 text-gray-300 hover:text-white py-2.5 px-3 rounded-lg hover:bg-white/10 text-sm">Visítanos</a>
+      <a href="{% url 'login' %}" class="flex items-center gap-2 text-gray-300 hover:text-white py-2.5 px-3 rounded-lg hover:bg-white/10 text-sm">Registros</a>
+      <a href="{% url 'centros:portal_login' %}" class="flex items-center gap-2 text-gray-300 hover:text-white py-2.5 px-3 rounded-lg hover:bg-white/10 text-sm">Banco de Sangre</a>
+      <a href="{% url 'estadisticas_pns:vista_estadisticas' %}" class="flex items-center gap-2 text-gray-300 hover:text-white py-2.5 px-3 rounded-lg hover:bg-white/10 text-sm">Estadísticas PNS</a>
+      <a href="{% url 'blog' %}" class="flex items-center gap-2 text-gray-300 hover:text-white py-2.5 px-3 rounded-lg hover:bg-white/10 text-sm">Blog</a>
+      <div class="pt-2 pb-1">
+        <a href="{% url 'login' %}" class="flex items-center justify-center gap-2 bg-blood-500 hover:bg-blood-600 text-white py-3 rounded-full text-sm font-semibold transition-colors">
+          <i class="fa fa-sign-in"></i> Ingresar al sistema
+        </a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+{% block content %}{% endblock %}
+
+<!-- ═══════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════ -->
+<footer class="bg-gray-950 text-gray-400">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
+
+      <!-- Brand -->
+      <div>
+        <a href="{% url 'home' %}" class="flex items-center gap-3 mb-5 group">
+          <div class="w-11 h-11 bg-blood-500 rounded-full flex items-center justify-center shadow-lg group-hover:bg-blood-600 transition-colors">
+            <i class="fa fa-tint text-white text-lg"></i>
+          </div>
+          <div>
+            <div class="text-white font-black text-sm" style="font-family:'Poppins',sans-serif;">BANCO DE SANGRE</div>
+            <div class="text-red-400 text-xs">Hospital de Clínicas · La Paz</div>
+          </div>
+        </a>
+        <p class="text-sm leading-relaxed text-gray-500">Centro de referencia departamental para la transfusión sanguínea segura y la investigación hematológica.</p>
+        <div class="flex gap-3 mt-6">
+          {% if LINK_FACEBOOK %}
+          <a href="{{LINK_FACEBOOK}}" class="w-9 h-9 bg-white/5 hover:bg-blood-500 border border-white/10 rounded-full flex items-center justify-center transition-all" aria-label="Facebook">
+            <i class="fa fa-facebook text-white text-sm"></i>
+          </a>
+          {% endif %}
+          {% if LINK_TWITTER %}
+          <a href="{{LINK_TWITTER}}" class="w-9 h-9 bg-white/5 hover:bg-blood-500 border border-white/10 rounded-full flex items-center justify-center transition-all" aria-label="Twitter">
+            <i class="fa fa-twitter text-white text-sm"></i>
+          </a>
+          {% endif %}
+          {% if LINK_INSTAGRAM %}
+          <a href="{{LINK_INSTAGRAM}}" class="w-9 h-9 bg-white/5 hover:bg-blood-500 border border-white/10 rounded-full flex items-center justify-center transition-all" aria-label="Instagram">
+            <i class="fa fa-instagram text-white text-sm"></i>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Links -->
+      <div>
+        <h4 class="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Navegación</h4>
+        <ul class="space-y-2.5 text-sm">
+          <li><a href="{% url 'home' %}" class="hover:text-blood-400 transition-colors flex items-center gap-2"><i class="fa fa-chevron-right text-[9px] text-blood-500"></i>Inicio</a></li>
+          <li><a href="{% url 'about' %}" class="hover:text-blood-400 transition-colors flex items-center gap-2"><i class="fa fa-chevron-right text-[9px] text-blood-500"></i>Historia</a></li>
+          <li><a href="{% url 'services' %}" class="hover:text-blood-400 transition-colors flex items-center gap-2"><i class="fa fa-chevron-right text-[9px] text-blood-500"></i>Servicios</a></li>
+          <li><a href="{% url 'store' %}" class="hover:text-blood-400 transition-colors flex items-center gap-2"><i class="fa fa-chevron-right text-[9px] text-blood-500"></i>Visítanos</a></li>
+          <li><a href="{% url 'blog' %}" class="hover:text-blood-400 transition-colors flex items-center gap-2"><i class="fa fa-chevron-right text-[9px] text-blood-500"></i>Blog</a></li>
+        </ul>
+      </div>
+
+      <!-- Contact -->
+      <div>
+        <h4 class="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Contacto</h4>
+        <ul class="space-y-3 text-sm">
+          <li class="flex items-start gap-3">
+            <i class="fa fa-map-marker mt-0.5 text-blood-400 w-4 text-center flex-shrink-0"></i>
+            <span>Hospital de Clínicas, La Paz, Bolivia</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <i class="fa fa-phone mt-0.5 text-blood-400 w-4 text-center flex-shrink-0"></i>
+            <span>Servicio de Hematología</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <i class="fa fa-clock-o mt-0.5 text-blood-400 w-4 text-center flex-shrink-0"></i>
+            <span>Atención 24 horas, 7 días</span>
+          </li>
+        </ul>
+      </div>
+
+    </div>
+
+    <div class="border-t border-white/5 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p class="text-xs text-gray-600">&copy; 2026 Banco de Sangre — Hospital de Clínicas, La Paz. Todos los derechos reservados.</p>
+      <p class="text-xs text-gray-600">
+        {% load pages_extras %}
+        {% get_page_list as page_list %}
+        {% for page in page_list %}
+        <a href="{% url 'page' page.id page.title|slugify %}" class="hover:text-blood-400 transition-colors">{{page.title}}</a>
+        {% if not forloop.last %} · {% endif %}
+        {% endfor %}
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script src="{% static 'core/vendor/jquery/jquery.min.js' %}"></script>
+
+<script>
+  // Nav scroll effect
+  const mainNav = document.getElementById('mainNav');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 60) {
+      mainNav.classList.add('scrolled');
+    } else {
+      mainNav.classList.remove('scrolled');
+    }
+  });
+
+  // Mobile menu toggle
+  const navToggle = document.getElementById('navToggle');
+  const mobileMenu = document.getElementById('mobileMenu');
+  const navIcon    = document.getElementById('navIcon');
+  navToggle.addEventListener('click', () => {
+    mobileMenu.classList.toggle('hidden');
+    navIcon.className = mobileMenu.classList.contains('hidden') ? 'fa fa-bars text-xl' : 'fa fa-times text-xl';
+  });
+</script>
+
+{% block extra_js %}{% endblock %}
 </body>
-
 </html>

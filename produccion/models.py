@@ -135,19 +135,42 @@ class BolsaHija(models.Model):
         db_table = 'bolsas_sangre_hijas'
         verbose_name = 'Bolsa Hija'
         verbose_name_plural = 'Bolsas Hijas'
+        indexes = [
+            models.Index(fields=['fecha_vencimiento'], name='idx_bolsa_vencimiento'),
+            models.Index(fields=['tipo_hemocomponente_fk'], name='idx_bolsa_hemoc'),
+            models.Index(fields=['id_grupo_sanguineo'], name='idx_bolsa_grupo'),
+        ]
 
     def __str__(self):
         return f"{self.codigo_hijo} - {self.tipo_hemocomponente_fk.codigo} - {self.id_grupo_sanguineo}"
     
     def clean(self):
-        from procesos.services.flujo_donacion import validar_modelo_por_etapa
+        from django.core.exceptions import ValidationError
+        from procesos.models import DonacionEtapaControl
 
         if self.codigo_barra_padre_fk and self.codigo_barra_padre_fk.donacion_fk:
-            validar_modelo_por_etapa(
-                self.codigo_barra_padre_fk.donacion_fk,
-                "FRACCIONAMIENTO"
-            )
-    
+            control = DonacionEtapaControl.objects.filter(
+                donacion_fk=self.codigo_barra_padre_fk.donacion_fk,
+                etapa_fk__nombre="FRACCIONAMIENTO"
+            ).first()
+
+            if not control:
+                raise ValidationError(
+                    "La etapa FRACCIONAMIENTO no existe para esta donación."
+                )
+
+            # A diferencia de otros modelos de esta etapa, BolsaHija debe
+            # poder seguir creándose con la etapa ya COMPLETADA: el registro
+            # inicial crea varias bolsas mientras FRACCIONAMIENTO está
+            # HABILITADA, pero en modo edición se permite agregar más
+            # bolsas a una Producción ya existente (etapa ya COMPLETADA).
+            # Cualquier otro estado (BLOQUEADA, RECHAZADA) sigue bloqueado.
+            if control.estado not in ("HABILITADA", "COMPLETADA"):
+                raise ValidationError(
+                    f"La etapa FRACCIONAMIENTO no permite registrar bolsas "
+                    f"hija en este momento. Estado actual: {control.estado}."
+                )
+
     def save(self, *args, **kwargs):
         self.full_clean()
 

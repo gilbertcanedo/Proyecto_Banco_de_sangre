@@ -1,0 +1,232 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .seccion-cabecera  { background: #f5f7fa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 18px 20px 10px; margin-bottom: 20px; }
+  .seccion-productos { margin-top: 5px; }
+  .divider-seccion   { border-top: 2px solid #e0e0e0; margin: 20px 0 18px; }
+  .productos-placeholder { background: #fafafa; border: 2px dashed #d0d0d0; border-radius: 6px; padding: 30px; text-align: center; color: #aaa; }
+  .productos-placeholder i { font-size: 36px; display: block; margin-bottom: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-truck"></i>
+          {{ titulo }}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+
+        {# ── Sección 1: Cabecera ── #}
+        <div class="seccion-cabecera">
+          <h5 style="margin-top:0; margin-bottom:14px; color:#555;">
+            <i class="fa fa-edit"></i> Datos de la Distribución
+          </h5>
+          <form method="post" class="form-horizontal">
+            {% csrf_token %}
+
+            <div class="row">
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form.numero_solicitud.label }}</label>
+                  {{ form.numero_solicitud }}
+                  {% if form.numero_solicitud.errors %}
+                    <div class="text-danger small">{{ form.numero_solicitud.errors }}</div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form.unidad_transfusional_fk.label }}</label>
+                  <div class="input-group">
+                    {{ form.unidad_transfusional_fk }}
+                    <div class="input-group-append">
+                      <button type="button" class="btn btn-outline-success"
+                              data-toggle="modal" data-target="#modalNuevaUnidad"
+                              title="Agregar nueva unidad transfusional">
+                        <i class="fa fa-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                  {% if form.unidad_transfusional_fk.errors %}
+                    <div class="text-danger small">{{ form.unidad_transfusional_fk.errors }}</div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="col-md-4 col-sm-6">
+                <div class="form-group">
+                  <label>{{ form.fecha_entrega.label }}</label>
+                  {{ form.fecha_entrega }}
+                  {% if form.fecha_entrega.errors %}
+                    <div class="text-danger small">{{ form.fecha_entrega.errors }}</div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="col-md-4 col-sm-6">
+                <div class="form-group">
+                  <label>{{ form.hora_entrega.label }}</label>
+                  {{ form.hora_entrega }}
+                  {% if form.hora_entrega.errors %}
+                    <div class="text-danger small">{{ form.hora_entrega.errors }}</div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="col-md-4 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form.tipo_cambio.label }}</label>
+                  {{ form.tipo_cambio }}
+                  <small class="text-muted">Factor de conversión USD → Bolivianos</small>
+                  {% if form.tipo_cambio.errors %}
+                    <div class="text-danger small">{{ form.tipo_cambio.errors }}</div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12">
+                {% if dist %}
+                <button type="submit" class="btn btn-warning btn-sm">
+                  <i class="fa fa-save"></i> Guardar Edición
+                </button>
+                <a href="{% url 'distribucion:distribucion_detalle' dist.pk %}"
+                   class="btn btn-default btn-sm">
+                  <i class="fa fa-arrow-left"></i> Cancelar
+                </a>
+                {% else %}
+                <button type="submit" class="btn btn-success btn-sm">
+                  <i class="fa fa-save"></i> Guardar y Continuar
+                </button>
+                <a href="{% url 'distribucion:distribucion_panel' %}"
+                   class="btn btn-default btn-sm">
+                  <i class="fa fa-arrow-left"></i> Cancelar
+                </a>
+                {% endif %}
+              </div>
+            </div>
+
+          </form>
+        </div>
+
+        <div class="divider-seccion"></div>
+
+        {# ── Sección 2: Productos (placeholder hasta que se guarde) ── #}
+        <div class="seccion-productos">
+          <h5><i class="fa fa-list-ul"></i> Productos Solicitados</h5>
+          <div class="productos-placeholder">
+            <i class="fa fa-lock"></i>
+            <strong>Guarde primero los datos de la distribución</strong><br>
+            <span style="font-size:13px;">Una vez guardada, podrá agregar los productos solicitados y escanear las unidades.</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Modal: Nueva Unidad Transfusional ── #}
+<div class="modal fade" id="modalNuevaUnidad" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-sm" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">
+          <i class="fa fa-hospital-o"></i> Nueva Unidad Transfusional
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal">
+          <span>&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Nombre / Descripción <span class="text-danger">*</span></label>
+          <input type="text" id="nu-descripcion" class="form-control"
+                 placeholder="Nombre de la unidad transfusional">
+        </div>
+        <div class="form-group">
+          <label>Responsable</label>
+          <input type="text" id="nu-responsable" class="form-control" placeholder="Opcional">
+        </div>
+        <div class="form-group">
+          <label>Teléfono</label>
+          <input type="text" id="nu-telefono" class="form-control" placeholder="Opcional">
+        </div>
+        <div id="nu-error" class="alert alert-danger" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success" id="btn-crear-unidad">
+          <i class="fa fa-check"></i> Crear y Seleccionar
+        </button>
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var CSRF_TOKEN = '{{ csrf_token }}';
+var URL_CREAR_UNIDAD = "{% url 'centros:unidad_transfusional_crear_ajax' %}";
+
+$('#btn-crear-unidad').on('click', function () {
+  var desc = $('#nu-descripcion').val().trim();
+  if (!desc) {
+    $('#nu-error').text('La descripción es requerida.').show();
+    return;
+  }
+  $('#nu-error').hide();
+  var $btn = $(this).prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+  fd.append('descripcion', desc);
+  var resp = $('#nu-responsable').val().trim();
+  var tel  = $('#nu-telefono').val().trim();
+  if (resp) fd.append('responsable', resp);
+  if (tel)  fd.append('telefono', tel);
+
+  fetch(URL_CREAR_UNIDAD, {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    body: fd,
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    if (data.ok) {
+      var $sel = $('[name=unidad_transfusional_fk]');
+      $('<option>').val(data.id).text(data.texto).appendTo($sel);
+      $sel.val(data.id);
+      $('#modalNuevaUnidad').modal('hide');
+      $('#nu-descripcion, #nu-responsable, #nu-telefono').val('');
+    } else {
+      $('#nu-error').text(data.error || 'Error al crear.').show();
+    }
+  })
+  .catch(function () {
+    $('#nu-error').text('Error de conexión.').show();
+  })
+  .finally(function () {
+    $btn.prop('disabled', false).html('<i class="fa fa-check"></i> Crear y Seleccionar');
+  });
+});
+
+$('#modalNuevaUnidad').on('shown.bs.modal', function () {
+  $('#nu-descripcion').focus();
+});
+</script>
+{% endblock %}

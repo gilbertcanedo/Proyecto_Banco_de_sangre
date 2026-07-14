@@ -1,3 +1,8 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'procesos:donacion_crear'  as p_crear %}
+{% tiene_permiso request 'procesos:donacion_listar' as p_listar %}
+{% tiene_permiso request 'procesos:citacion_listar' as p_cit %}
+{% if p_crear or p_listar or p_cit %}
 <li>
   <a>
     <i class="fa fa-tint"></i>
@@ -5,21 +10,27 @@
     <span class="fa fa-chevron-down"></span>
   </a>
   <ul class="nav child_menu">
-      <li>
-        <a href="{% url 'procesos:donacion_crear' %}">
-          Registrar Donación
-        </a>
-      </li>
+    {% if p_crear %}
+    <li>
+      <a href="{% url 'procesos:donacion_crear' %}">
+        Registrar Donación
+      </a>
+    </li>
+    {% endif %}
+    {% if p_listar %}
     <li>
       <a href="{% url 'procesos:donacion_listar' %}">
         Listado de Donaciones
-      </a>      
+      </a>
     </li>
+    {% endif %}
+    {% if p_cit %}
     <li>
       <a href="{% url 'procesos:citacion_listar' %}">
         Citaciones
       </a>
     </li>
-
+    {% endif %}
   </ul>
 </li>
+{% endif %}

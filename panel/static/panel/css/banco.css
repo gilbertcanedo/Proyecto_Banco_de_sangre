@@ -1,3 +1,5 @@
+/* === BASE STYLES === */
+
 .banco-page-title {
   margin-bottom: 18px;
 }
@@ -8,29 +10,12 @@
   color: #2A3F54;
 }
 
-.banco-card {
-  border: 1px solid #e6e9ed;
-  border-radius: 6px;
-  background: #fff;
-  padding: 18px;
-  margin-bottom: 20px;
-}
-
-.banco-card-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #2A3F54;
-  margin-bottom: 15px;
-  border-bottom: 1px solid #e6e9ed;
-  padding-bottom: 8px;
-}
-
-.banco-card-title i {
-  margin-right: 6px;
-}
-
 .banco-actions {
-  margin-top: 25px;
+  margin-top: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 
 .banco-search-box {
@@ -41,63 +26,919 @@
   margin-bottom: 20px;
 }
 
-@media (max-width: 768px) {
-  .banco-page-title h2 {
-    font-size: 18px;
-  }
+/* Marco visible en todos los inputs del panel — 2px, color gris medio oscuro.
+   .fp-card .form-control (más específico, más abajo en archivo) sobreescribe para los formularios premium. */
+.x_panel .form-control,
+.x_content .form-control {
+  border: 2px solid #8e9bb0 !important;
+  border-radius: 5px;
+}
+.x_panel .form-control:focus,
+.x_content .form-control:focus {
+  border-color: #8a2020 !important;
+  box-shadow: 0 0 0 3px rgba(138,32,32,.10) !important;
+  outline: none;
+}
 
-  .banco-card {
-    padding: 12px;
-  }
+/* Los formularios FORMS PRO tienen su propio estilo — restaurar sobre el !important anterior */
+.fp-card .form-control {
+  border: 2px solid #9aa3b8 !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.05), inset 4px 0 0 rgba(204,0,0,.35) !important;
+}
+.fp-card .form-control:focus {
+  border-color: #CC0000 !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.03), inset 4px 0 0 rgba(204,0,0,.75), 0 0 0 4px rgba(204,0,0,.10) !important;
+}
 
-  .btn {
-    width: 100%;
-    margin-bottom: 8px;
-  }
+/*======================================================
+    TABLAS — separaciones visibles en formularios y listados
+======================================================*/
+
+/* Bordes más definidos en todas las tablas del panel */
+.x_panel .table th,
+.x_panel .table td {
+  border-color: #b8c2cf !important;
+  vertical-align: middle;
+}
+
+/* Cabecera con fondo gris-azulado oscuro, texto blanco */
+.x_panel .table thead th {
+  background: #2A3F54;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  border-color: #1e2f3f !important;
+  white-space: nowrap;
+}
+
+/* Borde exterior de la tabla visible */
+.x_panel .table-bordered {
+  border: 2px solid #b8c2cf !important;
+}
+
+/* Filas pares con fondo ligeramente diferenciado (refuerza .table-striped) */
+.x_panel .table-striped tbody tr:nth-of-type(odd) {
+  background-color: #f5f7fa;
+}
+.x_panel .table-striped tbody tr:nth-of-type(even) {
+  background-color: #ffffff;
+}
+
+/* Hover suave sobre las filas */
+.x_panel .table-hover tbody tr:hover,
+.x_panel .table-striped tbody tr:hover {
+  background-color: #eaf0f8 !important;
 }
 
 /*======================================================
     TARJETAS DEL SISTEMA
 ======================================================*/
 
-.banco-card{
-
-    background:#ffffff;
-
-    border-radius:8px;
-
-    border:1px solid #d9dee4;
-
-    margin-bottom:20px;
-
-    overflow:hidden;
-
-    box-shadow:0 2px 4px rgba(0,0,0,.05);
-
+.banco-card {
+  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #d9dee4;
+  margin-bottom: 20px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0,0,0,.05);
 }
 
-.banco-card-title{
-
-    background:#2A3F54;
-
-    color:white;
-
-    padding:12px 18px;
-
-    font-size:16px;
-
-    font-weight:600;
-
+.banco-card-title {
+  background: #2A3F54;
+  color: white;
+  padding: 12px 18px;
+  font-size: 16px;
+  font-weight: 600;
 }
 
-.banco-card-title i{
-
-    margin-right:8px;
-
+.banco-card-title i {
+  margin-right: 8px;
 }
 
-.banco-card-body{
-
-    padding:20px;
-
+.banco-card-body {
+  padding: 20px;
 }
+
+/*======================================================
+    RESPONSIVE — móvil 360px / tablet 768px
+    Desktop >= 992px permanece idéntico a antes
+======================================================*/
+
+/* Preserva el comportamiento nowrap sin el plugin DataTables Responsive */
+table.nowrap th,
+table.nowrap td {
+  white-space: nowrap;
+}
+
+/* Scroll táctil suave en iOS */
+.table-responsive {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Objetivo táctil mínimo (44px) en móvil/tablet — no aplica a botones
+   compactos de fila (btn-sm/btn-xs) para no romper tablas densas */
+@media (max-width: 768px) {
+  .form-control,
+  select.form-control,
+  .btn:not(.btn-sm):not(.btn-xs) {
+    min-height: 44px;
+  }
+}
+
+/* Título de página más pequeño en móvil */
+@media (max-width: 767px) {
+  .banco-page-title h2 {
+    font-size: 18px;
+  }
+  .banco-card {
+    padding: 12px;
+  }
+}
+
+/* Botones de acción superiores del listado: apila en móvil, fila en escritorio */
+@media (max-width: 576px) {
+  .banco-actions .btn,
+  .banco-form-actions .btn {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+}
+
+/* Formularios de filtro inline: apila en móvil */
+@media (max-width: 576px) {
+  .form-inline {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .form-inline .form-control,
+  .form-inline .btn {
+    width: 100%;
+    margin-bottom: 8px;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  .form-inline label {
+    margin-bottom: 4px;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* Modales: no se corten en pantallas pequeñas */
+@media (max-width: 576px) {
+  .modal-dialog {
+    margin: 0.5rem;
+  }
+}
+
+/* Caja de formulario centrada solo en escritorio */
+.form-box-centrado {
+  width: 100%;
+}
+@media (min-width: 992px) {
+  .form-box-centrado {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+}
+
+/* === TEMA COLOR — Banco de Sangre ===========================================
+   Sobreescribe el verde principal de Gentelella (#1ABB9C / #26B99A) por el
+   rojo institucional del Banco de Sangre.
+   Color primario:  #CC0000  (rojo sangre)
+   Color hover/dark: #990000  (rojo oscuro para estados activos)
+   Se usa !important solo donde el CSS de vendor ya lo usa o donde la
+   especificidad de la cascada lo exige.
+   ========================================================================== */
+
+/* --- x_panel: línea de acento superior ------------------------------------- */
+/* Añade borde superior rojo a todos los paneles del sistema. El vendor solo
+   define border: 1px solid #E6E9ED; no hay border-top coloreado en custom.css,
+   pero varios x_panel tenían inline style rojo — esto lo centraliza. */
+.x_panel {
+  border-top: 3px solid #CC0000 !important;
+}
+
+/* --- Menú lateral: ítem activo --------------------------------------------- */
+/* Gentelella marca el ítem activo con border-right verde (#1ABB9C).
+   Se sobreescribe en los dos contextos: menú expandido y menú colapsado. */
+.nav.side-menu > li.current-page,
+.nav.side-menu > li.active {
+  border-right: 5px solid #CC0000 !important;
+}
+
+.nav-sm .nav.child_menu li.active,
+.nav-sm .nav.side-menu li.active-sm {
+  border-right: 5px solid #CC0000 !important;
+}
+
+/* Color del texto del enlace activo en modo colapsado */
+.nav-sm > .nav.side-menu > li.active-sm > a {
+  color: #CC0000 !important;
+}
+
+/* --- Botones btn-success (verde de Gentelella) ------------------------------ */
+/* custom.css sobreescribe btn-success a #26B99A.
+   btn-primary mantiene el azul Bootstrap (#007bff) — no usa verde de Gentelella. */
+.btn-success {
+  background: #CC0000 !important;
+  border-color: #990000 !important;
+  color: #fff !important;
+}
+
+.btn-success:hover,
+.btn-success:focus,
+.btn-success:active,
+.btn-success.active,
+.open .dropdown-toggle.btn-success {
+  background: #990000 !important;
+  border-color: #770000 !important;
+  color: #fff !important;
+}
+
+/* --- Barras de progreso verdes --------------------------------------------- */
+/* .progress-bar-success usa #26B99A en custom.css */
+.progress-bar-success {
+  background-color: #CC0000 !important;
+}
+
+/* Bootstrap 4 .bg-success en barras de progreso */
+.progress-bar.bg-success {
+  background-color: #CC0000 !important;
+}
+
+/* --- Barra de carga NProgress ---------------------------------------------- */
+/* La barra delgada en la parte superior de la página usa #1ABB9C */
+#nprogress .bar {
+  background: #CC0000 !important;
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px #CC0000, 0 0 5px #CC0000 !important;
+}
+
+#nprogress .spinner-icon {
+  border-top-color: #CC0000 !important;
+  border-left-color: #CC0000 !important;
+}
+
+/* --- Clases de utilidad verdes de Gentelella -------------------------------- */
+.bg-green {
+  background: #CC0000 !important;
+  border: 1px solid #990000 !important;
+}
+
+.green {
+  color: #CC0000 !important;
+}
+
+.border-green {
+  border-color: #CC0000 !important;
+}
+
+/* --- DataTables: foco de celda --------------------------------------------- */
+table.dataTable th.focus,
+table.dataTable td.focus {
+  outline: 2px solid #CC0000 !important;
+}
+
+/* === FORMS PRO ==============================================================
+   Layout premium de cards para formularios principales.
+   Tipografía: Inter (importar via <link> en cada template).
+   Micro-animaciones CSS puras. Patrón aplicado en:
+   donante_form, donacion_form, codigo_barra_padre_form.
+   Al agregar un formulario principal nuevo, aplicar estas clases.
+   ========================================================================== */
+
+/* Fuente Inter — fallback sistema para cuando aún no cargó */
+.fp-card, .fp-card-header, .fp-card-body, .fp-action-bar,
+.fp-hero, .fp-donante-banner, .fp-context-card {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* --- Animación de entrada ------------------------------------------------- */
+@keyframes fpCardIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Card base ------------------------------------------------------------ */
+.fp-card {
+  background: #fff;
+  border: 1px solid #e0e4e8;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.06);
+  margin-bottom: 20px;
+  position: relative;
+  transition: box-shadow .2s ease, transform .2s ease;
+  animation: fpCardIn .4s ease both;
+}
+
+/* Barra de gradiente superior */
+.fp-card::before {
+  content: '';
+  display: block;
+  height: 4px;
+  background: linear-gradient(90deg, #CC0000, #FF4444);
+  border-radius: 10px 10px 0 0;
+}
+
+.fp-card:hover {
+  box-shadow: 0 4px 8px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.10);
+  transform: translateY(-1px);
+}
+
+/* Variante búsqueda: acento rojo oscuro */
+.fp-card-search::before { background: linear-gradient(90deg, #6B0000, #CC0000); }
+
+/* Variante control interno */
+.fp-card-control,
+.fp-card-control .fp-card-body { background: #f8f9fa; }
+.fp-card-control::before       { background: linear-gradient(90deg, #6c757d, #adb5bd); }
+
+/* --- Card header ---------------------------------------------------------- */
+.fp-card-header {
+  background: #fafbfc;
+  border-bottom: 1px solid #e8eaed;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Chip circular del ícono */
+.fp-icon-chip {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fee, #fdd);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.fp-icon-chip i { color: #CC0000; font-size: 14px; }
+
+.fp-card-search .fp-icon-chip  { background: linear-gradient(135deg, #fee, #fdd); }
+.fp-card-search .fp-icon-chip i { color: #990000; }
+
+.fp-card-control .fp-icon-chip  { background: linear-gradient(135deg, #f5f5f5, #e9ecef); }
+.fp-card-control .fp-icon-chip i { color: #6c757d; }
+
+/* Texto del header */
+.fp-card-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.fp-card-header-text .fp-card-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #1a1a2e;
+  line-height: 1.2;
+}
+.fp-card-header-text .fp-card-subtitle {
+  font-size: 11.5px;
+  color: #8a8a9a;
+  line-height: 1.2;
+}
+
+/* Compatibilidad legacy: fp-card-header con i + span directos */
+.fp-card-header > i { color: #CC0000; font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+.fp-card-search .fp-card-header > i { color: #1565C0; }
+.fp-card-header > span { font-weight: 600; font-size: 13.5px; color: #1a1a2e; letter-spacing: .01em; }
+
+/* --- Card body ------------------------------------------------------------ */
+.fp-card-body {
+  padding: 18px 20px;
+  background: #f0f3f8;   /* fondo gris-azulado — contrasta con campos blancos */
+}
+.fp-card-body .row + .row { margin-top: 16px; }
+.fp-card-control .fp-card-body { background: #e8ebf0; }
+
+/* --- Labels --------------------------------------------------------------- */
+.fp-label {
+  display: block;
+  font-weight: 600;
+  font-size: 11.5px;
+  color: #4a4a5a;
+  margin-bottom: 6px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* --- Inputs premium ------------------------------------------------------- */
+/* Los campos son blancos puros — contrastan con el fondo gris-azul de fp-card-body */
+.fp-card .form-control {
+  height: 42px;
+  border-radius: 8px;
+  border: 2px solid #9aa3b8;
+  background: #ffffff;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.05), inset 4px 0 0 rgba(204,0,0,.35);
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px;
+  color: #1a1a2e;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.fp-card textarea.form-control { height: auto; }
+.fp-card .form-control::placeholder { color: #b0b5c2; font-style: italic; font-size: 12.5px; }
+.fp-card .form-control:focus {
+  border-color: #CC0000;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.03), inset 4px 0 0 rgba(204,0,0,.75), 0 0 0 4px rgba(204,0,0,.10);
+  outline: none;
+}
+.fp-card .form-control[readonly] {
+  background: #f0f2f5;
+  border-color: #c0c5d0;
+  border-width: 2px;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.04);
+  color: #6c757d;
+  cursor: default;
+}
+.fp-card select.form-control { height: 42px; }
+
+/* Select2 dentro de fp-card — misma identidad visual */
+.fp-card .select2-container--default .select2-selection--single {
+  height: 42px !important;
+  border-radius: 8px !important;
+  border: 2px solid #9aa3b8 !important;
+  background: #ffffff !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.05), inset 4px 0 0 rgba(204,0,0,.35) !important;
+  display: flex;
+  align-items: center;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.fp-card .select2-container--default.select2-container--open .select2-selection--single,
+.fp-card .select2-container--default.select2-container--focus .select2-selection--single {
+  border-color: #CC0000 !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.03), inset 3px 0 0 rgba(204,0,0,.7), 0 0 0 4px rgba(204,0,0,.09) !important;
+}
+.fp-card .select2-container--default .select2-selection--single .select2-selection__rendered {
+  line-height: 42px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px;
+  color: #1a1a2e;
+  padding-left: 10px;
+}
+.fp-card .select2-container--default .select2-selection--single .select2-selection__arrow { height: 42px; }
+.fp-card .input-group .select2-container { flex: 1 1 auto; width: 1% !important; min-width: 0; }
+
+/* --- Select2 dropdown panel (se inserta en <body>, fuera de fp-card) ------ */
+/* Estilos globales para que el panel desplegable sea consistente con FORMS PRO */
+.select2-dropdown {
+  border: 1px solid #d8dce6 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 6px 24px rgba(0,0,0,.12) !important;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Línea de acento superior roja en el dropdown */
+.select2-dropdown::before {
+  content: '';
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, #CC0000, #FF4444);
+}
+
+/* Input de búsqueda dentro del dropdown */
+.select2-search--dropdown {
+  padding: 8px 10px 6px !important;
+  background: #fdf8f8;
+  border-bottom: 1px solid #ece8e8;
+}
+.select2-search--dropdown .select2-search__field {
+  border: 1px solid #d8dce6 !important;
+  border-radius: 6px !important;
+  font-family: 'Inter', sans-serif !important;
+  font-size: 13px !important;
+  padding: 6px 10px !important;
+  background: #fff !important;
+  box-shadow: inset 2px 0 0 rgba(204,0,0,.2) !important;
+  color: #1a1a2e !important;
+  transition: border-color .15s ease, box-shadow .15s ease !important;
+}
+.select2-search--dropdown .select2-search__field:focus {
+  border-color: #CC0000 !important;
+  box-shadow: inset 2px 0 0 rgba(204,0,0,.55), 0 0 0 3px rgba(204,0,0,.07) !important;
+  outline: none !important;
+}
+
+/* Lista de resultados */
+.select2-results {
+  background: #fff;
+}
+.select2-results__option {
+  font-family: 'Inter', sans-serif !important;
+  font-size: 13.5px !important;
+  color: #1a1a2e !important;
+  padding: 9px 14px !important;
+  transition: background .1s ease !important;
+}
+.select2-results__option[aria-disabled="true"] {
+  color: #aaa !important;
+}
+/* Opción resaltada — rojo banco de sangre en lugar del azul por defecto */
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+  background: linear-gradient(90deg, #CC0000, #E53935) !important;
+  color: #fff !important;
+}
+/* Opción ya seleccionada */
+.select2-container--default .select2-results__option[aria-selected="true"] {
+  background: #fff5f5 !important;
+  color: #CC0000 !important;
+  font-weight: 600 !important;
+}
+
+/* --- Botón primario (rojo gradiente) -------------------------------------- */
+.fp-btn-primary {
+  background: linear-gradient(135deg, #CC0000, #E53935);
+  border: none;
+  border-radius: 8px;
+  color: #fff !important;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 11px 28px;
+  box-shadow: 0 4px 14px rgba(204,0,0,.25);
+  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.fp-btn-primary:hover, .fp-btn-primary:focus {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(204,0,0,.35);
+  color: #fff !important;
+  text-decoration: none;
+  filter: brightness(1.05);
+}
+.fp-btn-primary:active { transform: translateY(0); box-shadow: 0 2px 8px rgba(204,0,0,.2); }
+
+/* --- Botón generar (rojo oscuro — identidad banco de sangre) --------------- */
+@keyframes fpGeneratePulse {
+  0%, 100% { box-shadow: 0 4px 14px rgba(140,0,0,.45), 0 0 0 0 rgba(140,0,0,.2); }
+  50%       { box-shadow: 0 4px 20px rgba(140,0,0,.65), 0 0 0 5px rgba(140,0,0,.08); }
+}
+@keyframes fpGenerateShimmer {
+  0%        { left: -80%; }
+  40%, 100% { left: 130%; }
+}
+
+.fp-btn-generate {
+  background: linear-gradient(135deg, #6B0000 0%, #990000 55%, #CC0000 100%);
+  border: none;
+  border-radius: 0 8px 8px 0;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 13.5px;
+  padding: 0 20px;
+  height: 42px;
+  box-shadow: 0 4px 14px rgba(140,0,0,.45);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  position: relative;
+  overflow: hidden;
+  animation: fpGeneratePulse 2.8s ease-in-out infinite;
+}
+
+/* Barrido de brillo */
+.fp-btn-generate::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -80%;
+  width: 45%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+  transform: skewX(-18deg);
+  animation: fpGenerateShimmer 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.fp-btn-generate:hover,
+.fp-btn-generate:focus {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(140,0,0,.55);
+  color: #fff;
+  filter: brightness(1.1);
+  animation: none;
+}
+.fp-btn-generate:hover::after { animation: none; }
+.fp-btn-generate:active { transform: translateY(0); box-shadow: 0 2px 10px rgba(140,0,0,.35); }
+
+/* --- Botón ghost (secundario) --------------------------------------------- */
+.fp-btn-ghost {
+  background: transparent;
+  border: 1.5px solid #d5d8de;
+  border-radius: 8px;
+  color: #555;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  padding: 10px 24px;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.fp-btn-ghost:hover, .fp-btn-ghost:focus {
+  background: #f5f6f8;
+  border-color: #bcc0c8;
+  color: #333;
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+.fp-btn-ghost:active { transform: translateY(0); }
+
+/* --- Botón "+" catálogo (42px cuadrado al final del input-group) ---------- */
+.fp-btn-add {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(135deg, #CC0000, #E53935);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(204,0,0,.2);
+  transition: box-shadow .2s ease;
+  flex-shrink: 0;
+}
+.fp-btn-add:hover { box-shadow: 0 4px 14px rgba(204,0,0,.35); }
+.fp-btn-add i { font-size: 15px; transition: transform .25s ease; }
+.fp-btn-add:hover i { transform: rotate(90deg); }
+
+/* --- Barra de acciones ---------------------------------------------------- */
+.fp-action-bar {
+  background: #fff;
+  border: 1px solid #e0e4e8;
+  border-radius: 10px;
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  margin-bottom: 20px;
+  position: relative;
+  animation: fpCardIn .4s ease .2s both;
+}
+.fp-action-bar::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #CC0000, #FF4444);
+  border-radius: 10px 10px 0 0;
+}
+
+/* --- Hero header ---------------------------------------------------------- */
+.fp-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.fp-hero-left { display: flex; align-items: center; gap: 16px; }
+.fp-hero-icon {
+  width: 46px; height: 46px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #CC0000, #E53935);
+  box-shadow: 0 4px 14px rgba(204,0,0,.3);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.fp-hero-icon i { color: #fff; font-size: 20px; }
+.fp-hero-text .fp-hero-title {
+  font-weight: 700; font-size: 20px; color: #1a1a2e;
+  line-height: 1.2; margin: 0; font-family: 'Inter', sans-serif;
+}
+.fp-hero-text .fp-hero-sub {
+  font-size: 13px; color: #8a8a9a;
+  font-family: 'Inter', sans-serif; margin: 2px 0 0;
+}
+.fp-hero-badge {
+  background: #f0f2ff; border: 1px solid #d0d5f5; border-radius: 20px;
+  padding: 5px 14px; font-family: 'Inter', sans-serif; font-size: 12px;
+  font-weight: 600; color: #4a5599; letter-spacing: .04em; white-space: nowrap;
+}
+
+/* --- Banner donante preseleccionado --------------------------------------- */
+.fp-donante-banner {
+  background: linear-gradient(135deg, #e8f5e9, #f1f8f1);
+  border: 1px solid #c3e6cb;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  animation: fpCardIn .35s ease both;
+}
+.fp-donante-banner .fp-donante-info {
+  flex: 1; font-size: 13.5px; color: #1b5e20;
+  font-weight: 500; min-width: 0;
+}
+.fp-donante-banner .fp-donante-info strong { color: #1b5e20; font-weight: 700; }
+
+/* Avatar circular con iniciales */
+.fp-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: #2e7d32; color: #fff;
+  font-family: 'Inter', sans-serif; font-weight: 700; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; letter-spacing: .03em;
+  animation: fpAvatarIn .4s ease both;
+}
+@keyframes fpAvatarIn {
+  from { transform: scale(.6); opacity: 0; }
+  50%  { transform: scale(1.15); }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+/* Check animado */
+.fp-check-icon {
+  color: #2e7d32; font-size: 22px; flex-shrink: 0;
+  animation: fpCheckIn .5s ease both;
+}
+@keyframes fpCheckIn {
+  from { transform: scale(0); opacity: 0; }
+  60%  { transform: scale(1.3); }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+/* --- Switches premium ----------------------------------------------------- */
+.fp-card .custom-switch .custom-control-input:checked ~ .custom-control-label::before {
+  background-color: #CC0000;
+  border-color: #CC0000;
+}
+.fp-card .custom-switch .custom-control-label::before {
+  width: 2.2rem; height: 1.25rem; border-radius: .625rem;
+  transition: background-color .2s ease;
+}
+.fp-card .custom-switch .custom-control-label::after {
+  width: 1rem; height: 1rem;
+  top: calc(.25rem + 2px); border-radius: 50%;
+  transition: transform .2s ease;
+}
+.fp-card .custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+  transform: translateX(.95rem);
+}
+.fp-switch-wrapper {
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #e8eaed;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* --- Card de contexto (código barra padre) --------------------------------- */
+.fp-context-card {
+  background: #fff;
+  border: 1px solid #e0e4e8;
+  border-left: 4px solid #1976D2;
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  box-shadow: 0 2px 8px rgba(0,0,0,.05);
+  animation: fpCardIn .35s ease both;
+}
+.fp-context-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: linear-gradient(135deg, #1565C0, #42A5F5);
+  color: #fff; font-family: 'Inter', sans-serif; font-weight: 700;
+  font-size: 15px; display: flex; align-items: center;
+  justify-content: center; flex-shrink: 0;
+}
+.fp-context-text { flex: 1; font-family: 'Inter', sans-serif; min-width: 0; }
+.fp-context-text .fp-context-name { font-weight: 600; font-size: 14px; color: #1a1a2e; line-height: 1.3; }
+.fp-context-text .fp-context-meta { font-size: 12px; color: #6c757d; margin-top: 2px; }
+.fp-context-badge {
+  background: linear-gradient(135deg, #1976D2, #42A5F5);
+  color: #fff; font-family: 'Inter', sans-serif; font-weight: 700;
+  font-size: 13px; padding: 4px 12px; border-radius: 20px; white-space: nowrap;
+}
+
+/* --- Marco de código de barras ------------------------------------------- */
+.fp-barcode-frame {
+  background: #fff;
+  border: 2px dashed #d0d5dd;
+  border-radius: 10px;
+  padding: 24px 20px;
+  text-align: center;
+  margin-top: 16px;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: inset 0 1px 4px rgba(0,0,0,.04);
+  transition: border-color .2s ease, background .2s ease;
+}
+.fp-barcode-frame.has-code { border-style: solid; border-color: #c3e6cb; background: #f8fff9; }
+.fp-barcode-empty { color: #b0b4c0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.fp-barcode-empty i { font-size: 32px; opacity: .4; }
+.fp-barcode-empty span { font-size: 12px; font-style: italic; font-family: 'Inter', sans-serif; }
+
+/* --- Alerta ámbar suave --------------------------------------------------- */
+.fp-alert-amber {
+  background: #FFF8E1;
+  border: 1px solid #ffe082;
+  border-left: 4px solid #FFA000;
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #7a5c00;
+  margin-bottom: 16px;
+}
+.fp-alert-amber i { color: #FFA000; font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+
+/* --- Responsive ----------------------------------------------------------- */
+@media (max-width: 576px) {
+  .fp-action-bar { flex-direction: column; align-items: stretch; }
+  .fp-action-bar .fp-btn-primary,
+  .fp-action-bar .fp-btn-ghost,
+  .fp-action-bar .btn { width: 100%; justify-content: center; }
+  .fp-card-body { padding: 14px; }
+  .fp-hero-badge { display: none; }
+  .fp-hero-text .fp-hero-title { font-size: 17px; }
+  .fp-hero-icon { width: 38px; height: 38px; border-radius: 9px; }
+  .fp-hero-icon i { font-size: 17px; }
+  .fp-card:hover { transform: none; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.06); }
+}
+
+/* --- Tema oscuro ---------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  .fp-card                              { background: #2a2a2a; border-color: #444; }
+  .fp-card-header                       { background: #333;    border-bottom-color: #444; }
+  .fp-card-header > span,
+  .fp-card-header-text .fp-card-title   { color: #ddd; }
+  .fp-card-header-text .fp-card-subtitle { color: #888; }
+  .fp-label                             { color: #aaa; }
+  .fp-card-body                         { background: #252830; }
+  .fp-card-control,
+  .fp-card-control .fp-card-body        { background: #202328; }
+  .fp-action-bar                        { background: #2a2a2a; border-color: #444; }
+  .fp-donante-banner                    { background: linear-gradient(135deg, #1a3a22, #1e3d26); border-color: #2d6a3f; }
+  .fp-donante-banner .fp-donante-info   { color: #7ecfa0; }
+  .fp-donante-banner .fp-donante-info strong { color: #7ecfa0; }
+  .fp-hero-text .fp-hero-title          { color: #ddd; }
+  .fp-context-card                      { background: #2a2a2a; border-color: #444; }
+  .fp-context-text .fp-context-name     { color: #ddd; }
+  .fp-card .form-control                { background: #2e3138; border-color: #4a4f5e; color: #ddd; box-shadow: inset 0 2px 4px rgba(0,0,0,.15), inset 3px 0 0 rgba(204,0,0,.35); }
+  .fp-card .form-control[readonly]      { background: #242730; border-color: #3a3f4e; }
+  .fp-barcode-frame                     { background: #2a2a2a; border-color: #555; }
+  .fp-switch-wrapper                    { background: #2e3138; border-color: #444; }
+  .fp-alert-amber                       { background: #2a2400; border-color: #7a5c00; color: #e0c060; }
+}
+:root[data-theme="dark"] .fp-card                              { background: #2a2a2a; border-color: #444; }
+:root[data-theme="dark"] .fp-card-header                       { background: #333;    border-bottom-color: #444; }
+:root[data-theme="dark"] .fp-card-header > span,
+:root[data-theme="dark"] .fp-card-header-text .fp-card-title   { color: #ddd; }
+:root[data-theme="dark"] .fp-card-header-text .fp-card-subtitle { color: #888; }
+:root[data-theme="dark"] .fp-label                             { color: #aaa; }
+:root[data-theme="dark"] .fp-card-body                         { background: #252830; }
+:root[data-theme="dark"] .fp-card-control,
+:root[data-theme="dark"] .fp-card-control .fp-card-body        { background: #202328; }
+:root[data-theme="dark"] .fp-action-bar                        { background: #2a2a2a; border-color: #444; }
+:root[data-theme="dark"] .fp-donante-banner                    { background: linear-gradient(135deg, #1a3a22, #1e3d26); border-color: #2d6a3f; }
+:root[data-theme="dark"] .fp-donante-banner .fp-donante-info   { color: #7ecfa0; }
+:root[data-theme="dark"] .fp-donante-banner .fp-donante-info strong { color: #7ecfa0; }
+:root[data-theme="dark"] .fp-hero-text .fp-hero-title          { color: #ddd; }
+:root[data-theme="dark"] .fp-context-card                      { background: #2a2a2a; border-color: #444; }
+:root[data-theme="dark"] .fp-context-text .fp-context-name     { color: #ddd; }
+:root[data-theme="dark"] .fp-card .form-control                { background: #2e3138; border-color: #4a4f5e; color: #ddd; box-shadow: inset 0 2px 4px rgba(0,0,0,.15), inset 3px 0 0 rgba(204,0,0,.35); }
+:root[data-theme="dark"] .fp-card .form-control[readonly]      { background: #242730; border-color: #3a3f4e; }
+:root[data-theme="dark"] .fp-barcode-frame                     { background: #2a2a2a; border-color: #555; }
+:root[data-theme="dark"] .fp-switch-wrapper                    { background: #2e3138; border-color: #444; }
+:root[data-theme="dark"] .fp-alert-amber                       { background: #2a2400; border-color: #7a5c00; color: #e0c060; }

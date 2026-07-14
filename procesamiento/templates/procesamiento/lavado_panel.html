@@ -1,0 +1,170 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-tint"></i>
+          Registro de Lavado de Hemocomponente
+        </h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          <strong>Indicación:</strong>
+          Escanee o ingrese el código de barra de la Bolsa Hija que será procesada como Lavado.
+          También puede seleccionar una bolsa habilitada del listado inferior.
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 col-sm-12">
+            <div class="form-group">
+              <label>Código de Barras</label>
+              <input type="text"
+                     id="codigo_barras"
+                     class="form-control"
+                     placeholder="Escanee o escriba el código..."
+                     autofocus>
+            </div>
+          </div>
+
+          <div class="col-md-3 col-sm-12" style="margin-top:25px;">
+            <button type="button" id="btn_buscar_codigo" class="btn btn-primary">
+              <i class="fa fa-search"></i>
+              Buscar
+            </button>
+          </div>
+        </div>
+
+        <hr>
+
+        <h4>
+          <i class="fa fa-list"></i>
+          Bolsas Hijas Habilitadas
+        </h4>
+
+        <div class="table-responsive">
+          <table id="tabla-bolsas" class="table table-bordered table-striped">
+            <thead>
+              <tr>
+                <th>Nro.</th>
+                <th>Código Hijo</th>
+                <th>Hemocomponente</th>
+                <th>Grupo</th>
+                <th>Volumen</th>
+                <th>Vencimiento</th>
+                <th>Resultado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for b in bolsas_habilitadas %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td><strong>{{ b.codigo_hijo }}</strong></td>
+                  <td>{{ b.tipo_hemocomponente_fk }}</td>
+                  <td>{{ b.id_grupo_sanguineo }}</td>
+                  <td>{{ b.volumen_fk }}</td>
+                  <td>{{ b.fecha_vencimiento|date:"d/m/Y" }}</td>
+                  <td>
+                    <span class="badge badge-success">
+                      {{ b.resultado }}
+                    </span>
+                  </td>
+                  <td>
+                    <a href="{% url 'procesamiento:lavado_registro' b.id %}"
+                       class="btn btn-success btn-sm">
+                      <i class="fa fa-plus"></i>
+                      Registrar Lavado
+                    </a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="8" class="text-center">
+                    No existen Bolsas Hijas habilitadas para lavado.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  $('#tabla-bolsas').DataTable({
+    pageLength: 10,
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: {
+        next: "Siguiente",
+        previous: "Anterior"
+      },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+
+  function buscarCodigo() {
+    let codigo = $("#codigo_barras").val().trim();
+
+    if (!codigo) {
+      alert("Debe ingresar un código de barras.");
+      return;
+    }
+
+    $.ajax({
+      url: "{% url 'procesamiento:lavado_buscar_codigo' %}",
+      method: "GET",
+      data: { codigo: codigo },
+      success: function(data) {
+        if (data.ok) {
+          window.location.href = data.redirect_url;
+        }
+      },
+      error: function(xhr) {
+        let mensaje = "No se encontró una Bolsa Hija habilitada.";
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+        alert(mensaje);
+      }
+    });
+  }
+
+  $("#btn_buscar_codigo").on("click", buscarCodigo);
+
+  $("#codigo_barras").on("keypress", function(e) {
+    if (e.which === 13) {
+      e.preventDefault();
+      buscarCodigo();
+    }
+  });
+
+});
+</script>
+{% endblock %}

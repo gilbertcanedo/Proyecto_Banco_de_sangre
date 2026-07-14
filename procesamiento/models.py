@@ -39,6 +39,11 @@ class InventarioPediatrico(models.Model):
 
     class Meta:
         db_table = 'inventario_pediatrico'
+        indexes = [
+            models.Index(fields=['fecha_vencimiento'], name='idx_pediatrico_vencimiento'),
+            models.Index(fields=['tipo_hemocomponente'], name='idx_pediatrico_hemoc'),
+            models.Index(fields=['id_grupo_sanguineo'], name='idx_pediatrico_grupo'),
+        ]
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
@@ -85,6 +90,11 @@ class InventarioStr(models.Model):
 
     class Meta:
         db_table = 'inventario_str'
+        indexes = [
+            models.Index(fields=['fecha_vencimiento'], name='idx_str_vencimiento'),
+            models.Index(fields=['tipo_hemocomponente'], name='idx_str_hemoc'),
+            models.Index(fields=['id_grupo_sanguineo'], name='idx_str_grupo'),
+        ]
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
@@ -127,6 +137,11 @@ class InventarioLavado(models.Model):
 
     class Meta:
         db_table = 'inventario_lavado'
+        indexes = [
+            models.Index(fields=['fecha_vencimiento'], name='idx_lavado_vencimiento'),
+            models.Index(fields=['tipo_hemocomponente'], name='idx_lavado_hemoc'),
+            models.Index(fields=['id_grupo_sanguineo'], name='idx_lavado_grupo'),
+        ]
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None

@@ -1,0 +1,165 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-cubes{% endblock %}
+{% block titulo_listado %}Stock de Inventario{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'inventario:inventario_dashboard' %}" class="btn btn-secondary">
+  <i class="fa fa-dashboard"></i> Dashboard
+</a>
+<a href="{% url 'inventario:inventario_vencidas_listar' %}" class="btn btn-warning">
+  <i class="fa fa-exclamation-triangle"></i> Vencidas / Próximas a vencer
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+
+<form method="get" class="banco-search-box">
+  <div class="row">
+    <div class="col-md-2 col-sm-6">
+      <label>Estado</label>
+      {{ form.estado }}
+    </div>
+    <div class="col-md-2 col-sm-6">
+      <label>Hemocomponente</label>
+      {{ form.tipo_hemocomponente }}
+    </div>
+    <div class="col-md-2 col-sm-6">
+      <label>Grupo Sanguíneo</label>
+      {{ form.grupo_sanguineo }}
+    </div>
+    <div class="col-md-2 col-sm-6">
+      <label>Desde</label>
+      {{ form.fecha_desde }}
+    </div>
+    <div class="col-md-2 col-sm-6">
+      <label>Hasta</label>
+      {{ form.fecha_hasta }}
+    </div>
+    <div class="col-md-2 col-sm-6">
+      <label>Código de barras</label>
+      <input type="text" name="codigo" value="{{ request.GET.codigo|default:'' }}"
+             class="form-control" placeholder="Buscar código...">
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px;">
+    <div class="col-md-4 col-sm-12">
+      <label style="font-weight:normal;">
+        {{ form.vencidas_solo }} Solo vencidas
+      </label>
+    </div>
+    <div class="col-md-8 col-sm-12 banco-form-actions">
+      <button type="submit" class="btn btn-primary">
+        <i class="fa fa-filter"></i> Filtrar
+      </button>
+      <a href="{% url 'inventario:inventario_stock_listar' %}" class="btn btn-secondary">
+        <i class="fa fa-times"></i> Limpiar
+      </a>
+    </div>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table id="tabla-stock" class="table table-bordered table-striped nowrap" style="width:100%;">
+    <thead>
+      <tr class="bg-primary text-white">
+        <th>Código</th>
+        <th>Tipo Unidad</th>
+        <th>Hemocomponente</th>
+        <th>Grupo</th>
+        <th>Volumen</th>
+        <th>Vencimiento</th>
+        <th>Estado</th>
+        <th>Fecha Estado Actual</th>
+        <th>Ubicación</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fila in filas %}
+        {% with estado_nombre=fila.unidad.estado_inventario_fk.nombre_estado %}
+        <tr>
+          <td>{{ fila.codigo }}</td>
+          <td><span class="badge {{ fila.tipo_badge }}">{{ fila.tipo_etiqueta }}</span></td>
+          <td>{{ fila.hemocomponente|default:"-" }}</td>
+          <td>{{ fila.grupo|default:"-" }}</td>
+          <td>
+            {% if fila.unidad.bolsa_hija_fk %}{{ fila.unidad.bolsa_hija_fk.volumen_fk|default:"-" }}
+            {% elif fila.unidad.inventario_pediatrico_fk %}{{ fila.unidad.inventario_pediatrico_fk.volumen|default:"-" }}
+            {% elif fila.unidad.inventario_lavado_fk %}{{ fila.unidad.inventario_lavado_fk.volumen|default:"-" }}
+            {% elif fila.unidad.inventario_str_fk %}{{ fila.unidad.inventario_str_fk.volumen|default:"-" }}
+            {% else %}-{% endif %}
+          </td>
+          <td>
+            {{ fila.fecha_vencimiento|date:"d/m/Y"|default:"-" }}
+            {% if fila.vencida %}<span class="badge badge-danger">VENCIDA</span>{% endif %}
+          </td>
+          <td>
+            {% if estado_nombre == "EN ALMACEN" %}
+              <span class="badge badge-success">{{ estado_nombre }}</span>
+            {% elif estado_nombre == "DISTRIBUIDO" %}
+              <span class="badge badge-primary">{{ estado_nombre }}</span>
+            {% elif estado_nombre == "DADO DE BAJA" %}
+              <span class="badge badge-danger">{{ estado_nombre }}</span>
+            {% elif estado_nombre == "RECHAZADO" %}
+              <span class="badge badge-secondary">{{ estado_nombre }}</span>
+            {% elif estado_nombre == "CUARENTENA" %}
+              <span class="badge badge-warning">{{ estado_nombre }}</span>
+            {% elif estado_nombre == "ENTREGADO A PACIENTE" %}
+              <span class="badge" style="background-color:#6f42c1; color:#fff;">{{ estado_nombre }}</span>
+            {% elif estado_nombre == "VENCIDO" %}
+              <span class="badge" style="background-color:#e8a000; color:#fff;">{{ estado_nombre }}</span>
+            {% elif estado_nombre == "RESERVADO" %}
+              <span class="badge badge-info">{{ estado_nombre }}</span>
+            {% else %}
+              <span class="badge badge-secondary">{{ estado_nombre }}</span>
+            {% endif %}
+          </td>
+          <td>{{ fila.unidad.fecha_estado_actual|date:"d/m/Y H:i" }}</td>
+          <td>{{ fila.ubicacion }}</td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'inventario:inventario_trazabilidad_unidad' fila.codigo %}"
+               class="btn btn-info btn-sm" title="Ver trazabilidad">
+              <i class="fa fa-history"></i>
+            </a>
+            {% if estado_nombre == "EN ALMACEN" %}
+              <a href="{% url 'rechazos:baja_panel' %}?codigo={{ fila.codigo }}"
+                 class="btn btn-danger btn-sm" title="Dar de baja">
+                <i class="fa fa-ban"></i>
+              </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endwith %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('#tabla-stock').DataTable({
+    pageLength: 25,
+    order: [],
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros",
+      emptyTable: "No se encontraron unidades con los filtros aplicados."
+    }
+  });
+});
+</script>
+{% endblock %}

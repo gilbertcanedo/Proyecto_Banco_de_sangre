@@ -1,0 +1,692 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .barcode-card {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    background: #fff;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+
+  .print-preview {
+    max-height: 560px;
+    overflow-y: auto;
+    background: #e0e0e0;
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+  }
+
+  .print-sheet {
+    background: white;
+    border: 1px solid #ccc;
+    margin: 0 auto 15px auto;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+  }
+
+  .barcode-label {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    border: 1px dashed #bbb;
+    background: white;
+    padding: 1.5mm;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+  }
+
+  .barcode-label svg {
+    display: block;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .label-info {
+    text-align: center;
+    font-size: 9px;
+    font-weight: bold;
+    line-height: 1.1;
+  }
+
+  .table-codigos td {
+    vertical-align: middle !important;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+
+    #area_impresion,
+    #area_impresion * {
+      visibility: visible;
+    }
+
+    #area_impresion {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+    }
+
+    .print-sheet {
+      border: none !important;
+      page-break-after: always;
+      break-after: always;
+    }
+
+    .barcode-label {
+      border: none !important;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-barcode"></i>
+          Impresión Múltiple de Etiquetas Pediátricas
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="row">
+
+          <div class="col-lg-5 col-md-12 col-sm-12">
+
+            <div class="barcode-card">
+              <h4>
+                <i class="fa fa-info-circle"></i>
+                Datos del Proceso Pediátrico
+              </h4>
+              <hr>
+
+              <p>
+                <strong>Bolsa origen:</strong>
+                {{ proceso.bolsa_madre_origen.codigo_hijo }}
+              </p>
+
+              <p>
+                <strong>Donante:</strong>
+                ***************************
+              </p>
+
+              <p>
+                <strong>Hemocomponente origen:</strong>
+                {{ proceso.bolsa_madre_origen.tipo_hemocomponente_fk }}
+              </p>
+
+              <p>
+                <strong>Grupo origen:</strong>
+                {{ proceso.bolsa_madre_origen.id_grupo_sanguineo }}
+              </p>
+
+              <p>
+                <strong>Fecha proceso:</strong>
+                {{ proceso.fecha_proceso|date:"d/m/Y H:i" }}
+              </p>
+
+              <p>
+                <strong>Total fracciones:</strong>
+                {{ inventarios.count }}
+              </p>
+
+              <a href="{% url 'procesamiento:pediatrico_listar' %}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i>
+                Volver
+              </a>
+            </div>
+
+            <div class="barcode-card">
+              <h4>
+                <i class="fa fa-list"></i>
+                Selección de Fracciones
+              </h4>
+              <hr>
+
+              <div style="margin-bottom:10px;">
+                <button type="button" id="btn_seleccionar_todos" class="btn btn-sm btn-success">
+                  <i class="fa fa-check-square-o"></i>
+                  Seleccionar todos
+                </button>
+
+                <button type="button" id="btn_quitar_todos" class="btn btn-sm btn-warning">
+                  <i class="fa fa-square-o"></i>
+                  Quitar todos
+                </button>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-bordered table-striped table-codigos">
+                  <thead>
+                    <tr>
+                      <th></th>
+                      <th>Código</th>
+                      <th>Volumen</th>
+                      <th>Copias</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {% for inv in inventarios %}
+                      <tr>
+                        <td>
+                          <input type="checkbox"
+                                 class="chk_codigo"
+                                 value="{{ inv.id }}"
+                                 checked
+                                 data-codigo="{{ inv.codigo_barras_pediatrico }}"
+                                 data-tipo="{{ inv.tipo_hemocomponente|escapejs }}"
+                                 data-grupo="{{ inv.id_grupo_sanguineo|escapejs }}"
+                                 data-volumen="{{ inv.volumen|escapejs }}"
+                                 data-vencimiento="{{ inv.fecha_vencimiento|date:'d/m/Y' }}"
+                                 data-lote="{{ inv.lote|default:'-'|escapejs }}"
+                                 data-tubuladura="{{ inv.tubuladura|default:'-'|escapejs }}">
+                        </td>
+
+                        <td>
+                          <strong>{{ inv.codigo_barras_pediatrico }}</strong><br>
+                          <small>{{ inv.tipo_hemocomponente }} - {{ inv.id_grupo_sanguineo }}</small>
+                        </td>
+
+                        <td>{{ inv.volumen }}</td>
+
+                        <td>
+                          <input type="number"
+                                 class="form-control input-copias"
+                                 data-id="{{ inv.id }}"
+                                 value="1"
+                                 min="1"
+                                 max="50"
+                                 style="width:80px;">
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+
+          </div>
+
+          <div class="col-lg-7 col-md-12 col-sm-12">
+
+            <div class="barcode-card">
+              <h4>
+                <i class="fa fa-cog"></i>
+                Configuración de Impresión
+              </h4>
+              <hr>
+
+              <div class="row">
+
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label>Tamaño de papel</label>
+                    <select id="tamano_papel" class="form-control">
+                      <option value="etiqueta_pequena">Etiqueta pequeña 50×25 mm</option>
+                      <option value="etiqueta_mediana" selected>Etiqueta mediana 65×35 mm</option>
+                      <option value="carta">Carta 215.9×279.4 mm</option>
+                      <option value="a4">A4 210×297 mm</option>
+                      <option value="personalizado">Personalizado</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label>Modo</label>
+                    <select id="modo_impresion" class="form-control">
+                      <option value="normal" selected>Normal</option>
+                      <option value="compacto">Compacto</option>
+                    </select>
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="row" id="box_papel_personalizado" style="display:none;">
+
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label>Ancho hoja mm</label>
+                    <input type="number"
+                           id="hoja_ancho_mm"
+                           class="form-control"
+                           value="80"
+                           min="20"
+                           max="500">
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label>Alto hoja mm</label>
+                    <input type="number"
+                           id="hoja_alto_mm"
+                           class="form-control"
+                           value="150"
+                           min="20"
+                           max="500">
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="row">
+
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label>Ancho etiqueta mm</label>
+                    <input type="number"
+                           id="etiqueta_ancho_mm"
+                           class="form-control"
+                           value="65"
+                           min="10"
+                           max="250">
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label>Alto etiqueta mm</label>
+                    <input type="number"
+                           id="etiqueta_alto_mm"
+                           class="form-control"
+                           value="35"
+                           min="10"
+                           max="150">
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="row">
+
+                <div class="col-md-4">
+                  <div class="form-group">
+                    <label>Altura barras px</label>
+                    <input type="number"
+                           id="barra_alto"
+                           class="form-control"
+                           value="42"
+                           min="10"
+                           max="250">
+                  </div>
+                </div>
+
+                <div class="col-md-4">
+                  <div class="form-group">
+                    <label>Grosor barras</label>
+                    <select id="barra_grosor" class="form-control">
+                      <option value="1">Delgado</option>
+                      <option value="2" selected>Normal</option>
+                      <option value="3">Grueso</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="col-md-4">
+                  <div class="form-group">
+                    <label>Tamaño número px</label>
+                    <input type="number"
+                           id="barra_fuente"
+                           class="form-control"
+                           value="11"
+                           min="6"
+                           max="24">
+                  </div>
+                </div>
+
+              </div>
+
+              <button type="button" id="btn_generar_vista" class="btn btn-primary">
+                <i class="fa fa-eye"></i>
+                Generar Vista Previa
+              </button>
+
+              <button type="button" id="btn_imprimir" class="btn btn-success">
+                <i class="fa fa-print"></i>
+                Imprimir Seleccionados
+              </button>
+
+            </div>
+
+            <div class="barcode-card">
+              <h4>
+                <i class="fa fa-eye"></i>
+                Vista Previa
+              </h4>
+              <hr>
+
+              <div class="print-preview">
+                <div id="area_impresion"></div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+<script>
+$(document).ready(function() {
+
+  const TAMANOS_PAPEL = {
+    etiqueta_pequena: { ancho: 50, alto: 25 },
+    etiqueta_mediana: { ancho: 65, alto: 35 },
+    carta: { ancho: 215.9, alto: 279.4 },
+    a4: { ancho: 210, alto: 297 }
+  };
+
+  function obtenerHoja() {
+    let valor = $("#tamano_papel").val();
+
+    if (valor === "personalizado") {
+      return {
+        ancho: parseFloat($("#hoja_ancho_mm").val()) || 80,
+        alto: parseFloat($("#hoja_alto_mm").val()) || 150
+      };
+    }
+
+    return TAMANOS_PAPEL[valor];
+  }
+
+  function obtenerSeleccionados() {
+    let seleccionados = [];
+
+    $(".chk_codigo:checked").each(function() {
+      let id = $(this).val();
+      let copias = parseInt($(`.input-copias[data-id='${id}']`).val()) || 1;
+
+      seleccionados.push({
+        id: id,
+        codigo: $(this).data("codigo"),
+        tipo: $(this).data("tipo"),
+        grupo: $(this).data("grupo"),
+        volumen: $(this).data("volumen"),
+        vencimiento: $(this).data("vencimiento"),
+        lote: $(this).data("lote"),
+        tubuladura: $(this).data("tubuladura"),
+        copias: copias
+      });
+    });
+
+    return seleccionados;
+  }
+
+  function generarVistaImpresion() {
+    let seleccionados = obtenerSeleccionados();
+
+    if (seleccionados.length === 0) {
+      $("#area_impresion").html(`
+        <div class="alert alert-warning">
+          Seleccione al menos una fracción pediátrica.
+        </div>
+      `);
+      return null;
+    }
+
+    let hoja = obtenerHoja();
+
+    let etiquetaAncho = parseFloat($("#etiqueta_ancho_mm").val()) || 65;
+    let etiquetaAlto = parseFloat($("#etiqueta_alto_mm").val()) || 35;
+
+    let barraAlto = parseInt($("#barra_alto").val()) || 42;
+    let barraGrosor = parseFloat($("#barra_grosor").val()) || 2;
+    let barraFuente = parseInt($("#barra_fuente").val()) || 11;
+
+    let modo = $("#modo_impresion").val();
+
+    let margen = 3;
+    let separacion = 2;
+
+    let columnas = Math.max(1, Math.floor((hoja.ancho - margen * 2 + separacion) / (etiquetaAncho + separacion)));
+    let filas = Math.max(1, Math.floor((hoja.alto - margen * 2 + separacion) / (etiquetaAlto + separacion)));
+
+    let porHoja = columnas * filas;
+
+    let etiquetas = [];
+
+    seleccionados.forEach(function(item) {
+      for (let i = 0; i < item.copias; i++) {
+        etiquetas.push(item);
+      }
+    });
+
+    let cantidadHojas = Math.ceil(etiquetas.length / porHoja);
+
+    let html = "";
+    let contador = 0;
+
+    for (let h = 0; h < cantidadHojas; h++) {
+      html += `
+        <div class="print-sheet" style="
+          width:${hoja.ancho}mm;
+          min-height:${hoja.alto}mm;
+          padding:${margen}mm;
+          gap:${separacion}mm;
+        ">
+      `;
+
+      for (let i = 0; i < porHoja && contador < etiquetas.length; i++) {
+        let item = etiquetas[contador];
+
+        if (modo === "compacto") {
+          html += `
+            <div class="barcode-label" style="width:${etiquetaAncho}mm; height:${etiquetaAlto}mm;">
+              <svg id="bc_et_${contador}"></svg>
+              <div class="label-info">
+                ${item.tipo} | ${item.grupo} | ${item.volumen}<br>
+                Venc: ${item.vencimiento}
+              </div>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="barcode-label" style="width:${etiquetaAncho}mm; height:${etiquetaAlto}mm;">
+              <svg id="bc_et_${contador}"></svg>
+              <div class="label-info">
+                ${item.tipo} | ${item.grupo} | ${item.volumen}<br>
+                Venc: ${item.vencimiento}<br>
+                Lote: ${item.lote} Tub: ${item.tubuladura}
+              </div>
+            </div>
+          `;
+        }
+
+        contador++;
+      }
+
+      html += `</div>`;
+    }
+
+    $("#area_impresion").html(html);
+
+    etiquetas.forEach(function(item, index) {
+      JsBarcode(`#bc_et_${index}`, item.codigo, {
+        format: "CODE128",
+        width: barraGrosor,
+        height: barraAlto,
+        displayValue: true,
+        fontSize: barraFuente,
+        textMargin: 3,
+        margin: 0
+      });
+    });
+
+    $(".barcode-label svg").css({
+      width: "100%",
+      height: "auto"
+    });
+
+    return { hoja: hoja };
+  }
+
+  function imprimirVentanaExterna() {
+    let resultado = generarVistaImpresion();
+
+    if (!resultado) {
+      return;
+    }
+
+    let hoja = resultado.hoja;
+    let contenido = document.getElementById("area_impresion").innerHTML;
+
+    let estilos = `
+      * { margin:0; padding:0; box-sizing:border-box; }
+      body { background:white; }
+      .print-sheet {
+        display:flex;
+        flex-wrap:wrap;
+        align-content:flex-start;
+        justify-content:flex-start;
+        background:white;
+      }
+      .barcode-label {
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+        align-items:center;
+        overflow:hidden;
+        background:white;
+        padding:1.5mm;
+        font-family:Arial, sans-serif;
+      }
+      .barcode-label svg {
+        display:block;
+        width:100% !important;
+        height:auto !important;
+      }
+      .label-info {
+        text-align:center;
+        font-size:9px;
+        font-weight:bold;
+        line-height:1.1;
+      }
+      @media print {
+        @page {
+          size:${hoja.ancho}mm ${hoja.alto}mm;
+          margin:0;
+        }
+        body { margin:0; }
+        .print-sheet {
+          page-break-after:always;
+          break-after:always;
+        }
+        .barcode-label {
+          page-break-inside:avoid;
+          break-inside:avoid;
+        }
+      }
+    `;
+
+    let ventana = window.open("", "_blank", "width=900,height=700");
+
+    if (!ventana) {
+      alert("El navegador bloqueó la ventana emergente. Permita ventanas emergentes.");
+      return;
+    }
+
+    ventana.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Impresión múltiple pediátrica</title>
+          <style>${estilos}</style>
+        </head>
+        <body>
+          ${contenido}
+          <script>
+            window.onload = function() {
+              setTimeout(function() {
+                window.print();
+                window.close();
+              }, 500);
+            };
+          <\/script>
+        </body>
+      </html>
+    `);
+
+    ventana.document.close();
+  }
+
+  $("#btn_seleccionar_todos").on("click", function() {
+    $(".chk_codigo").prop("checked", true);
+    generarVistaImpresion();
+  });
+
+  $("#btn_quitar_todos").on("click", function() {
+    $(".chk_codigo").prop("checked", false);
+    generarVistaImpresion();
+  });
+
+  $("#tamano_papel").on("change", function() {
+    let valor = $(this).val();
+
+    if (valor === "personalizado") {
+      $("#box_papel_personalizado").show();
+    } else {
+      $("#box_papel_personalizado").hide();
+    }
+
+    if (valor === "etiqueta_pequena") {
+      $("#etiqueta_ancho_mm").val(50);
+      $("#etiqueta_alto_mm").val(25);
+    }
+
+    if (valor === "etiqueta_mediana") {
+      $("#etiqueta_ancho_mm").val(65);
+      $("#etiqueta_alto_mm").val(35);
+    }
+
+    generarVistaImpresion();
+  });
+
+  $("#btn_generar_vista").on("click", generarVistaImpresion);
+  $("#btn_imprimir").on("click", imprimirVentanaExterna);
+
+  $("#cantidad_etiquetas, #etiqueta_ancho_mm, #etiqueta_alto_mm, #barra_alto, #barra_grosor, #barra_fuente, #hoja_ancho_mm, #hoja_alto_mm, #modo_impresion")
+    .on("change keyup", generarVistaImpresion);
+
+  $(".chk_codigo, .input-copias").on("change keyup", generarVistaImpresion);
+
+  generarVistaImpresion();
+
+});
+</script>
+{% endblock %}

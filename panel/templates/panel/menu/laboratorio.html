@@ -1,57 +1,44 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'laboratorio:inmunohematologia_panel'  as p_ih %}
+{% tiene_permiso request 'laboratorio:inmunohematologia_listar' as p_ih_l %}
+{% tiene_permiso request 'laboratorio:inmunoserologia_panel'    as p_is %}
+{% tiene_permiso request 'laboratorio:inmunoserologia_listar'   as p_is_l %}
+{% if p_ih or p_ih_l or p_is or p_is_l %}
 <li>
   <a>
     <i class="fa fa-flask"></i>
     Laboratorio
     <span class="fa fa-chevron-down"></span>
   </a>
-
   <ul class="nav child_menu">
+    {% if p_ih %}
     <li>
       <a href="{% url 'laboratorio:inmunohematologia_panel' %}">
         Inmunohematología
       </a>
     </li>
-
+    {% endif %}
+    {% if p_is %}
     <li>
       <a href="{% url 'laboratorio:inmunoserologia_panel' %}">
         Inmunoserología
       </a>
     </li>
-
+    {% endif %}
+    {% if p_ih_l %}
     <li>
       <a href="{% url 'laboratorio:inmunohematologia_listar' %}">
         Listado Inmunohematología
       </a>
     </li>
-
+    {% endif %}
+    {% if p_is_l %}
     <li>
       <a href="{% url 'laboratorio:inmunoserologia_listar' %}">
         Listado Inmunoserología
       </a>
     </li>
-
-    <li>
-      <a href="{% url 'laboratorio:tamizaje_serologico_panel' %}">
-        Tamizaje Serológico
-      </a>
-    </li>
-
-    <li>
-      <a href="{% url 'laboratorio:tamizaje_serologico_listar' %}">
-        Listado Tamizaje Serológico
-      </a>
-    </li>
-
-    <li>
-      <a href="{% url 'laboratorio:rectificacion_grupo_panel' %}">
-        Rectificación Grupo Sanguíneo
-      </a>
-    </li>
-
-    <li>
-      <a href="{% url 'laboratorio:rectificacion_grupo_listar' %}">
-        Listado Rectificaciones
-      </a>
-    </li>
+    {% endif %}
   </ul>
 </li>
+{% endif %}

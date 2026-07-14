@@ -1,0 +1,513 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-flask{% endblock %}
+{% block titulo_listado %}Producción / Fraccionamiento Registrado{% endblock %}
+
+{% block extra_css %}
+<style>
+  @media print { .no-print { display: none !important; } }
+
+  .fila-prod { background: #fef9f0 !important; }
+  .fila-detalle-prod { background: #fff; }
+  .tabla-bolsas-det { margin-bottom: 0; font-size: 12px; }
+  .tabla-bolsas-det th { background: #f4f4f4; }
+
+  .tag-hemo {
+    display: inline-block;
+    background: #3c8dbc;
+    color: #fff;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-right: 2px;
+  }
+  .tag-hemo.concluido  { background: #00a65a; }
+  .tag-hemo.rechazado  { background: #dd4b39; }
+  .tag-hemo.pendiente  { background: #f39c12; }
+
+  /* Modal impresión codigos barras */
+  .print-preview-modal {
+    max-height: 340px; overflow-y: auto;
+    background: #e0e0e0; border: 1px solid #d9dee4;
+    border-radius: 6px; padding: 12px;
+  }
+  .print-sheet {
+    background: white; border: 1px solid #ccc;
+    margin: 0 auto 12px auto; box-sizing: border-box;
+    display: flex; flex-wrap: wrap;
+    align-content: flex-start; justify-content: flex-start;
+  }
+  .barcode-label {
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    border: 1px dashed #bbb; padding: 1.5mm;
+    box-sizing: border-box; overflow: hidden; background: white;
+  }
+  .barcode-label svg { display: block; width: 100% !important; height: auto !important; }
+</style>
+{% endblock %}
+
+{% block acciones_listado %}
+<form method="get" class="form-inline no-print" style="margin-bottom:15px; gap:6px; flex-wrap:wrap;">
+  <label>Desde:</label>
+  <input type="date" name="fecha_inicio" class="form-control" value="{{ fecha_inicio|default:'' }}" style="margin:0 8px;">
+  <label>Hasta:</label>
+  <input type="date" name="fecha_fin" class="form-control" value="{{ fecha_fin|default:'' }}" style="margin:0 8px;">
+  <button type="submit" class="btn btn-primary">
+    <i class="fa fa-search"></i> Consultar
+  </button>
+  <button type="button" id="btn_imprimir_listado" class="btn btn-secondary">
+    <i class="fa fa-print"></i> Imprimir Listado
+  </button>
+</form>
+{% endblock %}
+
+{% block tabla_listado %}
+
+<table class="table table-bordered" id="tabla-produccion">
+  <thead>
+    <tr class="bg-danger text-white">
+      <th style="width:32px;"></th>
+      <th>Nro.</th>
+      <th>Código Padre</th>
+      <th>N° Extracción</th>
+      <th>Código Donante</th>
+      <th>Grupo</th>
+      <th>F. Fraccionamiento</th>
+      <th class="text-center" style="width:70px;">Bolsas</th>
+      <th>Estado General</th>
+      <th class="no-print">Acciones</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for fila in filas %}
+
+      {# ── Fila principal ── #}
+      <tr class="fila-prod">
+        <td class="text-center">
+          <button class="btn btn-xs btn-info"
+                  data-toggle="collapse"
+                  data-target="#det-prod-{{ fila.produccion.id }}"
+                  title="Ver bolsas hijas">
+            <i class="fa fa-chevron-down"></i>
+          </button>
+        </td>
+        <td>{{ forloop.counter }}</td>
+        <td><strong>{{ fila.codigo_padre.codigo }}</strong></td>
+        <td>{{ fila.numero_extraccion }}</td>
+        <td><code>{{ fila.codigo_donante }}</code></td>
+        <td>{{ fila.grupo_sanguineo|default:"—" }}</td>
+        <td>{{ fila.fecha_fraccionamiento|date:"d/m/Y"|default:"—" }}</td>
+        <td class="text-center">
+          <span class="badge badge-info">{{ fila.cantidad_bolsas }}</span>
+        </td>
+        <td>
+          {% if fila.estado_general == 'CONCLUIDO' %}
+            <span class="badge badge-success">CONCLUIDO</span>
+          {% elif fila.estado_general == 'CON RECHAZOS' %}
+            <span class="badge badge-danger">CON RECHAZOS</span>
+          {% elif fila.estado_general == 'CON PENDIENTES' %}
+            <span class="badge badge-warning">CON PENDIENTES</span>
+          {% elif fila.estado_general == 'SIN BOLSAS' %}
+            <span class="badge badge-secondary">SIN BOLSAS</span>
+          {% else %}
+            <span class="badge badge-light">{{ fila.estado_general }}</span>
+          {% endif %}
+        </td>
+        <td class="no-print" style="white-space:nowrap;">
+          <a href="{% url 'produccion:fraccionamiento_detalle' fila.produccion.id %}"
+             class="btn btn-sm btn-success" title="Ver Detalle">
+            <i class="fa fa-eye"></i>
+          </a>
+          <a href="{% url 'produccion:fraccionamiento_editar' fila.produccion.id %}"
+             class="btn btn-sm btn-warning" title="Editar">
+            <i class="fa fa-edit"></i>
+          </a>
+          <a href="{% url 'produccion:fraccionamiento_pdf' fila.produccion.id %}"
+             target="_blank" class="btn btn-sm btn-danger" title="PDF resumen">
+            <i class="fa fa-file-pdf-o"></i>
+          </a>
+          <button type="button"
+                  class="btn btn-sm btn-info btn-imprimir-codigos"
+                  data-produccion-id="{{ fila.produccion.id }}"
+                  data-codigo-padre="{{ fila.codigo_padre.codigo }}"
+                  title="Imprimir Códigos de Barra">
+            <i class="fa fa-barcode"></i>
+          </button>
+        </td>
+      </tr>
+
+      {# ── Fila expandible: bolsas hijas ── #}
+      <tr class="fila-detalle-prod">
+        <td colspan="10" style="padding:0; border-top:none;">
+          <div id="det-prod-{{ fila.produccion.id }}" class="collapse">
+            <div style="padding:8px 16px 12px 40px;">
+              <div class="table-responsive">
+              <table class="table table-sm table-bordered tabla-bolsas-det">
+                <thead>
+                  <tr>
+                    <th>Código Hijo</th>
+                    <th>Hemocomponente</th>
+                    <th>Grupo</th>
+                    <th>Volumen</th>
+                    <th>F. Fraccionamiento</th>
+                    <th>Vencimiento</th>
+                    <th>Resultado</th>
+                    <th>Inv. Estado</th>
+                    <th class="no-print">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for bolsa in fila.produccion.bolsahija_set.all %}
+                  <tr>
+                    <td><strong>{{ bolsa.codigo_hijo }}</strong></td>
+                    <td>
+                      {{ bolsa.tipo_hemocomponente_fk.codigo }}
+                      {% if bolsa.variante_hemocomponente_fk %}
+                        <br><small class="text-muted">{{ bolsa.variante_hemocomponente_fk.sufijo }}</small>
+                      {% endif %}
+                    </td>
+                    <td>{{ bolsa.id_grupo_sanguineo }}</td>
+                    <td>{{ bolsa.volumen_fk }}</td>
+                    <td>{{ bolsa.fecha_fraccionamiento|date:"d/m/Y" }}</td>
+                    <td>{{ bolsa.fecha_vencimiento|date:"d/m/Y" }}</td>
+                    <td>
+                      {% if bolsa.resultado == 'CONCLUIDO' %}
+                        <span class="tag-hemo concluido">CONCLUIDO</span>
+                      {% elif bolsa.resultado == 'RECHAZADO' %}
+                        <span class="tag-hemo rechazado">RECHAZADO</span>
+                      {% else %}
+                        <span class="tag-hemo pendiente">{{ bolsa.resultado }}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% with inv=bolsa.inventariounidad_set.first %}
+                        {% if inv %}
+                          <span class="badge badge-info" style="font-size:9px;">
+                            {{ inv.estado_inventario_fk }}
+                          </span>
+                        {% else %}
+                          <span class="badge badge-secondary" style="font-size:9px;">Sin inv.</span>
+                        {% endif %}
+                      {% endwith %}
+                    </td>
+                    <td class="no-print" style="white-space:nowrap;">
+                      <a href="{% url 'produccion:bolsa_hija_etiqueta_pdf' bolsa.id %}"
+                         target="_blank"
+                         class="btn btn-danger btn-xs"
+                         title="Imprimir Etiqueta PDF">
+                        <i class="fa fa-file-pdf-o"></i>
+                      </a>
+                      {% with inv=bolsa.inventariounidad_set.first %}
+                      {% if inv and inv.estado_inventario_fk.nombre_estado != 'DISTRIBUIDO' and inv.estado_inventario_fk.nombre_estado != 'ENTREGADO A PACIENTE' and inv.estado_inventario_fk.nombre_estado != 'DADO DE BAJA' and inv.estado_inventario_fk.nombre_estado != 'RECHAZADO' %}
+                      <a href="{% url 'rechazos:baja_panel' %}?codigo={{ bolsa.codigo_hijo }}"
+                         class="btn btn-danger btn-xs"
+                         title="Rechazar Hemocomponente">
+                        <i class="fa fa-ban"></i> Rechazar Hemocomponente
+                      </a>
+                      {% endif %}
+                      {% endwith %}
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr>
+                    <td colspan="9" class="text-center text-muted">Sin bolsas registradas.</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+
+    {% empty %}
+      <tr>
+        <td colspan="10" class="text-center text-muted">No existen registros de producción.</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- Modal impresión códigos de barra (idéntico al anterior) -->
+<div class="modal fade" id="modalImprimirCodigos" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-xl" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-white">
+        <h5 class="modal-title">
+          <i class="fa fa-barcode"></i> Imprimir Códigos &mdash; <span id="modal_codigo_padre"></span>
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <div id="modal_cargando" class="text-center" style="padding:30px;">
+          <i class="fa fa-spinner fa-spin fa-2x"></i><p class="mt-2">Cargando...</p>
+        </div>
+        <div id="modal_contenido" style="display:none;">
+          <div class="row">
+            <div class="col-lg-5 col-md-12">
+              <div style="max-height:160px; overflow-y:auto; border:1px solid #d9dee4; border-radius:6px; padding:8px; margin-bottom:12px;">
+                <table class="table table-sm table-bordered mb-0" id="modal_tabla_bolsas">
+                  <thead>
+                    <tr>
+                      <th><input type="checkbox" id="modal_check_todos" checked></th>
+                      <th>Código Hijo</th>
+                      <th>Hemocomponente</th>
+                      <th style="width:70px;">Copias</th>
+                    </tr>
+                  </thead>
+                  <tbody id="modal_tabla_bolsas_body"></tbody>
+                </table>
+              </div>
+              <div class="form-group">
+                <label>Preset de papel</label>
+                <select id="modal_tamano_papel" class="form-control form-control-sm">
+                  <option value="etiqueta_pequena">Etiqueta pequeña (50×25 mm)</option>
+                  <option value="etiqueta_mediana">Etiqueta mediana (65×35 mm)</option>
+                  <option value="carta">Carta (215.9×279.4 mm)</option>
+                  <option value="a4" selected>A4 (210×297 mm)</option>
+                </select>
+              </div>
+              <div class="row">
+                <div class="col-6"><div class="form-group"><label>Ancho hoja (mm)</label><input type="number" id="modal_hoja_ancho" class="form-control form-control-sm" value="210" min="20" max="500"></div></div>
+                <div class="col-6"><div class="form-group"><label>Alto hoja (mm)</label><input type="number" id="modal_hoja_alto" class="form-control form-control-sm" value="297" min="20" max="500"></div></div>
+              </div>
+              <div class="row">
+                <div class="col-6"><div class="form-group"><label>Ancho etiqueta (mm)</label><input type="number" id="modal_et_ancho" class="form-control form-control-sm" value="65" min="10" max="250"></div></div>
+                <div class="col-6"><div class="form-group"><label>Alto etiqueta (mm)</label><input type="number" id="modal_et_alto" class="form-control form-control-sm" value="35" min="10" max="150"></div></div>
+              </div>
+              <div class="row">
+                <div class="col-6"><div class="form-group"><label>Margen hoja (mm)</label><input type="number" id="modal_margen" class="form-control form-control-sm" value="3" min="0" max="30"></div></div>
+                <div class="col-6"><div class="form-group"><label>Separación (mm)</label><input type="number" id="modal_separacion" class="form-control form-control-sm" value="2" min="0" max="20"></div></div>
+              </div>
+              <div class="row">
+                <div class="col-4"><div class="form-group"><label>Altura barras (px)</label><input type="number" id="modal_barra_alto" class="form-control form-control-sm" value="40" min="10" max="250"></div></div>
+                <div class="col-4"><div class="form-group"><label>Ancho barra</label><input type="number" id="modal_barra_grosor" class="form-control form-control-sm" value="2" min="1" max="5" step="0.1"></div></div>
+                <div class="col-4"><div class="form-group"><label>Tamaño nro (px)</label><input type="number" id="modal_fuente" class="form-control form-control-sm" value="11" min="6" max="24"></div></div>
+              </div>
+              <button type="button" id="modal_btn_preview" class="btn btn-primary btn-sm"><i class="fa fa-eye"></i> Vista Previa</button>
+              <button type="button" id="modal_btn_imprimir" class="btn btn-success btn-sm"><i class="fa fa-print"></i> Imprimir</button>
+            </div>
+            <div class="col-lg-7 col-md-12">
+              <label><i class="fa fa-eye"></i> Vista Previa</label>
+              <div class="print-preview-modal"><div id="modal_area_impresion"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+<script>
+$(document).ready(function() {
+
+  // ── Chevron toggle ───────────────────────────────────────────────────────
+  $('[data-toggle="collapse"]').on('click', function() {
+    $(this).find('i').toggleClass('fa-chevron-down fa-chevron-up');
+  });
+
+  // ── Imprimir listado ─────────────────────────────────────────────────────
+  $("#btn_imprimir_listado").on("click", function() { window.print(); });
+
+  // ── Modal códigos de barra ───────────────────────────────────────────────
+  let bolsasModal = [];
+  let bolsasPorIdModal = {};
+
+  const PRESETS = {
+    etiqueta_pequena: { ancho: 50,    alto: 25    },
+    etiqueta_mediana: { ancho: 65,    alto: 35    },
+    carta:            { ancho: 215.9, alto: 279.4 },
+    a4:               { ancho: 210,   alto: 297   }
+  };
+
+  function numM(id, def) {
+    let v = parseFloat($(id).val());
+    return (isNaN(v) || v <= 0) ? def : v;
+  }
+
+  $(document).on("click", ".btn-imprimir-codigos", function() {
+    let produccionId = $(this).data("produccion-id");
+    let codigoPadre  = $(this).data("codigo-padre");
+    $("#modal_codigo_padre").text(codigoPadre);
+    $("#modal_cargando").show();
+    $("#modal_contenido").hide();
+    $("#modal_area_impresion").html("");
+    $("#modal_tabla_bolsas_body").html("");
+    $("#modalImprimirCodigos").modal("show");
+
+    $.ajax({
+      url: "/produccion/fraccionamiento/produccion/" + produccionId + "/bolsas/json/",
+      success: function(data) {
+        if (!data.ok) {
+          $("#modal_cargando").html('<div class="alert alert-danger">No se pudieron cargar los datos.</div>');
+          return;
+        }
+        bolsasModal = data.bolsas;
+        bolsasPorIdModal = bolsasModal.reduce(function(acc, b) { acc[b.id] = b; return acc; }, {});
+        let filas = "";
+        bolsasModal.forEach(function(b) {
+          let hemo = b.tipo_hemocomponente + (b.sufijo && b.sufijo !== "-" ? " " + b.sufijo : "");
+          filas += `<tr>
+            <td><input type="checkbox" class="modal-check-bolsa" value="${b.id}" checked></td>
+            <td style="font-size:11px;">${b.codigo_hijo}</td>
+            <td style="font-size:11px;">${hemo}</td>
+            <td><input type="number" class="form-control form-control-sm modal-copias-bolsa" data-id="${b.id}" value="1" min="1" max="50" style="width:55px;"></td>
+          </tr>`;
+        });
+        $("#modal_tabla_bolsas_body").html(filas || '<tr><td colspan="4" class="text-center">Sin bolsas.</td></tr>');
+        $("#modal_cargando").hide();
+        $("#modal_contenido").show();
+        generarVistaModal();
+      },
+      error: function() {
+        $("#modal_cargando").html('<div class="alert alert-danger">Error al cargar los datos.</div>');
+      }
+    });
+  });
+
+  $(document).on("change", "#modal_check_todos", function() {
+    $(".modal-check-bolsa").prop("checked", $(this).is(":checked"));
+  });
+
+  $("#modal_tamano_papel").on("change", function() {
+    let p = PRESETS[$(this).val()];
+    if (p) {
+      $("#modal_hoja_ancho").val(p.ancho);
+      $("#modal_hoja_alto").val(p.alto);
+      let v = $(this).val();
+      if (v === "etiqueta_pequena" || v === "etiqueta_mediana") {
+        $("#modal_et_ancho").val(p.ancho);
+        $("#modal_et_alto").val(p.alto);
+      }
+    }
+    generarVistaModal();
+  });
+
+  $("#modal_hoja_ancho, #modal_hoja_alto, #modal_et_ancho, #modal_et_alto, #modal_margen, #modal_separacion, #modal_barra_alto, #modal_barra_grosor, #modal_fuente")
+    .on("change keyup", generarVistaModal);
+
+  function obtenerItemsModal() {
+    let items = [];
+    $(".modal-check-bolsa:checked").each(function() {
+      let id = $(this).val();
+      let b  = bolsasPorIdModal[id];
+      if (!b) return;
+      let copias = parseInt($(".modal-copias-bolsa[data-id='" + id + "']").val()) || 1;
+      for (let i = 0; i < copias; i++) items.push(b);
+    });
+    return items;
+  }
+
+  function generarVistaModal() {
+    if (bolsasModal.length === 0) return;
+    let items      = obtenerItemsModal();
+    let hojaAncho  = numM("#modal_hoja_ancho", 210);
+    let hojaAlto   = numM("#modal_hoja_alto",  297);
+    let etAncho    = numM("#modal_et_ancho",   65);
+    let etAlto     = numM("#modal_et_alto",    35);
+    let margen     = numM("#modal_margen",      3);
+    let separacion = numM("#modal_separacion",  2);
+    let barraAlto  = numM("#modal_barra_alto", 40);
+    let barraGrosor= numM("#modal_barra_grosor", 2);
+    let fuente     = numM("#modal_fuente",     11);
+    if (items.length === 0) {
+      $("#modal_area_impresion").html('<div class="alert alert-warning">Seleccione al menos una bolsa.</div>');
+      return;
+    }
+    let anchoUtil = hojaAncho - margen * 2;
+    let altoUtil  = hojaAlto  - margen * 2;
+    let cols     = Math.max(1, Math.floor((anchoUtil + separacion) / (etAncho + separacion)));
+    let filasCnt = Math.max(1, Math.floor((altoUtil  + separacion) / (etAlto  + separacion)));
+    let porHoja  = cols * filasCnt;
+    let numHojas = Math.ceil(items.length / porHoja);
+    let html = ""; let cnt = 0;
+    for (let h = 0; h < numHojas; h++) {
+      html += `<div class="print-sheet" style="width:${hojaAncho}mm; min-height:${hojaAlto}mm; padding:${margen}mm; gap:${separacion}mm;">`;
+      for (let i = 0; i < porHoja && cnt < items.length; i++) {
+        html += `<div class="barcode-label" style="width:${etAncho}mm; height:${etAlto}mm;"><svg id="mbc_${cnt}"></svg></div>`;
+        cnt++;
+      }
+      html += `</div>`;
+    }
+    $("#modal_area_impresion").html(html);
+    for (let i = 0; i < items.length; i++) {
+      try {
+        JsBarcode("#mbc_" + i, items[i].codigo_hijo, {
+          format: "CODE128", width: barraGrosor, height: barraAlto,
+          displayValue: true, fontSize: fuente, textMargin: 3, margin: 0
+        });
+      } catch(e) { console.warn(e); }
+    }
+    $(".barcode-label svg").css({ width: "100%", height: "auto" });
+  }
+
+  function imprimirModal() {
+    let items = obtenerItemsModal();
+    if (items.length === 0) return;
+    let hojaAncho  = numM("#modal_hoja_ancho", 210);
+    let hojaAlto   = numM("#modal_hoja_alto",  297);
+    let etAncho    = numM("#modal_et_ancho",   65);
+    let etAlto     = numM("#modal_et_alto",    35);
+    let margen     = numM("#modal_margen",      3);
+    let separacion = numM("#modal_separacion",  2);
+    let barraAlto  = numM("#modal_barra_alto", 40);
+    let barraGrosor= numM("#modal_barra_grosor", 2);
+    let fuente     = numM("#modal_fuente",     11);
+    let labelsHtml = "";
+    items.forEach(function(b, i) {
+      labelsHtml += `<div class="barcode-label" style="width:${etAncho}mm; height:${etAlto}mm;"><svg id="pbc_${i}"></svg></div>`;
+    });
+    let estilos = `
+      * { margin:0; padding:0; box-sizing:border-box; }
+      body { background:white; }
+      .labels-wrap { display:flex; flex-wrap:wrap; align-content:flex-start; justify-content:flex-start; gap:${separacion}mm; padding:${margen}mm; }
+      .barcode-label { display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:hidden; background:white; padding:1.5mm; }
+      .barcode-label svg { display:block; width:100% !important; height:auto !important; }
+      @media print {
+        @page { size:${hojaAncho}mm ${hojaAlto}mm; margin:0; }
+        body { margin:0; }
+        .barcode-label { border:none !important; page-break-inside:avoid; break-inside:avoid; }
+      }
+    `;
+    let scriptCode = `
+      var items = ${JSON.stringify(items.map(function(b){ return b.codigo_hijo; }))};
+      items.forEach(function(cod, i) {
+        try {
+          JsBarcode('#pbc_' + i, cod, { format:'CODE128', width:${barraGrosor}, height:${barraAlto}, displayValue:true, fontSize:${fuente}, textMargin:3, margin:0 });
+          var svg = document.getElementById('pbc_' + i);
+          if (svg) { svg.style.width='100%'; svg.style.height='auto'; }
+        } catch(e){}
+      });
+      window.print(); window.close();
+    `;
+    let ventana = window.open("", "_blank", "width=900,height=700");
+    if (!ventana) { alert("Permita ventanas emergentes e inténtelo de nuevo."); return; }
+    ventana.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Códigos de Barra</title>
+      <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script>
+      <style>${estilos}</style></head><body>
+      <div class="labels-wrap">${labelsHtml}</div>
+      <script>window.onload = function() { ${scriptCode} };<\/script>
+    </body></html>`);
+    ventana.document.close();
+  }
+
+  $("#modal_btn_preview").on("click", generarVistaModal);
+  $("#modal_btn_imprimir").on("click", imprimirModal);
+  $(document).on("change", ".modal-check-bolsa, .modal-copias-bolsa", generarVistaModal);
+
+});
+</script>
+{% endblock %}

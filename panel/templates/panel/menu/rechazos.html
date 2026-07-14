@@ -1,21 +1,57 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'rechazos:rechazo_donante_listar'  as p_rd %}
+{% tiene_permiso request 'rechazos:posible_rechazo_listar'  as p_pr %}
+{% tiene_permiso request 'rechazos:baja_panel'              as p_baja %}
+{% tiene_permiso request 'rechazos:baja_listar'             as p_baja_l %}
+{% tiene_permiso request 'rechazos:motivo_baja_listar'      as p_mot %}
+{% if p_rd or p_pr or p_baja or p_baja_l or p_mot %}
 <li>
   <a>
     <i class="fa fa-times-circle"></i>
     Rechazos
     <span class="fa fa-chevron-down"></span>
   </a>
-
   <ul class="nav child_menu">
+    {% if p_rd %}
     <li>
       <a href="{% url 'rechazos:rechazo_donante_listar' %}">
+        <i class="fa fa-user-times"></i>
         Rechazos de Donantes
       </a>
     </li>
-
+    {% endif %}
+    {% if p_pr %}
     <li>
       <a href="{% url 'rechazos:posible_rechazo_listar' %}">
+        <i class="fa fa-list"></i>
         Posibles Rechazos
       </a>
     </li>
+    {% endif %}
+    {% if p_baja %}
+    <li>
+      <a href="{% url 'rechazos:baja_panel' %}">
+        <i class="fa fa-ban"></i>
+        Dar de Baja Unidad
+      </a>
+    </li>
+    {% endif %}
+    {% if p_baja_l %}
+    <li>
+      <a href="{% url 'rechazos:baja_listar' %}">
+        <i class="fa fa-list-alt"></i>
+        Listado de Bajas
+      </a>
+    </li>
+    {% endif %}
+    {% if p_mot %}
+    <li>
+      <a href="{% url 'rechazos:motivo_baja_listar' %}">
+        <i class="fa fa-cog"></i>
+        Motivos de Baja
+      </a>
+    </li>
+    {% endif %}
   </ul>
 </li>
+{% endif %}

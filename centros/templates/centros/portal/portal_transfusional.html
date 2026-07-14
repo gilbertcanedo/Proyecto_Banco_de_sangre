@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal – {{ unidad.descripcion|default:"Unidad Transfusional" }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:    #C0392B;
+      --red-dk: #922b21;
+      --navy:   #2C3E50;
+      --grey-l: #F4F6F9;
+      --grey-b: #E8ECF0;
+      --text:   #2d3748;
+      --muted:  #718096;
+      --white:  #ffffff;
+      --shadow: 0 2px 12px rgba(0,0,0,.08);
+      --radius: 10px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--grey-l);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── TOP BAR ─────────────────────────────────────── */
+    .topbar {
+      background: linear-gradient(135deg, var(--red-dk) 0%, var(--red) 60%, #e74c3c 100%);
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    }
+    .topbar-brand { display: flex; align-items: center; gap: .75rem; color: #fff; text-decoration: none; }
+    .topbar-brand .icon { width: 38px; height: 38px; background: rgba(255,255,255,.18);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+    .topbar-brand h1 { font-size: 1rem; font-weight: 700; line-height: 1.1; }
+    .topbar-brand small { font-size: .72rem; opacity: .85; display: block; font-weight: 400; }
+    .topbar-user { display: flex; align-items: center; gap: .6rem; color: rgba(255,255,255,.92); font-size: .85rem; }
+    .topbar-user a { color: rgba(255,255,255,.8); text-decoration: none; font-size: .82rem;
+      padding: .3rem .75rem; border: 1px solid rgba(255,255,255,.4); border-radius: 20px;
+      transition: background .2s; }
+    .topbar-user a:hover { background: rgba(255,255,255,.15); }
+    .btn-salir { background: none; border: 1px solid rgba(255,255,255,.4); color: rgba(255,255,255,.9);
+      padding: .3rem .75rem; border-radius: 20px; font-family: inherit; font-size: .82rem;
+      cursor: pointer; transition: background .2s; }
+    .btn-salir:hover { background: rgba(255,255,255,.15); }
+
+    /* ── LAYOUT ─────────────────────────────────────── */
+    .page { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+
+    /* ── UNIT HEADER ─────────────────────────────────── */
+    .unit-header {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+    .unit-avatar {
+      width: 56px; height: 56px;
+      background: linear-gradient(135deg, var(--red), #e74c3c);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; color: #fff; flex-shrink: 0;
+    }
+    .unit-info h2 { font-size: 1.25rem; font-weight: 700; color: var(--navy); margin-bottom: .15rem; }
+    .unit-info p  { font-size: .82rem; color: var(--muted); }
+    .unit-badge {
+      margin-left: auto;
+      background: #e8f8f0; color: #1a8a4a;
+      border: 1px solid #b7e4cb;
+      padding: .3rem .9rem; border-radius: 20px; font-size: .78rem; font-weight: 600;
+      display: flex; align-items: center; gap: .4rem;
+    }
+    .unit-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #27ae60; }
+
+    /* ── FILTER BAR ─────────────────────────────────── */
+    .filter-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.75rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+    .filter-title { font-size: .78rem; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .06em; margin-bottom: .9rem; }
+    .filter-row { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+    .filter-group { display: flex; flex-direction: column; gap: .3rem; }
+    .filter-group label { font-size: .78rem; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .04em; }
+    .filter-group input[type=date] {
+      padding: .55rem .85rem;
+      border: 1.5px solid var(--grey-b); border-radius: 7px;
+      font-family: inherit; font-size: .88rem; color: var(--text);
+      outline: none; transition: border-color .2s;
+    }
+    .filter-group input[type=date]:focus { border-color: var(--red); }
+    .btn-filter {
+      padding: .55rem 1.4rem; border-radius: 7px; font-family: inherit;
+      font-size: .88rem; font-weight: 600; cursor: pointer; border: none; transition: all .2s;
+    }
+    .btn-primary { background: var(--red); color: #fff; }
+    .btn-primary:hover { background: var(--red-dk); }
+    .btn-excel {
+      background: #1d7145; color: #fff;
+      padding: .55rem 1.25rem; border-radius: 7px;
+      font-family: inherit; font-size: .88rem; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center; gap: .45rem;
+      transition: background .2s;
+    }
+    .btn-excel:hover { background: #155a37; color: #fff; }
+    .filter-actions { display: flex; gap: .6rem; margin-left: auto; align-items: flex-end; }
+
+    /* ── SUMMARY CARDS ───────────────────────────────── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      box-shadow: var(--shadow);
+      border-top: 3px solid var(--red);
+    }
+    .stat-card.navy { border-top-color: var(--navy); }
+    .stat-card.green { border-top-color: #27ae60; }
+    .stat-card.orange { border-top-color: #e67e22; }
+    .stat-val { font-size: 2rem; font-weight: 700; color: var(--navy); line-height: 1; }
+    .stat-label { font-size: .75rem; color: var(--muted); font-weight: 500;
+      text-transform: uppercase; letter-spacing: .05em; margin-top: .35rem; }
+
+    /* ── BREAKDOWN CARDS ─────────────────────────────── */
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 680px) { .breakdown-grid { grid-template-columns: 1fr; } }
+    .breakdown-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    .breakdown-card h3 {
+      font-size: .8rem; font-weight: 700; color: var(--navy);
+      text-transform: uppercase; letter-spacing: .06em;
+      border-bottom: 2px solid var(--grey-b); padding-bottom: .6rem; margin-bottom: .8rem;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .breakdown-card h3 i { color: var(--red); }
+    .bd-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: .4rem 0;
+      border-bottom: 1px solid var(--grey-l);
+      font-size: .85rem;
+    }
+    .bd-row:last-child { border-bottom: none; }
+    .bd-key { color: var(--text); font-weight: 500; }
+    .bd-val {
+      font-weight: 700; color: var(--white);
+      background: var(--red); border-radius: 12px;
+      padding: .15rem .65rem; font-size: .8rem;
+    }
+
+    /* ── TABLE ───────────────────────────────────────── */
+    .table-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .table-header {
+      padding: 1.1rem 1.5rem;
+      border-bottom: 1px solid var(--grey-b);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .table-header h3 { font-size: .9rem; font-weight: 700; color: var(--navy); }
+    .table-header span { font-size: .78rem; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    thead th {
+      background: var(--navy); color: #fff;
+      padding: .75rem 1rem; text-align: left;
+      font-weight: 600; font-size: .75rem;
+      text-transform: uppercase; letter-spacing: .05em;
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--grey-l); transition: background .15s; }
+    tbody tr:hover { background: #fef6f5; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody td { padding: .7rem 1rem; color: var(--text); white-space: nowrap; }
+    .badge-hemo {
+      display: inline-block;
+      background: #f0f4ff; color: #2c5fc4;
+      border: 1px solid #bcd0f7;
+      border-radius: 5px; padding: .15rem .55rem;
+      font-size: .75rem; font-weight: 600;
+    }
+    .badge-grupo {
+      display: inline-block;
+      background: #fff0f0; color: var(--red-dk);
+      border: 1px solid #f7bcbc;
+      border-radius: 5px; padding: .15rem .55rem;
+      font-size: .75rem; font-weight: 600;
+    }
+    .code { font-family: 'Courier New', monospace; font-size: .8rem; color: var(--navy); }
+    .empty-state {
+      text-align: center; padding: 3rem 1rem; color: var(--muted);
+    }
+    .empty-state i { font-size: 2.5rem; opacity: .35; margin-bottom: .75rem; display: block; }
+    .empty-state p { font-size: .9rem; }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 0 1rem; }
+      .page { padding: 1rem .75rem 2rem; }
+      .unit-header { flex-wrap: wrap; }
+      .filter-row { flex-direction: column; align-items: stretch; }
+      .filter-actions { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <a class="topbar-brand" href="#">
+    <div class="icon"><i class="fas fa-tint"></i></div>
+    <div>
+      <h1>Banco de Sangre</h1>
+      <small>Portal de Medicina Transfusional</small>
+    </div>
+  </a>
+  <div class="topbar-user">
+    <i class="fas fa-user-circle"></i>
+    {{ request.user.get_full_name|default:request.user.username }}
+    <form method="post" action="{% url 'logout' %}" style="display:inline;margin:0;">
+      {% csrf_token %}
+      <button type="submit" class="btn-salir">
+        <i class="fas fa-sign-out-alt"></i> Salir
+      </button>
+    </form>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- UNIT HEADER -->
+  <div class="unit-header">
+    <div class="unit-avatar"><i class="fas fa-hospital"></i></div>
+    <div class="unit-info">
+      <h2>{{ unidad.descripcion|default:"Unidad Transfusional" }}</h2>
+      <p>
+        {% if unidad.responsable %}Responsable: <strong>{{ unidad.responsable }}</strong> &nbsp;·&nbsp; {% endif %}
+        {% if unidad.telefono %}Tel: {{ unidad.telefono }}{% endif %}
+      </p>
+    </div>
+    <div class="unit-badge">Acceso de Veedor</div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-card">
+    <div class="filter-title"><i class="fas fa-calendar-alt" style="color:var(--red);margin-right:.4rem;"></i>Período de consulta</div>
+    <form method="get" class="filter-row">
+      <div class="filter-group">
+        <label>Desde</label>
+        <input type="date" name="fi" value="{{ fi }}" max="{{ ff }}">
+      </div>
+      <div class="filter-group">
+        <label>Hasta</label>
+        <input type="date" name="ff" value="{{ ff }}" min="{{ fi }}">
+      </div>
+      <div class="filter-actions">
+        <button type="submit" class="btn-filter btn-primary">
+          <i class="fas fa-search"></i> Consultar
+        </button>
+        <a href="{% url 'centros:portal_transfusional_excel' %}?fi={{ fi }}&ff={{ ff }}"
+           class="btn-excel">
+          <i class="fas fa-file-excel"></i> Descargar Excel
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-grid">
+    <div class="stat-card">
+      <div class="stat-val">{{ resumen.total }}</div>
+      <div class="stat-label">Unidades recibidas</div>
+    </div>
+    {% for tipo, cnt in resumen.por_tipo.items %}
+    <div class="stat-card navy">
+      <div class="stat-val">{{ cnt }}</div>
+      <div class="stat-label">{{ tipo }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- BREAKDOWN GRID -->
+  {% if resumen.total > 0 %}
+  <div class="breakdown-grid">
+    <div class="breakdown-card">
+      <h3><i class="fas fa-flask"></i> Por tipo de hemocomponente</h3>
+      {% for tipo, cnt in resumen.por_tipo.items %}
+      <div class="bd-row">
+        <span class="bd-key">{{ tipo }}</span>
+        <span class="bd-val">{{ cnt }}</span>
+      </div>
+      {% empty %}
+      <p style="color:var(--muted);font-size:.82rem;">Sin datos</p>
+      {% endfor %}
+    </div>
+    <div class="breakdown-card">
+      <h3><i class="fas fa-tint"></i> Por grupo sanguíneo</h3>
+      {% for grupo, cnt in resumen.por_grupo.items %}
+      <div class="bd-row">
+        <span class="bd-key">{{ grupo }}</span>
+        <span class="bd-val">{{ cnt }}</span>
+      </div>
+      {% empty %}
+      <p style="color:var(--muted);font-size:.82rem;">Sin datos</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-header">
+      <h3><i class="fas fa-list" style="color:var(--red);margin-right:.5rem;"></i>Detalle de unidades distribuidas</h3>
+      <span>{{ fi_display }} — {{ ff_display }}</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Fecha</th>
+            <th>Hora</th>
+            <th>N° Solicitud</th>
+            <th>Tipo Hemo.</th>
+            <th>Nombre</th>
+            <th>Grupo Sanguíneo</th>
+            <th>Código de Barra</th>
+            <th>N° Lote</th>
+            <th>N° Tubuladura</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in unidades %}
+          <tr>
+            <td style="color:var(--muted);">{{ forloop.counter }}</td>
+            <td>{{ u.fecha|date:"d/m/Y" }}</td>
+            <td>{{ u.hora|default:"-" }}</td>
+            <td class="code">{{ u.numero_solicitud }}</td>
+            <td><span class="badge-hemo">{{ u.tipo_hemocomponente }}</span></td>
+            <td>{{ u.nombre_hemocomponente }}</td>
+            <td><span class="badge-grupo">{{ u.grupo_sanguineo }}</span></td>
+            <td class="code">{{ u.codigo_barras }}</td>
+            <td class="code">{{ u.numero_lote }}</td>
+            <td class="code">{{ u.numero_tubuladura }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="10">
+              <div class="empty-state">
+                <i class="fas fa-box-open"></i>
+                <p>No se encontraron unidades distribuidas en el período seleccionado.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+  // Validar que fecha fin no sea anterior a fecha inicio
+  const inputFi = document.querySelector('input[name=fi]');
+  const inputFf = document.querySelector('input[name=ff]');
+  if (inputFi && inputFf) {
+    inputFi.addEventListener('change', () => { inputFf.min = inputFi.value; });
+    inputFf.addEventListener('change', () => { inputFi.max = inputFf.value; });
+  }
+</script>
+</body>
+</html>

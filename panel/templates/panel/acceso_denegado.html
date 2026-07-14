@@ -1,0 +1,44 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-8 col-sm-12 form-box-centrado">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-ban"></i> Acceso Denegado</h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content text-center" style="padding:30px 15px;">
+
+        <i class="fa fa-lock" style="font-size:60px; color:#dc3545; margin-bottom:20px;"></i>
+
+        <h4>No tiene permiso para acceder a este módulo.</h4>
+
+        <p class="text-muted">
+          Se requiere pertenecer a alguno de estos roles:
+          {% for g in grupos_requeridos %}
+            <strong>{{ g }}</strong>{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </p>
+
+        <p class="text-muted">
+          Si necesita acceso, comuníquese con el administrador del sistema
+          para que le asigne el rol correspondiente.
+        </p>
+
+        <div class="banco-actions" style="justify-content:center; margin-top:20px;">
+          <a href="{% url 'vista_redireccion' %}" class="btn btn-primary">
+            <i class="fa fa-arrow-left"></i> Volver
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

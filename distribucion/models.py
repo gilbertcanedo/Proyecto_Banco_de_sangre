@@ -2,6 +2,7 @@ from django.db import models
 from django.core.exceptions import ValidationError
 from produccion.models import BolsaHija
 from django.apps import apps
+from simple_history.models import HistoricalRecords
 
 
 class Distribucion(models.Model):
@@ -10,12 +11,17 @@ class Distribucion(models.Model):
     hora_entrega = models.TimeField()
     unidad_transfusional_fk = models.ForeignKey('centros.UnidadTransfusional', on_delete=models.CASCADE)
     tipo_cambio = models.CharField(max_length=50, blank=True, null=True)
-    
+
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'distribucion'
         verbose_name = 'Distribución'
         verbose_name_plural = 'Distribuciones'
+        indexes = [
+            models.Index(fields=['fecha_entrega'], name='idx_dist_fecha'),
+            models.Index(fields=['numero_solicitud'], name='idx_dist_solicitud'),
+        ]
 
     def __str__(self):
         return f"Distribución {self.id} - Solicitud {self.numero_solicitud}"
@@ -28,6 +34,8 @@ class DistribucionDetalle(models.Model):
     cantidad_solicitada = models.IntegerField()
     cantidad_entregada = models.IntegerField(default=0)
     precio_total_fila = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'distribucion_detalle'
@@ -70,6 +78,8 @@ class DistribucionUnidadesEscaneadas(models.Model):
     inventario_pediatrico_fk = models.ForeignKey('procesamiento.InventarioPediatrico', on_delete=models.CASCADE, null=True, blank=True, db_column='inventario_pediatrico_FK')
     inventario_lavado_fk = models.ForeignKey('procesamiento.InventarioLavado', on_delete=models.CASCADE, null=True, blank=True, db_column='inventario_lavado_FK')
     inventario_str_fk = models.ForeignKey('procesamiento.InventarioStr', on_delete=models.CASCADE, null=True, blank=True, db_column='inventario_str_FK')
+
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'distribucion_unidades_escaneadas'
@@ -114,6 +124,16 @@ class DistribucionUnidadesEscaneadas(models.Model):
                     inventario_lavado_fk__isnull=False,
                     anulado=False
                 )
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    models.Q(bolsa_hija_fk__isnull=False, inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=False, inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=False, inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=False)
+                ),
+                name='check_distribucion_escaneada_exactamente_una_unidad',
             ),
         ]
 
@@ -230,41 +250,43 @@ class DistribucionUnidadesEscaneadas(models.Model):
 
         # 💸 CÁLCULO DINÁMICO DE COSTOS EN EL MOMENTO DEL ESCANEO (Solo registros nuevos)
         if nuevo:
-            try:
-                if self.bolsa_hija_fk:
-                    extraer_hemocomponente = self.bolsa_hija_fk.tipo_hemocomponente_fk
-                    extraer_volumen = self.bolsa_hija_fk.volumen_fk
+            if self.bolsa_hija_fk:
+                extraer_hemocomponente = self.bolsa_hija_fk.tipo_hemocomponente_fk
+                extraer_volumen = self.bolsa_hija_fk.volumen_fk
 
-                elif self.inventario_pediatrico_fk:
-                    extraer_hemocomponente = self.inventario_pediatrico_fk.tipo_hemocomponente
-                    extraer_volumen = self.inventario_pediatrico_fk.volumen
+            elif self.inventario_pediatrico_fk:
+                extraer_hemocomponente = self.inventario_pediatrico_fk.tipo_hemocomponente
+                extraer_volumen = self.inventario_pediatrico_fk.volumen
 
-                elif self.inventario_str_fk:
-                    extraer_hemocomponente = self.inventario_str_fk.tipo_hemocomponente
-                    extraer_volumen = self.inventario_str_fk.volumen
+            elif self.inventario_str_fk:
+                extraer_hemocomponente = self.inventario_str_fk.tipo_hemocomponente
+                extraer_volumen = self.inventario_str_fk.volumen
 
-                elif self.inventario_lavado_fk:
-                    extraer_hemocomponente = self.inventario_lavado_fk.tipo_hemocomponente
-                    extraer_volumen = self.inventario_lavado_fk.volumen
+            elif self.inventario_lavado_fk:
+                extraer_hemocomponente = self.inventario_lavado_fk.tipo_hemocomponente
+                extraer_volumen = self.inventario_lavado_fk.volumen
 
-                else:
-                    super().save(*args, **kwargs)
-                    return
+            else:
+                super().save(*args, **kwargs)
+                return
 
-                HemocomponenteCosto = apps.get_model('productos', 'HemocomponenteCosto')
+            HemocomponenteCosto = apps.get_model('productos', 'HemocomponenteCosto')
 
-                matriz_costo = HemocomponenteCosto.objects.get(
+            # Buscar por hemocomponente + volumen + tarifa (coincidencia exacta)
+            matriz_costo = HemocomponenteCosto.objects.filter(
+                tipo_hemocomponente_fk=extraer_hemocomponente,
+                volumen_fk=extraer_volumen,
+                tipo_tarifa_fk=self.tipo_tarifa_fk
+            ).first()
+
+            if not matriz_costo:
+                # Fallback: solo hemocomponente + tarifa (sin volumen exacto)
+                matriz_costo = HemocomponenteCosto.objects.filter(
                     tipo_hemocomponente_fk=extraer_hemocomponente,
-                    volumen_fk=extraer_volumen,
                     tipo_tarifa_fk=self.tipo_tarifa_fk
-                )
+                ).first()
 
-                self.precio_unitario_aplicado = matriz_costo.precio
-
-            except HemocomponenteCosto.DoesNotExist:
-                raise ValidationError(
-                    f"Error de Catálogo: No hay costo configurado para {extraer_hemocomponente} ({extraer_volumen}) con la tarifa '{self.tipo_tarifa_fk}'."
-                )
+            self.precio_unitario_aplicado = matriz_costo.precio if matriz_costo else 0
 
         # Persistencia en base de datos
         super().save(*args, **kwargs)

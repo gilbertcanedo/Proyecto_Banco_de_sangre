@@ -21,6 +21,7 @@ from django.conf.urls.static import static
 from django.contrib.auth import views as auth_views
 from core import views as core_views
 from django.urls import path, include
+from agregados.views import LoginConBloqueo
 
 
 urlpatterns = [
@@ -37,10 +38,21 @@ urlpatterns = [
     path('page/', include('pages.urls')),
     #path('contact/', include('personal.urls')),
     # path('login/', include('agregados.urls')),
-    path('login/', auth_views.LoginView.as_view(template_name='agregados/login.html',extra_context={'title': 'Acceso'}), name='login'),
+    path('login/', LoginConBloqueo.as_view(extra_context={'title': 'Acceso'}), name='login'),
     path('logout/', auth_views.LogoutView.as_view(template_name='agregados/logged_out.html'), name="logout"),
+
+    # Nota: se usan las vistas puntuales (no include('django.contrib.auth.urls'))
+    # para no re-registrar los nombres 'login'/'logout' sin namespace y pisar
+    # los ya definidos arriba.
+    path('cambiar-contrasena/', auth_views.PasswordChangeView.as_view(
+        template_name='panel/password_change.html'
+    ), name='password_change'),
+    path('cambiar-contrasena/hecho/', auth_views.PasswordChangeDoneView.as_view(
+        template_name='panel/password_change_done.html'
+    ), name='password_change_done'),
+
     path('agregados/', include('agregados.urls')),
-    path('transfusiones/', include('panel.urls')),
+    path('BancoSangre/', include('panel.urls')),
    
     #para banco de sangre
     path('procesos/', include('procesos.urls')),
@@ -48,8 +60,15 @@ urlpatterns = [
     path('produccion/', include('produccion.urls')),
     path('laboratorio/', include('laboratorio.urls')),
     path('rechazos/', include('rechazos.urls')),
-    
-    
+    path("centros/", include("centros.urls")),
+    path("inventario/", include("inventario.urls")),
+    path("procesamiento/", include("procesamiento.urls")),
+    path("configuracion/", include("configuracion.urls")),
+    path("distribucion/", include("distribucion.urls")),
+    path("despachos-pacientes/", include("despachos_pacientes.urls")),
+    path("personal/", include("personal.urls")),
+    path("productos/", include("productos.urls")),
+    path("estadisticas-pns/", include("estadisticas_pns.urls")),
 
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) 
 

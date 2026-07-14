@@ -1,0 +1,58 @@
+{% extends 'panel/layouts/listado.html' %}
+{% block icono_listado %}fa fa-hospital-o{% endblock %}
+{% block titulo_listado %}Hospitales{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'despachos_pacientes:hospital_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i> Nuevo Hospital
+</a>
+<a href="{% url 'despachos_pacientes:entrega_paciente_panel' %}" class="btn btn-secondary">
+  <i class="fa fa-home"></i> Panel
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+<div class="table-responsive">
+  <table class="table table-bordered table-striped" id="tabla-hospitales">
+    <thead>
+      <tr class="bg-primary text-white">
+        <th>Nombre</th>
+        <th>Ubicación</th>
+        <th>Teléfono</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for h in hospitales %}
+      <tr>
+        <td><strong>{{ h.nombre }}</strong></td>
+        <td>{{ h.ubicacion }}</td>
+        <td>{{ h.numero }}</td>
+        <td>
+          <a href="{% url 'despachos_pacientes:hospital_editar' h.pk %}"
+             class="btn btn-warning btn-sm"><i class="fa fa-edit"></i></a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="text-center text-muted">No hay hospitales registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $('#tabla-hospitales').DataTable({
+    pageLength: 25,
+    language: {
+      search: "Buscar:", lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'centros:equipo_almacenamiento_crear'  as p_crear %}
+{% tiene_permiso request 'centros:equipo_almacenamiento_listar' as p_listar %}
+{% if p_crear or p_listar %}
+<li>
+  <a>
+    <i class="fa fa-archive"></i>
+    Equipos de Alm.
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_crear %}
+    <li>
+      <a href="{% url 'centros:equipo_almacenamiento_crear' %}">
+        Registrar Equipo
+      </a>
+    </li>
+    {% endif %}
+    {% if p_listar %}
+    <li>
+      <a href="{% url 'centros:equipo_almacenamiento_listar' %}">
+        Listado de Equipos
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}

@@ -1,0 +1,173 @@
+{% extends 'panel/layouts/listado.html' %}
+
+{% block icono_listado %}fa fa-user-md{% endblock %}
+{% block titulo_listado %}Entregas a Paciente{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'despachos_pacientes:entrega_paciente_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i> Nueva Entrega
+</a>
+<a href="{% url 'despachos_pacientes:entrega_paciente_panel' %}" class="btn btn-secondary">
+  <i class="fa fa-home"></i> Panel
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+
+{# Filtros #}
+<form method="get" class="form-inline mb-3" style="flex-wrap:wrap; gap:8px;">
+  <label>N° Solicitud:</label>
+  <input type="text" name="nro_solicitud" value="{{ nro_solicitud|default:'' }}"
+         class="form-control mx-1" placeholder="Ej: 10" style="width:110px;">
+  <label>Desde:</label>
+  <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default:'' }}"
+         class="form-control mx-1">
+  <label>Hasta:</label>
+  <input type="date" name="fecha_fin" value="{{ fecha_fin|default:'' }}"
+         class="form-control mx-1">
+  <input type="text" name="q" class="form-control mx-1"
+         placeholder="Paciente o documento..." value="{{ q_paciente|default:'' }}"
+         style="min-width:160px;">
+  <button type="submit" class="btn btn-primary">
+    <i class="fa fa-search"></i> Buscar
+  </button>
+  {% if fecha_inicio or fecha_fin or q_paciente or nro_solicitud %}
+  <a href="{% url 'despachos_pacientes:entrega_paciente_listar' %}" class="btn btn-secondary">
+    <i class="fa fa-times"></i> Limpiar
+  </a>
+  {% endif %}
+</form>
+
+<div class="table-responsive">
+  <table class="table table-bordered table-striped" id="tabla-entregas">
+    <thead>
+      <tr class="bg-primary text-white">
+        <th>N° Solicitud</th>
+        <th>Fecha</th>
+        <th>Paciente</th>
+        <th>Documento</th>
+        <th>Hospital</th>
+        <th>Tipo Paciente</th>
+        <th class="text-right">Total USD</th>
+        <th class="text-right">Total Bs</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in entregas %}
+      <tr>
+        <td><strong>{{ e.numero_solicitud }}</strong></td>
+        <td>{{ e.fecha_entrega|date:"d/m/Y" }}</td>
+        <td>{{ e.nombre_paciente }}</td>
+        <td>{{ e.documento|default:"—" }}</td>
+        <td>{{ e.hospital_fk|default:"—" }}</td>
+        <td>{{ e.tipo_paciente_fk|default:"—" }}</td>
+        <td class="text-right precio-usd"
+            data-tc="{{ e.tipo_cambio_moneda_oficial|default:'1' }}">
+          ${{ e.precio_total_usd|floatformat:2 }}
+        </td>
+        <td class="text-right precio-bs-cell">Bs —</td>
+        <td style="white-space:nowrap;">
+          <a href="{% url 'despachos_pacientes:entrega_paciente_pdf' e.pk %}"
+             target="_blank" class="btn btn-danger btn-xs" title="PDF">
+            <i class="fa fa-file-pdf-o"></i>
+          </a>
+          <a href="{% url 'despachos_pacientes:entrega_paciente_detalle' e.pk %}"
+             class="btn btn-warning btn-xs" title="Editar entrega">
+            <i class="fa fa-edit"></i>
+          </a>
+          <button type="button"
+                  class="btn btn-danger btn-xs"
+                  data-toggle="modal"
+                  data-target="#modalElim{{ e.pk }}"
+                  title="Eliminar">
+            <i class="fa fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="9" class="text-center text-muted">
+          No se encontraron entregas con los filtros indicados.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% if entregas %}
+    <tfoot>
+      <tr class="bg-light">
+        <td colspan="6" class="text-right"><strong>TOTAL GENERAL:</strong></td>
+        <td class="text-right"><strong id="gran-total-usd">$0.00</strong></td>
+        <td class="text-right"><strong id="gran-total-bs">Bs —</strong></td>
+        <td></td>
+      </tr>
+    </tfoot>
+    {% endif %}
+  </table>
+</div>
+
+{# Modales eliminar #}
+{% for e in entregas %}
+<div class="modal fade" id="modalElim{{ e.pk }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form method="post" action="{% url 'despachos_pacientes:entrega_paciente_eliminar' e.pk %}">
+        {% csrf_token %}
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Eliminar Entrega</h5>
+          <button type="button" class="close text-white" data-dismiss="modal">
+            <span>&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          ¿Eliminar la entrega N° <strong>{{ e.numero_solicitud }}</strong>?<br>
+          Paciente: {{ e.nombre_paciente }}<br>
+          <small class="text-danger">
+            Las unidades entregadas serán revertidas a EN ALMACEN automáticamente.
+          </small>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $('#tabla-entregas').DataTable({
+    pageLength: 25,
+    order: [[0, 'desc']],
+    language: {
+      search: "Buscar:", lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+
+  var totalUsd = 0;
+  var totalBs  = 0;
+  $('.precio-usd').each(function() {
+    var tc  = parseFloat($(this).data('tc')) || 1;
+    var usd = parseFloat($(this).text().replace('$', '')) || 0;
+    var bs  = usd * tc;
+    totalUsd += usd;
+    totalBs  += bs;
+    $(this).closest('tr').find('.precio-bs-cell').text('Bs ' + bs.toFixed(2));
+  });
+  if ($('.precio-usd').length) {
+    $('#gran-total-usd').text('$' + totalUsd.toFixed(2));
+    $('#gran-total-bs').text('Bs ' + totalBs.toFixed(2));
+  }
+});
+</script>
+{% endblock %}

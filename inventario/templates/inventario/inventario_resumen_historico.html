@@ -1,0 +1,114 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-line-chart"></i> Resumen Histórico de Inventario</h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <form method="get" class="form-inline mb-3" style="flex-wrap:wrap; gap:8px;">
+          <label style="margin-right:6px;">Rango:</label>
+          <select name="dias" class="form-control" onchange="this.form.submit()">
+            <option value="7" {% if dias == 7 %}selected{% endif %}>Últimos 7 días</option>
+            <option value="30" {% if dias == 30 %}selected{% endif %}>Últimos 30 días</option>
+            <option value="90" {% if dias == 90 %}selected{% endif %}>Últimos 90 días</option>
+          </select>
+        </form>
+
+        {% if hay_datos %}
+          <div style="position:relative; height:420px;">
+            <canvas id="grafico-historico"></canvas>
+          </div>
+          <p class="text-muted" style="margin-top:10px; font-size:12px;">
+            Fuente: InventarioResumenDiario. Use "Registrar resumen de hoy" para añadir el dato del día actual.
+          </p>
+        {% else %}
+          <div class="alert alert-info" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <i class="fa fa-bar-chart fa-2x text-primary"></i>
+            <div>
+              <strong>Sin datos históricos aún.</strong><br>
+              <span style="font-size:13px;">
+                Haga clic en <strong>"Registrar resumen de hoy"</strong> para generar el primer registro.
+                Repítalo cada día para acumular el historial.
+              </span>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="banco-actions" style="margin-top:15px;">
+          <a href="{% url 'inventario:inventario_dashboard' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i> Volver al Dashboard
+          </a>
+          <a href="{% url 'inventario:inventario_ejecutar_resumen' %}"
+             class="btn btn-primary"
+             onclick="return confirm('¿Generar/actualizar el resumen de inventario del día de hoy?')">
+            <i class="fa fa-refresh"></i> Registrar resumen de hoy
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+{% if hay_datos %}
+{# Chart.js se carga SOLO en este template, vía CDN. No está agregado a index_master.html. #}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+$(document).ready(function() {
+  var datos = {{ datos_json|safe }};
+
+  var ctx = document.getElementById('grafico-historico');
+  if (!ctx || typeof Chart === 'undefined') {
+    $(ctx).closest('.x_content').prepend(
+      '<div class="alert alert-warning">No se pudo cargar Chart.js desde el CDN. ' +
+      'Verifique la conexión a internet; mientras tanto, ejecute el resumen diario ' +
+      'y consulte los totales desde el listado de Stock.</div>'
+    );
+    return;
+  }
+
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: datos.fechas,
+      datasets: datos.series.map(function(serie) {
+        return {
+          label: serie.estado,
+          data: serie.datos,
+          borderColor: serie.color,
+          backgroundColor: serie.color,
+          tension: 0.2,
+          fill: false,
+        };
+      })
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

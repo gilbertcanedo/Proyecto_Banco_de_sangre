@@ -1,6 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from panel.utils.permisos import requiere_permiso
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 
 from .forms import DonanteForm
 from .models import Donante
@@ -41,6 +43,7 @@ def generar_codigo_donante_ajax(request):
 
 
 @login_required
+@requiere_permiso('donantes:donante_crear')
 def donante_crear(request):
     from donantes.models import EstadoDonante
     from personal.models import PersonalResponsable
@@ -59,8 +62,8 @@ def donante_crear(request):
                 donante.usuario_registro_fk = personal_actual
 
             donante.save()
-            messages.success(request, "Donante registrado correctamente.")
-            return redirect('donantes:donante_listar')
+            messages.success(request, "Donante registrado correctamente. Complete los datos de la donación.")
+            return redirect(f"{reverse('procesos:donacion_crear')}?donante_id={donante.id}")
         else:
             messages.error(request, "Revise los datos del formulario.")
 
@@ -86,6 +89,8 @@ def donante_crear(request):
     })
 
 
+@login_required
+@requiere_permiso('donantes:donante_listar')
 def donante_listar(request):
     donantes = Donante.objects.select_related(
         'estado_donante_fk',
@@ -99,6 +104,8 @@ def donante_listar(request):
 
 
 
+@login_required
+@requiere_permiso('donantes:donante_crear')
 def donante_editar(request, donante_id):
     donante = get_object_or_404(Donante, id=donante_id)
 
@@ -129,6 +136,8 @@ def donante_editar(request, donante_id):
 
 
 
+@login_required
+@requiere_permiso('donantes:donante_crear')
 def donante_eliminar(request, donante_id):
     donante = get_object_or_404(Donante, id=donante_id)
 

@@ -1,0 +1,10 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'centros:portal_usuarios_listar' as p_portal %}
+{% if p_portal %}
+<li>
+  <a href="{% url 'centros:portal_usuarios_listar' %}">
+    <i class="fa fa-hospital-o"></i>
+    Portal Transfusional
+  </a>
+</li>
+{% endif %}

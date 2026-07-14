@@ -1,0 +1,228 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .baja-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 25px;
+    background: #fff;
+    max-width: 800px;
+    margin: auto;
+  }
+  .baja-title {
+    text-align: center;
+    font-size: 26px;
+    font-weight: bold;
+    color: #c0392b;
+    margin-bottom: 20px;
+    border-bottom: 3px solid #c0392b;
+    padding-bottom: 10px;
+  }
+  #card-unidad {
+    display: none;
+    border: 1px solid #d9dee4;
+    border-radius: 6px;
+    padding: 15px;
+    background: #fef9f0;
+    margin-bottom: 18px;
+  }
+  #card-unidad.bloqueada { background: #fdf3f3; border-color: #e74c3c; }
+  .lbl { font-size: 11px; font-weight: bold; color: #7f8c8d; text-transform: uppercase; }
+  .val { font-size: 14px; font-weight: 600; }
+  #spinner-buscar { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="baja-box">
+
+          <div class="baja-title">
+            <i class="fa fa-ban"></i> BAJA DE HEMOCOMPONENTE
+          </div>
+
+          {# ── Sección de búsqueda ── #}
+          <div class="form-group">
+            <label>Código de Barras de la Unidad</label>
+            <div class="input-group">
+              <input type="text"
+                     id="input-codigo"
+                     class="form-control"
+                     placeholder="Escanee o ingrese el código..."
+                     autofocus
+                     autocomplete="off"
+                     value="{{ codigo_inicial }}">
+              <div class="input-group-append">
+                <button type="button" id="btn-buscar" class="btn btn-primary">
+                  <i class="fa fa-search"></i> Buscar
+                </button>
+              </div>
+              <div class="input-group-append ml-1">
+                <span id="spinner-buscar" class="text-muted" style="padding-top:6px;">
+                  <i class="fa fa-spinner fa-spin"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {# ── Card de la unidad encontrada ── #}
+          <div id="card-unidad">
+            <div class="row">
+              <div class="col-md-4">
+                <span class="lbl">Tipo Hemocomponente</span>
+                <span class="val d-block" id="val-hemoc">-</span>
+              </div>
+              <div class="col-md-4">
+                <span class="lbl">Grupo Sanguíneo</span>
+                <span class="val d-block" id="val-grupo">-</span>
+              </div>
+              <div class="col-md-4">
+                <span class="lbl">Volumen</span>
+                <span class="val d-block" id="val-volumen">-</span>
+              </div>
+              <div class="col-md-4 mt-2">
+                <span class="lbl">Vencimiento</span>
+                <span class="val d-block" id="val-vencimiento">-</span>
+              </div>
+              <div class="col-md-4 mt-2">
+                <span class="lbl">Estado</span>
+                <span class="val d-block" id="val-estado">-</span>
+              </div>
+            </div>
+            <div id="msg-bloqueada" class="alert alert-danger mt-2 mb-0" style="display:none;"></div>
+          </div>
+
+          {# ── Formulario de Baja ── #}
+          <form method="post" action="{% url 'rechazos:baja_registrar' %}" id="form-baja">
+            {% csrf_token %}
+            <input type="hidden" name="codigo" id="hidden-codigo">
+
+            <div class="form-group">
+              <label>Motivo de Baja <span class="text-danger">*</span></label>
+              <select name="motivo_baja_id" id="sel-motivo" class="form-control" required>
+                <option value="">Seleccione un motivo...</option>
+                {% for m in motivos %}
+                  <option value="{{ m.id }}">{{ m.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Observación</label>
+              <textarea name="observacion" class="form-control" rows="3"
+                        placeholder="Descripción adicional (opcional)..."></textarea>
+            </div>
+
+            <div class="alert alert-warning">
+              Al confirmar, la unidad pasará al estado <strong>DADO DE BAJA</strong>
+              y se liberará su posición de almacenamiento físico.
+            </div>
+
+            <div class="text-center" style="margin-top:20px;">
+              <button type="submit" id="btn-dar-baja" class="btn btn-danger" disabled>
+                <i class="fa fa-ban"></i> Dar de Baja
+              </button>
+              <a href="{% url 'rechazos:baja_listar' %}" class="btn btn-secondary ml-2">
+                <i class="fa fa-list"></i> Ver Listado
+              </a>
+            </div>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function () {
+
+  var codigoEncontrado = null;
+
+  function buscarCodigo(codigo) {
+    if (!codigo.trim()) return;
+
+    $("#spinner-buscar").show();
+    $("#card-unidad").hide();
+    $("#btn-dar-baja").prop("disabled", true);
+    codigoEncontrado = null;
+
+    $.ajax({
+      url: "{% url 'rechazos:baja_buscar_codigo_ajax' %}",
+      method: "GET",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      data: { codigo: codigo.trim() },
+      success: function (data) {
+        $("#spinner-buscar").hide();
+        $("#card-unidad").show().removeClass("bloqueada");
+        $("#msg-bloqueada").hide();
+
+        if (!data.ok) {
+          $("#card-unidad").addClass("bloqueada");
+          $("#msg-bloqueada").text(data.error).show();
+          $("#val-hemoc, #val-grupo, #val-volumen, #val-vencimiento, #val-estado").text("-");
+          return;
+        }
+
+        $("#val-hemoc").text(data.hemocomponente);
+        $("#val-grupo").text(data.grupo);
+        $("#val-volumen").text(data.volumen);
+        $("#val-vencimiento").text(data.vencimiento);
+        $("#val-estado").text(data.estado);
+        $("#hidden-codigo").val(data.codigo);
+        codigoEncontrado = data.codigo;
+        $("#btn-dar-baja").prop("disabled", false);
+      },
+      error: function () {
+        $("#spinner-buscar").hide();
+        $("#card-unidad").show().addClass("bloqueada");
+        $("#msg-bloqueada").text("Error al conectar con el servidor.").show();
+      }
+    });
+  }
+
+  // Buscar al presionar Enter en el input
+  $("#input-codigo").on("keydown", function (e) {
+    if (e.which === 13) {
+      e.preventDefault();
+      buscarCodigo($(this).val());
+    }
+  });
+
+  // Buscar al hacer clic en el botón
+  $("#btn-buscar").on("click", function () {
+    buscarCodigo($("#input-codigo").val());
+  });
+
+  // Validar antes de enviar el formulario
+  $("#form-baja").on("submit", function (e) {
+    if (!codigoEncontrado) {
+      e.preventDefault();
+      alert("Debe buscar y seleccionar una unidad válida antes de dar de baja.");
+      return;
+    }
+    if (!$("#sel-motivo").val()) {
+      e.preventDefault();
+      alert("Debe seleccionar un motivo de baja.");
+      return;
+    }
+  });
+
+  // Si hay código inicial (enlace directo desde otra pantalla), auto-buscar
+  {% if codigo_inicial %}
+  buscarCodigo("{{ codigo_inicial }}");
+  {% endif %}
+
+});
+</script>
+{% endblock %}

@@ -8,7 +8,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-	  <link rel="shortcut icon" type="image/png" href="{% static 'estadisticas/img/imagenTS.jpg' %}"/>
+	  <link rel="shortcut icon" type="image/png" href="{% if configuracion_sitio.logo %}{{ configuracion_sitio.logo.url }}{% else %}{% static 'media/etiquetas/logos/logo_banco_sangre3.png' %}{% endif %}"/>
 
     <title>BANCO DE SANGRE  </title>
     <link href="{% static 'panel/FrWork/admin_lte/vendors/iCheck/skins/flat/green.css' %}" rel="stylesheet">
@@ -44,7 +44,7 @@
             <div class="profile clearfix">
               <div class="profile_pic">
                 {% load static %}
-                <img src="{% static 'estadisticas/img/imagenTS.jpg' %}" alt="Logo TDL" class="img-circle profile_img" style="border-radius: 50%; object-fit: cover; width: 56px; height: 56px;">
+                <img src="{% if configuracion_sitio.logo %}{{ configuracion_sitio.logo.url }}{% else %}{% static 'estadisticas/img/imagenTS.jpg' %}{% endif %}" alt="Logo" class="img-circle profile_img" style="border-radius: 50%; object-fit: cover; width: 56px; height: 56px;">
               </div>
               <div class="profile_info">
                 <span>Bienvenido,</span>
@@ -60,37 +60,31 @@
               <div class="menu_section">
                 <h3>General</h3>
                 <ul class="nav side-menu">
-                  {% include "panel/menu/procesos.html" %}
                   {% include "panel/menu/donantes.html" %}
+                  {% include "panel/menu/procesos.html" %}
+                  
+
                   {% include "panel/menu/produccion.html" %}
                   {% include "panel/menu/tamizaje.html" %}
                   {% include "panel/menu/extraccion.html" %}
+                  
                   {% include "panel/menu/laboratorio.html" %}
+                  {% include "panel/menu/fraccionamiento.html" %}
+                  {% include "panel/menu/almacenamiento.html" %}
+
+                  {% include "panel/menu/distribucion.html" %}
+                  {% include "panel/menu/despachos_pacientes.html" %}
+                  {% include "panel/menu/inventario.html" %}
                   {% include "panel/menu/rechazos.html" %}
-                    
-                  <li><a><i class="fa fa-table"></i> Diagnostico <span class="fa fa-chevron-down"></span></a>
-                    <ul class="nav child_menu">
-                      <li><a href="#">Listado de Diagnosticos</a></li>
+                  {% include "panel/menu/equipo_almacenamiento.html" %}
+                  
+                  {% include "panel/menu/configuracion_etiquetas.html" %}
+                  {% include "panel/menu/productos.html" %}
+                  {% include "panel/menu/personal.html" %}
+                  {% include "panel/menu/portal_usuarios.html" %}
+                  {% include "panel/menu/seguimiento_donacion.html" %}
 
-                    </ul>
-                  </li>
-                  <li><a><i class="fa fa-user"></i>Personal Transfusiones<span class="fa fa-chevron-down"></span></a>
-                    <ul class="nav child_menu">
-                      <li><a href="#"> Listado de Responsables</a></li>
-                      
-                    </ul>
-                  </li>
-                   
-
-                  <li><a><i class="fa fa-laptop"></i>Respaldo <span class="fa fa-chevron-down"></span></a>
-                    <ul class="nav child_menu">
-                      <li><a href="#">Importar Excel Sin Validacion</a></li>
-                      <li><a href="#">importar Excel Con Validacion</a></li>
-                      <li><a href="#">Gestion BD</a></li>
-                             
-                 
-                    </ul>
-                  </li>
+                
                 </ul>
               </div>
               
@@ -124,10 +118,30 @@
               <ul class="navbar-right">
                 <li class="nav-item dropdown open" style="padding-left: 15px;">
                   <a href="javascript:;" class="user-profile dropdown-toggle" aria-haspopup="true" id="navbarDropdown" data-toggle="dropdown" aria-expanded="false">
-                    <i class="fa fa-user"></i> {{ request.user.username }}
+                    <i class="fa fa-user"></i>
+                    {% if request.user.first_name %}{{ request.user.first_name }} {{ request.user.last_name }}{% else %}{{ request.user.username }}{% endif %}
                   </a>
                   <div class="dropdown-menu dropdown-usermenu pull-right" aria-labelledby="navbarDropdown">
-                    
+
+                    <div class="dropdown-header" style="pointer-events:none; padding:8px 20px; font-weight:bold; color:#333; border-bottom:1px solid #eee; white-space:normal; max-width:220px;">
+                      {% if request.user.first_name %}{{ request.user.first_name }} {{ request.user.last_name }}{% else %}{{ request.user.username }}{% endif %}
+                      {% if request.user.personal_responsable %}
+                      <small class="text-muted" style="font-weight:normal; display:block; margin-top:2px;">
+                        {% if request.user.personal_responsable.cargo %}{{ request.user.personal_responsable.cargo }}{% endif %}{% if request.user.personal_responsable.iniciales %} &middot; {{ request.user.personal_responsable.iniciales }}{% endif %}
+                      </small>
+                      {% endif %}
+                    </div>
+
+                    <a class="dropdown-item" href="{% url 'personal:personal_mi_perfil' %}">
+                      <i class="fa fa-user-circle-o pull-right"></i> Mi perfil
+                    </a>
+
+                    <a class="dropdown-item" href="{% url 'password_change' %}">
+                      <i class="fa fa-key pull-right"></i> Cambiar contraseña
+                    </a>
+
+                    <div class="dropdown-divider"></div>
+
                     <form action="{% url 'logout' %}" method="post" style="margin: 0;">
                       {% csrf_token %}
                       <button type="submit" class="dropdown-item" style="border: none; background: none; width: 100%; text-align: left; cursor: pointer; padding: 10px 20px;">

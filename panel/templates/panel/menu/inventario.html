@@ -1,0 +1,48 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'inventario:inventario_dashboard'           as p_dash %}
+{% tiene_permiso request 'inventario:inventario_stock_listar'        as p_stock %}
+{% tiene_permiso request 'inventario:inventario_vencidas_listar'     as p_venc %}
+{% tiene_permiso request 'inventario:inventario_buscar_trazabilidad' as p_traz %}
+{% if p_dash or p_stock or p_venc or p_traz %}
+<li>
+  <a>
+    <i class="fa fa-cubes"></i>
+    Inventario
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_dash %}
+    <li>
+      <a href="{% url 'inventario:inventario_dashboard' %}">
+        <i class="fa fa-dashboard"></i>
+        Dashboard de Inventario
+      </a>
+    </li>
+    {% endif %}
+    {% if p_stock %}
+    <li>
+      <a href="{% url 'inventario:inventario_stock_listar' %}">
+        <i class="fa fa-list"></i>
+        Stock Actual
+      </a>
+    </li>
+    {% endif %}
+    {% if p_venc %}
+    <li>
+      <a href="{% url 'inventario:inventario_vencidas_listar' %}">
+        <i class="fa fa-exclamation-triangle"></i>
+        Unidades Vencidas
+      </a>
+    </li>
+    {% endif %}
+    {% if p_traz %}
+    <li>
+      <a href="{% url 'inventario:inventario_buscar_trazabilidad' %}">
+        <i class="fa fa-history"></i>
+        Trazabilidad por Código
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}

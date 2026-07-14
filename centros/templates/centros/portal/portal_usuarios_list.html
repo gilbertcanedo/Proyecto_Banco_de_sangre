@@ -1,0 +1,88 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-hospital-o{% endblock %}
+{% block titulo_listado %}Usuarios del Portal Transfusional{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+<style>
+  .badge-con { background:#d4edda; color:#155724; border:1px solid #c3e6cb; border-radius:12px; padding:.2rem .7rem; font-size:.75rem; font-weight:600; }
+  .badge-sin { background:#f8d7da; color:#721c24; border:1px solid #f5c6cb; border-radius:12px; padding:.2rem .7rem; font-size:.75rem; font-weight:600; }
+</style>
+{% endblock %}
+
+{% block tabla_listado %}
+<table id="tabla-portal-usuarios" class="table table-bordered table-striped" style="width:100%;">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Unidad Transfusional</th>
+      <th>Tipo</th>
+      <th>Responsable</th>
+      <th>Estado del Portal</th>
+      <th>Usuario Asignado</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for unidad in unidades %}
+    <tr>
+      <td>{{ unidad.id }}</td>
+      <td><strong>{{ unidad.descripcion|default:"—" }}</strong></td>
+      <td>{{ unidad.tipo_unidad_transfusional_fk|default:"—" }}</td>
+      <td>{{ unidad.responsable|default:"—" }}</td>
+      <td>
+        {% if unidad.usuario_fk %}
+          <span class="badge-con"><i class="fa fa-check"></i> Con acceso</span>
+        {% else %}
+          <span class="badge-sin"><i class="fa fa-times"></i> Sin acceso</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if unidad.usuario_fk %}
+          <code>{{ unidad.usuario_fk.username }}</code>
+        {% else %}
+          <span class="text-muted">—</span>
+        {% endif %}
+      </td>
+      <td>
+        <a href="{% url 'centros:portal_usuario_gestionar' unidad.pk %}"
+           class="btn btn-sm btn-primary" title="Gestionar usuario">
+          <i class="fa fa-key"></i>
+          {% if unidad.usuario_fk %}Editar{% else %}Asignar{% endif %}
+        </a>
+      </td>
+    </tr>
+    {% empty %}
+    <tr>
+      <td colspan="7" class="text-center text-muted py-4">
+        No hay unidades transfusionales registradas.
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('#tabla-portal-usuarios').DataTable({
+    pageLength: 15,
+    order: [[1, 'asc']],
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros",
+      infoEmpty: "No hay registros",
+      infoFiltered: "(filtrado de _MAX_)"
+    }
+  });
+});
+</script>
+{% endblock %}

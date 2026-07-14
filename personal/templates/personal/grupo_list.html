@@ -1,0 +1,51 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-users{% endblock %}
+{% block titulo_listado %}Gestión de Roles{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'personal:grupo_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i> Crear Rol
+</a>
+<a href="{% url 'personal:personal_listar' %}" class="btn btn-secondary">
+  <i class="fa fa-arrow-left"></i> Volver a Personal
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+<table class="table table-bordered table-striped">
+  <thead>
+    <tr class="bg-primary text-white">
+      <th>Nombre del Rol</th>
+      <th>Usuarios con este rol</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for fila in filas %}
+      <tr>
+        <td><strong>{{ fila.grupo.name }}</strong></td>
+        <td>{{ fila.total_usuarios }}</td>
+        <td>
+          <a href="{% url 'personal:grupo_editar' fila.grupo.pk %}" class="btn btn-warning btn-sm">
+            <i class="fa fa-edit"></i> Editar
+          </a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="3" class="text-center text-muted">No existen roles registrados.</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="alert alert-info" style="margin-top:15px; font-size:13px;">
+  <i class="fa fa-info-circle"></i>
+  Para agregar un módulo nuevo al sistema: (1) cree aquí el rol correspondiente,
+  (2) el desarrollador aplica <code>@requiere_grupo("NombreDelRol")</code> en las
+  vistas del módulo, (3) asigne el rol a los usuarios desde
+  <a href="{% url 'personal:personal_listar' %}">Personal Responsable</a>.
+</div>
+{% endblock %}

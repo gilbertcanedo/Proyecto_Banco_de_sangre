@@ -53,12 +53,6 @@
     font-weight: 600;
   }
 
-  @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
-  }
 </style>
 {% endblock %}
 
@@ -70,7 +64,7 @@
     <div class="x_panel">
 
       <div class="x_title">
-        <h2><i class="fa fa-tint"></i> Extracción</h2>
+        <h2><i class="fa fa-tint"></i> {% if modo_edicion %}Editar Extracción{% else %}Extracción{% endif %}</h2>
         <div class="clearfix"></div>
       </div>
 
@@ -286,15 +280,21 @@
             </div>
           {% endif %}
 
-          <div class="form-group" style="margin-top:30px;">
+          <div class="form-group banco-form-actions" style="margin-top:30px;">
             <button type="submit" class="btn btn-success">
-              <i class="fa fa-save"></i> Registrar Extracción
+              <i class="fa fa-save"></i>
+              {% if modo_edicion %}Guardar Cambios{% else %}Registrar Extracción{% endif %}
             </button>
-            
 
-            <a href="{% url 'procesos:extraccion_panel' %}" class="btn btn-secondary">
-              <i class="fa fa-arrow-left"></i> Volver al Panel
-            </a>
+            {% if modo_edicion %}
+              <a href="{% url 'procesos:extraccion_registrados' %}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i> Cancelar
+              </a>
+            {% else %}
+              <a href="{% url 'procesos:extraccion_panel' %}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i> Volver al Panel
+              </a>
+            {% endif %}
 
             <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-primary">
               <i class="fa fa-eye"></i> Ver Seguimiento

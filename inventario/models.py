@@ -1,5 +1,6 @@
 from django.db import models
 from django.core.exceptions import ValidationError
+from simple_history.models import HistoricalRecords
 
 class EstadoInventario(models.Model):
     nombre_estado = models.CharField(
@@ -70,11 +71,27 @@ class InventarioUnidad(models.Model):
         blank=True
     )
 
+    history = HistoricalRecords()
+
     class Meta:
         db_table = 'inventario_unidad'
         verbose_name = 'Inventario de Unidad'
         verbose_name_plural = 'Inventario de Unidades'
         ordering = ['-id']
+        indexes = [
+            models.Index(fields=['estado_inventario_fk'], name='idx_inventario_estado'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(bolsa_hija_fk__isnull=False, inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=False, inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=False, inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=False)
+                ),
+                name='check_inventariounidad_exactamente_una_unidad',
+            ),
+        ]
 
     def __str__(self):
 
@@ -311,10 +328,26 @@ class Almacenamiento(models.Model):
     inventario_lavado_fk = models.ForeignKey('procesamiento.InventarioLavado', on_delete=models.CASCADE, null=True, blank=True, db_column='inventario_lavado_FK')
     inventario_str_fk = models.ForeignKey('procesamiento.InventarioStr', on_delete=models.CASCADE, null=True, blank=True, db_column='inventario_str_FK')
 
+    history = HistoricalRecords()
+
     class Meta:
         db_table = 'almacenamiento'
         verbose_name = 'Almacenamiento'
         verbose_name_plural = 'Almacenamientos'
+        indexes = [
+            models.Index(fields=['fecha_liberacion'], name='idx_alm_fecha_liberacion'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(bolsa_hija_fk__isnull=False, inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=False, inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=False, inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=False)
+                ),
+                name='check_almacenamiento_exactamente_una_unidad',
+            ),
+        ]
 
     def __str__(self):
         if self.bolsa_hija_fk:
@@ -327,22 +360,23 @@ class Almacenamiento(models.Model):
             return f"{self.inventario_lavado_fk.codigo_barras_lavado} - {self.estado}"
         return f"Almacenamiento {self.id} - {self.estado}"
 
-    # 🛡️ LÓGICA AUTOMÁTICA DE STOCK Y OCUPACIÓN DE NEVERAS
     def save(self, *args, **kwargs):
-        # 1. Si el registro tiene cualquier hemocomponente asignado y no está liberado, su estado pasa a OCUPADO
-        tiene_unidad = any([self.bolsa_hija_fk, self.inventario_pediatrico_fk, self.inventario_str_fk, self.inventario_lavado_fk])
-        
+        # Usa _fk_id (valor crudo de la FK) para evitar queries innecesarias
+        # y usa filter().update() para evitar sobrescribir con objeto stale.
+        tiene_unidad = any([
+            self.bolsa_hija_fk_id,
+            self.inventario_pediatrico_fk_id,
+            self.inventario_str_fk_id,
+            self.inventario_lavado_fk_id,
+        ])
+
         if tiene_unidad and not self.fecha_liberacion:
             self.estado = 'OCUPADO'
-            # Marcamos la posición física de la nevera como ocupada
-            self.tipo_posicion_fk.ocupada = True
-            self.tipo_posicion_fk.save()
-        elif self.fecha_liberacion or not tiene_unidad:
+            TipoPosicion.objects.filter(pk=self.tipo_posicion_fk_id).update(ocupada=True)
+        else:
             self.estado = 'DISPONIBLE'
-            # Al liberar el espacio o retirar el componente, la nevera se desocupa
-            self.tipo_posicion_fk.ocupada = False
-            self.tipo_posicion_fk.save()
-            
+            TipoPosicion.objects.filter(pk=self.tipo_posicion_fk_id).update(ocupada=False)
+
         super().save(*args, **kwargs)
 
 

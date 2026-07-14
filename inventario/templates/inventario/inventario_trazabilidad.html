@@ -1,0 +1,177 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .lab-info-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f8fbff;
+    margin-bottom: 20px;
+  }
+  .info-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #2A3F54;
+    text-transform: uppercase;
+    display: block;
+  }
+  .info-value {
+    font-size: 14px;
+  }
+
+  .linea-tiempo {
+    position: relative;
+    padding-left: 40px;
+    margin-top: 10px;
+  }
+  .linea-tiempo::before {
+    content: "";
+    position: absolute;
+    left: 15px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background: #d9dee4;
+  }
+  .evento-tiempo {
+    position: relative;
+    margin-bottom: 22px;
+  }
+  .evento-icono {
+    position: absolute;
+    left: -40px;
+    top: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .evento-cuerpo {
+    background: #fff;
+    border: 1px solid #e6e9ed;
+    border-radius: 6px;
+    padding: 10px 14px;
+  }
+  .evento-titulo {
+    font-weight: 700;
+    color: #2A3F54;
+  }
+  .evento-fecha {
+    font-size: 12px;
+    color: #888;
+  }
+
+  @media (max-width: 576px) {
+    .linea-tiempo { padding-left: 34px; }
+    .evento-icono { left: -34px; width: 26px; height: 26px; font-size: 12px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-history"></i> Trazabilidad de Unidad</h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        {% if not datos %}
+          <div class="alert alert-danger">
+            <i class="fa fa-exclamation-triangle"></i>
+            Código no encontrado en el sistema: <strong>{{ codigo_buscado }}</strong>
+          </div>
+
+          <div class="banco-actions">
+            <a href="{% url 'inventario:inventario_buscar_trazabilidad' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i> Buscar otro código
+            </a>
+          </div>
+
+        {% else %}
+
+          <div class="lab-info-box">
+            <div class="row">
+              <div class="col-lg-3 col-md-4 col-sm-12">
+                <span class="info-label">Código</span>
+                <span class="info-value"><strong>{{ datos.codigo }}</strong></span>
+              </div>
+              <div class="col-lg-3 col-md-4 col-sm-12">
+                <span class="info-label">Tipo de Unidad</span>
+                <span class="info-value">{{ datos.tipo_display }}</span>
+              </div>
+              <div class="col-lg-3 col-md-4 col-sm-12">
+                <span class="info-label">Hemocomponente</span>
+                <span class="info-value">{{ datos.hemocomponente|default:"-" }}</span>
+              </div>
+              <div class="col-lg-3 col-md-4 col-sm-12">
+                <span class="info-label">Grupo Sanguíneo</span>
+                <span class="info-value">{{ datos.grupo|default:"-" }}</span>
+              </div>
+              <div class="col-lg-3 col-md-4 col-sm-12" style="margin-top:10px;">
+                <span class="info-label">Volumen</span>
+                <span class="info-value">{{ datos.volumen|default:"-" }}</span>
+              </div>
+              <div class="col-lg-3 col-md-4 col-sm-12" style="margin-top:10px;">
+                <span class="info-label">Fecha Vencimiento</span>
+                <span class="info-value">{{ datos.fecha_vencimiento|date:"d/m/Y"|default:"-" }}</span>
+              </div>
+              <div class="col-lg-3 col-md-4 col-sm-12" style="margin-top:10px;">
+                <span class="info-label">Estado Actual</span>
+                <span class="info-value"><strong>{{ datos.estado_actual }}</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <h4><i class="fa fa-clock-o"></i> Línea de Tiempo</h4>
+
+          <div class="linea-tiempo">
+            {% for evento in datos.eventos %}
+              <div class="evento-tiempo">
+                <div class="evento-icono" style="background-color:{{ evento.color }};">
+                  <i class="fa {{ evento.icono }}"></i>
+                </div>
+                <div class="evento-cuerpo">
+                  <div class="evento-titulo">{{ evento.titulo }}</div>
+                  <div class="evento-fecha">
+                    {% if evento.fecha %}{{ evento.fecha }}{% else %}(sin fecha registrada){% endif %}
+                  </div>
+                  <div>{{ evento.detalle }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="banco-actions">
+            <a href="{% url 'inventario:inventario_buscar_trazabilidad' %}" class="btn btn-secondary">
+              <i class="fa fa-search"></i> Buscar otro código
+            </a>
+            <a href="{% url 'inventario:inventario_stock_listar' %}" class="btn btn-secondary">
+              <i class="fa fa-list"></i> Ver Stock
+            </a>
+          </div>
+
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,123 +1,375 @@
 {% extends 'core/base.html' %}
 {% load static %}
-
 {% block title %}Inicio{% endblock %}
 
 {% block content %}
 
-<style>
-/* === Transición suave para el texto === */
-.intro-text {
-    transition: all 0.3s ease;
-}
+<!-- ═══════════════════════════════════════════════
+     HERO — imagen del Hemocentro como fondo
+═══════════════════════════════════════════════ -->
+<section class="relative min-h-screen flex items-center justify-center overflow-hidden">
 
-/* === Ajustes para móviles (Pantallas pequeñas) === */
-@media (max-width: 991px) {
-    .intro-text {
-        position: relative !important;      /* Ya no flota sobre la imagen */
-        top: auto !important;
-        left: auto !important;
-        transform: none !important;
-        width: 100% !important;
-        max-width: none !important;
-        background: rgba(255, 255, 255, 1) !important; /* Fondo sólido para legibilidad */
-        margin-top: -30px;                   /* Solapamiento visual con la imagen */
-        padding: 30px !important;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        z-index: 11; /* Asegura que esté sobre la imagen */
-    }
+  <!-- Fondo: imagen del edificio Hemocentro -->
+  <div class="absolute inset-0">
+    {% if configuracion_portada.imagen_hero %}
+      <img src="{{ configuracion_portada.imagen_hero.url }}"
+           alt="Banco de Sangre de Referencia Departamental de La Paz"
+           class="w-full h-full object-cover object-center">
+    {% else %}
+      <img src="{% static 'core/img/intro3.png' %}"
+           alt="Banco de Sangre"
+           class="w-full h-full object-cover object-center">
+    {% endif %}
+    <!-- Gradiente oscuro doble para legibilidad -->
+    <div class="absolute inset-0" style="background: linear-gradient(160deg, rgba(5,10,20,0.82) 0%, rgba(90,0,0,0.55) 60%, rgba(5,10,20,0.75) 100%);"></div>
+  </div>
 
-    /* Estilos para la imagen única en móviles */
-    .intro-img-container .intro-img {
-        height: 300px !important;           /* Altura fija en móviles */
-        width: 100%;
-        object-fit: cover;                  /* Mantiene proporción cubriendo el área */
-        border-radius: 10px;
-    }
+  <!-- Decoración geométrica -->
+  <div class="absolute top-1/4 right-8 w-64 h-64 border border-white/5 rounded-full hidden lg:block"></div>
+  <div class="absolute top-1/3 right-16 w-40 h-40 border border-red-500/10 rounded-full hidden lg:block"></div>
 
-    .section-heading-lower {
-        font-size: 2rem !important;         /* Ajuste de título en móvil */
-    }
-}
+  <!-- Contenido hero -->
+  <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32 lg:py-0 w-full">
+    <div class="max-w-3xl">
 
-/* === Ajustes para Escritorio (Pantallas grandes) === */
-.intro {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-}
+      <!-- Badge live -->
+      <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/15 rounded-full px-4 py-1.5 mb-8">
+        <span class="w-2 h-2 bg-red-400 rounded-full pulse-dot"></span>
+        <span class="text-white/90 text-xs font-medium tracking-wide">Servicio activo · La Paz, Bolivia</span>
+      </div>
 
-/* Contenedor de la imagen única */
-.intro-img-container {
-    width: 100%;
-}
+      <!-- Título -->
+      <h1 class="ts mb-6 leading-none" style="font-family:'Poppins',sans-serif;">
+        <span class="block text-blood-400 text-lg sm:text-xl font-semibold mb-2 tracking-widest uppercase">Hemocentro</span>
+        <span class="block text-white text-5xl sm:text-6xl lg:text-7xl font-black">
+          {{ configuracion_portada.titulo_principal }}
+        </span>
+        <span class="block text-white/70 text-2xl sm:text-3xl font-semibold mt-2">
+          {{ configuracion_portada.subtitulo }}
+        </span>
+      </h1>
 
-.intro-img-container .intro-img {
-    height: 450px; /* Altura predeterminada (tablets/laptops pequeñas) */
-    width: 100%;
-    object-fit: cover;
-    border-radius: 10px;
-}
+      <p class="text-white/75 text-base sm:text-lg leading-relaxed mb-10 max-w-xl ts">
+        {{ configuracion_portada.descripcion }}
+      </p>
 
-@media (min-width: 992px) {
-    /* Texto encima de la imagen única en escritorio */
-    .intro-text {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        z-index: 10;
-        width: 60%;
-        max-width: 420px;
-        background: rgba(255, 255, 255, 0.9);
-        border-radius: 10px;
-        padding: 25px 30px;
-    }
+      <!-- CTAs -->
+      <div class="flex flex-col sm:flex-row gap-4">
+        <a href="{% url 'quiero_donar' %}"
+           class="inline-flex items-center justify-center gap-2 bg-blood-500 hover:bg-blood-600 text-white font-bold px-8 py-4 rounded-full text-sm transition-all hover:shadow-2xl hover:shadow-red-900/50 hover:-translate-y-1">
+          <i class="fa fa-heart"></i> Quiero donar sangre
+        </a>
+        <a href="{% url 'services' %}"
+           class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold px-8 py-4 rounded-full text-sm transition-all hover:-translate-y-1 backdrop-blur">
+          <i class="fa fa-stethoscope"></i> Nuestros servicios
+        </a>
+      </div>
 
-    /* Altura de la imagen en escritorio grande */
-    .intro-img-container .intro-img {
-        height: 520px;
-    }
-}
-</style>
-
-<section class="page-section clearfix">
-    <div class="container">
-        <div class="intro">
-
-            <div class="intro-img-container mb-3 mb-lg-0 rounded shadow">
-                <img src="{% static 'core/img/intro3.png' %}" class="intro-img d-block w-100 rounded" alt="Imagen de Introducción">
-            </div>
-
-            <div class="intro-text text-center bg-faded rounded shadow">
-                <h2 class="section-heading mb-4">
-                    <span class="section-heading-upper text-primary">transfusiones seguras</span>
-                    <span class="section-heading-lower">la sangre es vida</span>
-                </h2>
-                <p class="mb-3">COMPARTE LA VIDA, COMPÁRTELA A MENUDO</p>
-                <div class="intro-button mx-auto">
-                    <a class="btn btn-primary btn-xl" href="{% url 'store' %}">Visítanos</a>
-                </div>
-            </div>
-
+      <!-- Stats inline pequeños -->
+      <div class="flex flex-wrap gap-8 mt-12 pt-8 border-t border-white/10">
+        <div>
+          <div class="text-white font-black text-2xl" style="font-family:'Poppins',sans-serif;">+12 000</div>
+          <div class="text-white/50 text-xs mt-0.5">Donaciones anuales</div>
         </div>
+        <div>
+          <div class="text-white font-black text-2xl" style="font-family:'Poppins',sans-serif;">35+</div>
+          <div class="text-white/50 text-xs mt-0.5">Años de servicio</div>
+        </div>
+        <div>
+          <div class="text-white font-black text-2xl" style="font-family:'Poppins',sans-serif;">98%</div>
+          <div class="text-white/50 text-xs mt-0.5">Seguridad transfusional</div>
+        </div>
+      </div>
     </div>
+  </div>
+
+  <!-- Scroll arrow -->
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/40 animate-bounce">
+    <i class="fa fa-chevron-down text-xl"></i>
+  </div>
 </section>
 
-<section class="page-section cta">
-    <div class="container">
-        <div class="row">
-            <div class="col-xl-9 mx-auto">
-                <div class="cta-inner text-center rounded shadow">
-                    <h2 class="section-heading mb-4">
-                        <span class="section-heading-upper">Compromiso total</span>
-                        <span class="section-heading-lower">Garantizado</span>
-                    </h2>
-                    <p class="mb-0">Transfusión segura.</p>
-                </div>
-            </div>
-        </div>
+<!-- ═══════════════════════════════════════════════
+     BARRA DE ESTADÍSTICAS ANIMADAS
+═══════════════════════════════════════════════ -->
+<section class="relative py-14 overflow-hidden" style="background: linear-gradient(135deg, #6B0000 0%, #CC0000 50%, #8B0000 100%);">
+  <!-- Decoración -->
+  <div class="absolute inset-0 opacity-10">
+    <div class="absolute top-0 left-1/4 w-48 h-48 border border-white rounded-full -translate-y-1/2"></div>
+    <div class="absolute bottom-0 right-1/4 w-32 h-32 border border-white rounded-full translate-y-1/2"></div>
+  </div>
+
+  <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+
+      <div>
+        <div class="counter text-4xl lg:text-5xl font-black text-white" data-target="12000">0</div>
+        <div class="text-red-200 text-xs font-semibold uppercase tracking-widest mt-2">Donaciones anuales</div>
+      </div>
+      <div>
+        <div class="counter text-4xl lg:text-5xl font-black text-white" data-target="8500">0</div>
+        <div class="text-red-200 text-xs font-semibold uppercase tracking-widest mt-2">Pacientes atendidos</div>
+      </div>
+      <div>
+        <div class="counter text-4xl lg:text-5xl font-black text-white" data-target="35">0</div>
+        <div class="text-red-200 text-xs font-semibold uppercase tracking-widest mt-2">Años de servicio</div>
+      </div>
+      <div>
+        <div class="counter text-4xl lg:text-5xl font-black text-white" data-target="98">0</div>
+        <div class="text-red-200 text-xs font-semibold uppercase tracking-widest mt-2">% Seguridad</div>
+      </div>
+
     </div>
+  </div>
 </section>
+
+<!-- ═══════════════════════════════════════════════
+     SERVICIOS
+═══════════════════════════════════════════════ -->
+<section class="py-24 bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Encabezado -->
+    <div class="text-center mb-16">
+      <span class="inline-block bg-red-50 text-blood-500 text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-4">Qué hacemos</span>
+      <h2 class="text-4xl lg:text-5xl font-black text-gray-900 mb-4 leading-tight" style="font-family:'Poppins',sans-serif;">
+        Servicios especializados
+      </h2>
+      <p class="text-gray-500 max-w-2xl mx-auto">Atención de alta complejidad en medicina transfusional con estándares internacionales de calidad y seguridad.</p>
+    </div>
+
+    <!-- Grid de servicios -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+      <div class="card-lift group bg-gradient-to-br from-red-50 to-rose-50 rounded-2xl p-7 border border-red-100/50">
+        <div class="w-13 h-13 w-14 h-14 bg-white rounded-xl shadow-sm flex items-center justify-center mb-5 group-hover:bg-blood-500 transition-colors">
+          <i class="fa fa-flask text-2xl text-blood-500 group-hover:text-white transition-colors"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-900 mb-2">Laboratorio de Inmunohematología</h3>
+        <p class="text-gray-500 text-sm leading-relaxed">Determinación de grupos sanguíneos, pruebas de compatibilidad y anticuerpos irregulares.</p>
+        <a href="{% url 'services' %}" class="inline-flex items-center gap-1 mt-5 text-blood-500 text-xs font-semibold hover:text-blood-700 transition-colors">
+          Más información <i class="fa fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+
+      <div class="card-lift group bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-7 border border-blue-100/50">
+        <div class="w-14 h-14 bg-white rounded-xl shadow-sm flex items-center justify-center mb-5 group-hover:bg-blue-600 transition-colors">
+          <i class="fa fa-heartbeat text-2xl text-blue-600 group-hover:text-white transition-colors"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-900 mb-2">Medicina Transfusional</h3>
+        <p class="text-gray-500 text-sm leading-relaxed">Protocolos de transfusión segura para pacientes de toda la región con seguimiento clínico completo.</p>
+        <a href="{% url 'services' %}" class="inline-flex items-center gap-1 mt-5 text-blue-600 text-xs font-semibold hover:text-blue-800 transition-colors">
+          Más información <i class="fa fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+
+      <div class="card-lift group bg-gradient-to-br from-emerald-50 to-green-50 rounded-2xl p-7 border border-emerald-100/50">
+        <div class="w-14 h-14 bg-white rounded-xl shadow-sm flex items-center justify-center mb-5 group-hover:bg-emerald-600 transition-colors">
+          <i class="fa fa-medkit text-2xl text-emerald-600 group-hover:text-white transition-colors"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-900 mb-2">Banco de Hemocomponentes</h3>
+        <p class="text-gray-500 text-sm leading-relaxed">Almacenamiento y distribución de glóbulos rojos, plaquetas, plasma fresco congelado y crioprecipitados.</p>
+        <a href="{% url 'services' %}" class="inline-flex items-center gap-1 mt-5 text-emerald-600 text-xs font-semibold hover:text-emerald-800 transition-colors">
+          Más información <i class="fa fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+
+      <div class="card-lift group bg-gradient-to-br from-purple-50 to-violet-50 rounded-2xl p-7 border border-purple-100/50">
+        <div class="w-14 h-14 bg-white rounded-xl shadow-sm flex items-center justify-center mb-5 group-hover:bg-purple-600 transition-colors">
+          <i class="fa fa-shield text-2xl text-purple-600 group-hover:text-white transition-colors"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-900 mb-2">Tamizaje Serológico</h3>
+        <p class="text-gray-500 text-sm leading-relaxed">Cribado exhaustivo de enfermedades infecciosas (VIH, Hepatitis, Chagas, Sífilis, HTLV) en cada donación.</p>
+        <a href="{% url 'services' %}" class="inline-flex items-center gap-1 mt-5 text-purple-600 text-xs font-semibold hover:text-purple-800 transition-colors">
+          Más información <i class="fa fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+
+      <div class="card-lift group bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-7 border border-amber-100/50">
+        <div class="w-14 h-14 bg-white rounded-xl shadow-sm flex items-center justify-center mb-5 group-hover:bg-amber-500 transition-colors">
+          <i class="fa fa-users text-2xl text-amber-600 group-hover:text-white transition-colors"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-900 mb-2">Programa de Donantes</h3>
+        <p class="text-gray-500 text-sm leading-relaxed">Captación y fidelización de donantes voluntarios de sangre con seguimiento médico y educación continua.</p>
+        <a href="{% url 'store' %}" class="inline-flex items-center gap-1 mt-5 text-amber-600 text-xs font-semibold hover:text-amber-800 transition-colors">
+          Quiero donar <i class="fa fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+
+      <div class="card-lift group bg-gradient-to-br from-teal-50 to-cyan-50 rounded-2xl p-7 border border-teal-100/50">
+        <div class="w-14 h-14 bg-white rounded-xl shadow-sm flex items-center justify-center mb-5 group-hover:bg-teal-600 transition-colors">
+          <i class="fa fa-check-circle text-2xl text-teal-600 group-hover:text-white transition-colors"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-900 mb-2">Control de Calidad</h3>
+        <p class="text-gray-500 text-sm leading-relaxed">Monitoreo continuo de procesos, equipos y resultados para garantizar el cumplimiento de estándares internacionales.</p>
+        <a href="{% url 'services' %}" class="inline-flex items-center gap-1 mt-5 text-teal-600 text-xs font-semibold hover:text-teal-800 transition-colors">
+          Más información <i class="fa fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     MISIÓN — imagen + texto
+═══════════════════════════════════════════════ -->
+<section class="py-24 bg-gray-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+      <!-- Imagen -->
+      <div class="relative order-2 lg:order-1">
+        <div class="aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl">
+          {% if configuracion_portada.imagen_mision %}
+            <img src="{{ configuracion_portada.imagen_mision.url }}"
+                 alt="Banco de Sangre"
+                 class="w-full h-full object-cover">
+          {% else %}
+            <img src="{% static 'core/img/intro1.png' %}"
+                 alt="Banco de Sangre"
+                 class="w-full h-full object-cover">
+          {% endif %}
+        </div>
+        <!-- Badge flotante -->
+        <div class="absolute -bottom-6 -right-4 lg:-right-8 bg-white rounded-2xl shadow-xl p-5 flex items-center gap-4 border border-gray-100">
+          <div class="w-12 h-12 bg-blood-500 rounded-full flex items-center justify-center shadow-lg shadow-red-900/30 flex-shrink-0">
+            <i class="fa fa-tint text-white text-lg"></i>
+          </div>
+          <div>
+            <div class="text-gray-400 text-[10px] uppercase tracking-widest font-semibold">Cada donación</div>
+            <div class="text-gray-900 text-lg font-black leading-tight" style="font-family:'Poppins',sans-serif;">Salva 3 vidas</div>
+          </div>
+        </div>
+        <!-- Decoración -->
+        <div class="absolute -top-4 -left-4 w-24 h-24 bg-blood-500/10 rounded-2xl -z-10"></div>
+      </div>
+
+      <!-- Texto -->
+      <div class="order-1 lg:order-2">
+        <span class="inline-block bg-red-50 text-blood-500 text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-6">Nuestra misión</span>
+        <h2 class="text-4xl lg:text-5xl font-black text-gray-900 mb-6 leading-tight" style="font-family:'Poppins',sans-serif;">
+          La sangre que salva
+          <span class="text-blood-500"> vive en ti</span>
+        </h2>
+        <p class="text-gray-500 leading-relaxed mb-8">
+          El Banco de Sangre del Hospital de Clínicas es el centro de referencia departamental de La Paz. Trabajamos con los más exigentes estándares de calidad para garantizar transfusiones seguras y salvar vidas cada día.
+        </p>
+
+        <ul class="space-y-3 mb-10">
+          <li class="flex items-center gap-3 text-gray-700 text-sm">
+            <span class="w-6 h-6 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <i class="fa fa-check text-blood-500 text-[10px]"></i>
+            </span>
+            Procesos certificados bajo estándares internacionales
+          </li>
+          <li class="flex items-center gap-3 text-gray-700 text-sm">
+            <span class="w-6 h-6 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <i class="fa fa-check text-blood-500 text-[10px]"></i>
+            </span>
+            Personal médico especializado en hematología
+          </li>
+          <li class="flex items-center gap-3 text-gray-700 text-sm">
+            <span class="w-6 h-6 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <i class="fa fa-check text-blood-500 text-[10px]"></i>
+            </span>
+            Tecnología de última generación en tamizaje serológico
+          </li>
+          <li class="flex items-center gap-3 text-gray-700 text-sm">
+            <span class="w-6 h-6 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <i class="fa fa-check text-blood-500 text-[10px]"></i>
+            </span>
+            Atención de emergencias las 24 horas, 7 días a la semana
+          </li>
+        </ul>
+
+        <div class="flex flex-col sm:flex-row gap-4">
+          <a href="{% url 'store' %}"
+             class="inline-flex items-center justify-center gap-2 bg-blood-500 hover:bg-blood-600 text-white font-bold px-7 py-3.5 rounded-full text-sm transition-all hover:shadow-xl hover:shadow-red-900/30 hover:-translate-y-0.5">
+            <i class="fa fa-heart"></i> Ser donante
+          </a>
+          <a href="{% url 'about' %}"
+             class="inline-flex items-center justify-center gap-2 border-2 border-gray-200 text-gray-700 hover:border-blood-500 hover:text-blood-500 font-semibold px-7 py-3.5 rounded-full text-sm transition-all">
+            <i class="fa fa-book"></i> Nuestra historia
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     BANNER — DONAR CTA
+═══════════════════════════════════════════════ -->
+<section class="relative py-24 overflow-hidden">
+  <div class="absolute inset-0" style="background: linear-gradient(135deg, #0a0f1a 0%, #3d0000 50%, #0a0f1a 100%);"></div>
+
+  <!-- Decoraciones -->
+  <div class="absolute top-0 right-0 w-96 h-96 bg-blood-500/8 rounded-full -translate-y-1/2 translate-x-1/4 blur-3xl"></div>
+  <div class="absolute bottom-0 left-0 w-80 h-80 bg-blood-500/8 rounded-full translate-y-1/2 -translate-x-1/4 blur-3xl"></div>
+  <div class="absolute inset-0 opacity-5">
+    <div class="absolute top-8 left-8 w-32 h-32 border border-white rounded-full"></div>
+    <div class="absolute top-16 left-20 w-16 h-16 border border-white rounded-full"></div>
+    <div class="absolute bottom-8 right-8 w-48 h-48 border border-white rounded-full"></div>
+  </div>
+
+  <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <div class="w-16 h-16 bg-blood-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-red-900/60">
+      <i class="fa fa-tint text-white text-2xl"></i>
+    </div>
+    <h2 class="text-white text-4xl lg:text-5xl font-black mb-6 leading-tight" style="font-family:'Poppins',sans-serif;">
+      ¿Puedes donar hoy?
+    </h2>
+    <p class="text-gray-300 text-lg mb-10 max-w-2xl mx-auto leading-relaxed">
+      Tu donación de sangre puede salvar hasta 3 vidas. El proceso es seguro, rápido y voluntario. Únete al movimiento que mantiene vivo nuestro sistema de salud.
+    </p>
+    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+      <a href="{% url 'store' %}"
+         class="inline-flex items-center justify-center gap-2 bg-blood-500 hover:bg-blood-600 text-white font-bold px-10 py-4 rounded-full text-sm transition-all hover:shadow-2xl hover:shadow-red-900/60 hover:-translate-y-1">
+        <i class="fa fa-calendar"></i> Agendar mi donación
+      </a>
+      <a href="{% url 'about' %}"
+         class="inline-flex items-center justify-center gap-2 border border-white/25 text-white hover:bg-white/10 font-semibold px-10 py-4 rounded-full text-sm transition-all hover:-translate-y-1">
+        <i class="fa fa-question-circle"></i> Requisitos para donar
+      </a>
+    </div>
+  </div>
+</section>
+
+{% block extra_js %}
+<script>
+// Animated counters al hacer scroll
+(function() {
+  var animated = false;
+  function runCounters() {
+    if (animated) return;
+    animated = true;
+    document.querySelectorAll('.counter').forEach(function(el) {
+      var target = parseInt(el.getAttribute('data-target'));
+      var duration = 1800;
+      var startTime = null;
+      function step(ts) {
+        if (!startTime) startTime = ts;
+        var progress = Math.min((ts - startTime) / duration, 1);
+        var ease = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+        el.textContent = Math.floor(ease * target).toLocaleString('es');
+        if (progress < 1) requestAnimationFrame(step);
+        else el.textContent = target.toLocaleString('es');
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  var statsEl = document.querySelector('.counter');
+  if (statsEl && 'IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function(entries) {
+      if (entries[0].isIntersecting) { runCounters(); obs.disconnect(); }
+    }, { threshold: 0.3 });
+    obs.observe(statsEl);
+  }
+})();
+</script>
+{% endblock %}
 
 {% endblock %}

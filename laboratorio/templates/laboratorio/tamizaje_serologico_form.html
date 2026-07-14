@@ -29,13 +29,8 @@
 
   .info-value {
     font-size: 14px;
-  }
-
-  @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
+    font-weight: 600;
+    color: #1a2b3c;
   }
 </style>
 {% endblock %}
@@ -258,22 +253,24 @@
 
           <hr>
 
-          <a href="{% url 'laboratorio:tamizaje_serologico_panel' %}" class="btn btn-secondary">
-            <i class="fa fa-arrow-left"></i>
-            Volver
-          </a>
-
-          <button type="button" id="btn_abrir_confirmacion" class="btn btn-success">
-            <i class="fa fa-save"></i>
-            Guardar Tamizaje Serológico
-          </button>
-
-          {% if etapa_actual_rechazo %}
-            <a href="{% url 'rechazos:rechazo_donante_crear' donacion.id etapa_actual_rechazo.id %}" class="btn btn-danger">
-              <i class="fa fa-times"></i>
-              Rechazo
+          <div class="banco-form-actions">
+            <a href="{% url 'laboratorio:tamizaje_serologico_panel' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i>
+              Volver
             </a>
-          {% endif %}
+
+            <button type="button" id="btn_abrir_confirmacion" class="btn btn-success">
+              <i class="fa fa-save"></i>
+              Guardar Tamizaje Serológico
+            </button>
+
+            {% if etapa_actual_rechazo %}
+              <a href="{% url 'rechazos:rechazo_donante_crear' donacion.id etapa_actual_rechazo.id %}" class="btn btn-danger">
+                <i class="fa fa-times"></i>
+                Rechazo
+              </a>
+            {% endif %}
+          </div>
 
         </form>
 

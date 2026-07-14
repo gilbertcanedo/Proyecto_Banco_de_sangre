@@ -1,0 +1,77 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-8 col-sm-12 form-box-centrado">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-user"></i> Mi Perfil</h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="row">
+          <div class="col-md-6 col-sm-12">
+            <span class="info-label" style="font-weight:bold; text-transform:uppercase; font-size:12px; color:#2A3F54; display:block;">Usuario</span>
+            <span class="info-value">{{ request.user.username }}</span>
+          </div>
+          <div class="col-md-6 col-sm-12">
+            <span class="info-label" style="font-weight:bold; text-transform:uppercase; font-size:12px; color:#2A3F54; display:block;">Nombre completo</span>
+            <span class="info-value">
+              {{ request.user.first_name }} {{ request.user.last_name }}
+              {% if not request.user.first_name and not request.user.last_name %}—{% endif %}
+            </span>
+          </div>
+          <div class="col-md-6 col-sm-12" style="margin-top:15px;">
+            <span class="info-label" style="font-weight:bold; text-transform:uppercase; font-size:12px; color:#2A3F54; display:block;">Correo</span>
+            <span class="info-value">{{ request.user.email|default:"—" }}</span>
+          </div>
+
+          {% if personal %}
+            <div class="col-md-6 col-sm-12" style="margin-top:15px;">
+              <span class="info-label" style="font-weight:bold; text-transform:uppercase; font-size:12px; color:#2A3F54; display:block;">Cargo</span>
+              <span class="info-value">{{ personal.cargo|default:"—" }}</span>
+            </div>
+            <div class="col-md-6 col-sm-12" style="margin-top:15px;">
+              <span class="info-label" style="font-weight:bold; text-transform:uppercase; font-size:12px; color:#2A3F54; display:block;">Iniciales</span>
+              <span class="info-value">{{ personal.iniciales|default:"—" }}</span>
+            </div>
+          {% else %}
+            <div class="col-md-12" style="margin-top:15px;">
+              <div class="alert alert-warning" style="font-size:13px;">
+                Este usuario no tiene un Personal Responsable asociado.
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="col-md-12" style="margin-top:15px;">
+            <span class="info-label" style="font-weight:bold; text-transform:uppercase; font-size:12px; color:#2A3F54; display:block;">Roles</span>
+            {% for g in request.user.groups.all %}
+              <span class="badge badge-info">{{ g.name }}</span>
+            {% empty %}
+              <span class="text-muted">Sin roles asignados</span>
+            {% endfor %}
+            {% if request.user.is_superuser %}
+              <span class="badge badge-danger">SUPERUSUARIO</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="banco-actions" style="margin-top:25px;">
+          <a href="{% url 'password_change' %}" class="btn btn-primary">
+            <i class="fa fa-key"></i> Cambiar Contraseña
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

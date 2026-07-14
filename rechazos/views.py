@@ -3,20 +3,26 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from panel.utils.permisos import requiere_permiso
+from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 
 from base.models import Etapa
 from procesos.models import Donacion
-from rechazos.models import PosibleRechazo, RechazoDonante, NivelRechazo
+from rechazos.models import (
+    PosibleRechazo, RechazoDonante, NivelRechazo,
+    MotivoBaja, BajaHemocomponente,
+)
 from procesos.services.rechazo_service import rechazar_donacion_desde_etapa
 from django.http import JsonResponse
 from rechazos.models import ClaseRechazo
-from .forms import PosibleRechazoForm, RechazoDonanteForm
+from .forms import PosibleRechazoForm, RechazoDonanteForm, MotivoBajaForm, AnulacionBajaForm
 
 
 
 @login_required
+@requiere_permiso('rechazos:rechazo_donante_listar')
 def rechazo_donante_crear(request, donacion_id, etapa_id):
     donacion = get_object_or_404(
         Donacion.objects.select_related(
@@ -86,6 +92,7 @@ def rechazo_donante_crear(request, donacion_id, etapa_id):
 
 
 @login_required
+@requiere_permiso('rechazos:rechazo_donante_listar')
 def rechazo_donante_listar(request):
     fecha_inicio = request.GET.get("fecha_inicio")
     fecha_fin = request.GET.get("fecha_fin")
@@ -127,7 +134,7 @@ def posible_rechazo_crear_ajax(request, etapa_id):
 
     descripcion = request.POST.get("descripcion", "").strip()
     caracteristica = request.POST.get("caracteristica", "").strip()
-    tiempo_retorno_dias = request.POST.get("tiempo_retorno_dias") or None
+    tiempo_retorno_dias_raw = request.POST.get("tiempo_retorno_dias") or None
     clase_rechazo_id = request.POST.get("clase_rechazo_id")
     nivel_rechazo_id = request.POST.get("nivel_rechazo_id")
 
@@ -149,6 +156,28 @@ def posible_rechazo_crear_ajax(request, etapa_id):
             "error": "Debe seleccionar el nivel de rechazo."
         }, status=400)
 
+    try:
+        clase_rechazo_id = int(clase_rechazo_id)
+        nivel_rechazo_id = int(nivel_rechazo_id)
+        tiempo_retorno_dias = int(tiempo_retorno_dias_raw) if tiempo_retorno_dias_raw else None
+    except (TypeError, ValueError):
+        return JsonResponse({
+            "ok": False,
+            "error": "Datos inválidos para clase, nivel o días de retorno."
+        }, status=400)
+
+    if not ClaseRechazo.objects.filter(id=clase_rechazo_id).exists():
+        return JsonResponse({
+            "ok": False,
+            "error": "La clase de rechazo seleccionada no existe."
+        }, status=400)
+
+    if not NivelRechazo.objects.filter(id=nivel_rechazo_id).exists():
+        return JsonResponse({
+            "ok": False,
+            "error": "El nivel de rechazo seleccionado no existe."
+        }, status=400)
+
     posible_rechazo = PosibleRechazo.objects.create(
         clase_rechazo_fk_id=clase_rechazo_id,
         descripcion=descripcion,
@@ -163,15 +192,16 @@ def posible_rechazo_crear_ajax(request, etapa_id):
         "ok": True,
         "id": posible_rechazo.id,
         "descripcion": posible_rechazo.descripcion,
+        "nivel_rechazo_id": posible_rechazo.nivel_rechazo_fk_id,
+        "nivel_rechazo_nombre": str(posible_rechazo.nivel_rechazo_fk),
         "caracteristica": posible_rechazo.caracteristica or "",
-        "tiempo": posible_rechazo.tiempo_retorno_dias or "",
-        "nivel_id": posible_rechazo.nivel_rechazo_fk_id,
-        "nivel_nombre": str(posible_rechazo.nivel_rechazo_fk),
-        "clase_nombre": str(posible_rechazo.clase_rechazo_fk),
+        "tiempo_retorno_dias": posible_rechazo.tiempo_retorno_dias or "",
+        "etapa_id": posible_rechazo.etapa_fk_id,
     })
 
 
 @login_required
+@requiere_permiso('rechazos:rechazo_donante_listar')
 def rechazo_donante_editar(request, pk):
     rechazo = get_object_or_404(
         RechazoDonante.objects.select_related(
@@ -208,6 +238,7 @@ def rechazo_donante_editar(request, pk):
 
 
 @login_required
+@requiere_permiso('rechazos:posible_rechazo_listar')
 def posible_rechazo_listar(request):
     posibles = PosibleRechazo.objects.select_related(
         "clase_rechazo_fk",
@@ -228,6 +259,7 @@ def posible_rechazo_listar(request):
 
 
 @login_required
+@requiere_permiso('rechazos:posible_rechazo_listar')
 def posible_rechazo_crear(request):
     if request.method == "POST":
         form = PosibleRechazoForm(request.POST)
@@ -254,6 +286,7 @@ def posible_rechazo_crear(request):
 
 
 @login_required
+@requiere_permiso('rechazos:posible_rechazo_listar')
 def posible_rechazo_editar(request, pk):
     posible = get_object_or_404(PosibleRechazo, pk=pk)
 
@@ -279,3 +312,208 @@ def posible_rechazo_editar(request, pk):
             "boton": "Guardar Cambios"
         }
     )
+
+
+# ── Motivos de Baja ──────────────────────────────────────────────────────────
+
+@login_required
+@requiere_permiso('rechazos:motivo_baja_listar')
+def motivo_baja_listar(request):
+    motivos = MotivoBaja.objects.all().order_by("nombre")
+    return render(request, "rechazos/motivo_baja_list.html", {"motivos": motivos})
+
+
+@login_required
+@requiere_permiso('rechazos:motivo_baja_listar')
+def motivo_baja_crear(request):
+    if request.method == "POST":
+        form = MotivoBajaForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Motivo de baja creado correctamente.")
+            return redirect("rechazos:motivo_baja_listar")
+        messages.error(request, "Revise los datos del formulario.")
+    else:
+        form = MotivoBajaForm()
+    return render(request, "rechazos/motivo_baja_form.html", {
+        "form": form, "titulo": "Nuevo Motivo de Baja", "boton": "Guardar"
+    })
+
+
+@login_required
+@requiere_permiso('rechazos:motivo_baja_listar')
+def motivo_baja_editar(request, pk):
+    motivo = get_object_or_404(MotivoBaja, pk=pk)
+    if request.method == "POST":
+        form = MotivoBajaForm(request.POST, instance=motivo)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Motivo de baja actualizado correctamente.")
+            return redirect("rechazos:motivo_baja_listar")
+        messages.error(request, "Revise los datos del formulario.")
+    else:
+        form = MotivoBajaForm(instance=motivo)
+    return render(request, "rechazos/motivo_baja_form.html", {
+        "form": form, "titulo": "Editar Motivo de Baja", "boton": "Guardar Cambios"
+    })
+
+
+# ── Baja de Hemocomponentes ──────────────────────────────────────────────────
+
+@login_required
+@requiere_permiso('rechazos:baja_panel')
+def baja_panel(request):
+    motivos = MotivoBaja.objects.all().order_by("nombre")
+    codigo_inicial = request.GET.get("codigo", "")
+    return render(request, "rechazos/baja_panel.html", {
+        "motivos": motivos,
+        "codigo_inicial": codigo_inicial,
+    })
+
+
+@login_required
+def baja_buscar_codigo_ajax(request):
+    if request.headers.get("X-Requested-With") != "XMLHttpRequest":
+        return JsonResponse({"ok": False, "error": "Petición no válida."}, status=400)
+
+    from rechazos.services.baja_hemocomponente_service import buscar_unidad_por_codigo_baja
+
+    codigo = request.GET.get("codigo", "").strip()
+
+    try:
+        tipo, objeto, inv = buscar_unidad_por_codigo_baja(codigo)
+    except (ValueError, ValidationError) as e:
+        return JsonResponse({"ok": False, "error": str(e)})
+
+    if not inv:
+        return JsonResponse({"ok": False, "error": "La unidad no tiene registro en inventario."})
+
+    estado_nombre = inv.estado_inventario_fk.nombre_estado
+    estados_bloqueantes = {"DISTRIBUIDO", "ENTREGADO A PACIENTE", "DADO DE BAJA", "RECHAZADO"}
+    if estado_nombre in estados_bloqueantes:
+        return JsonResponse({
+            "ok": False,
+            "error": f"La unidad ya no está disponible (estado: {estado_nombre})."
+        })
+
+    if tipo == "bolsa_hija":
+        hemoc = str(objeto.tipo_hemocomponente_fk)
+        grupo = str(objeto.id_grupo_sanguineo) if objeto.id_grupo_sanguineo else "-"
+        volumen = str(objeto.volumen_fk)
+        vencimiento = str(objeto.fecha_vencimiento)
+    else:
+        hemoc = str(objeto.tipo_hemocomponente)
+        grupo = str(objeto.id_grupo_sanguineo) if objeto.id_grupo_sanguineo else "-"
+        volumen = str(objeto.volumen)
+        vencimiento = str(objeto.fecha_vencimiento)
+
+    return JsonResponse({
+        "ok": True,
+        "tipo": tipo,
+        "codigo": codigo,
+        "hemocomponente": hemoc,
+        "grupo": grupo,
+        "volumen": volumen,
+        "vencimiento": vencimiento,
+        "estado": estado_nombre,
+    })
+
+
+@login_required
+@requiere_permiso('rechazos:baja_panel')
+def baja_registrar(request):
+    if request.method != "POST":
+        return redirect("rechazos:baja_panel")
+
+    from rechazos.services.baja_hemocomponente_service import (
+        buscar_unidad_por_codigo_baja, dar_de_baja_unidad
+    )
+
+    codigo = request.POST.get("codigo", "").strip()
+    motivo_baja_id = request.POST.get("motivo_baja_id")
+    observacion = request.POST.get("observacion", "").strip()
+
+    if not codigo or not motivo_baja_id:
+        messages.error(request, "Debe escanear una unidad y seleccionar el motivo de baja.")
+        return redirect("rechazos:baja_panel")
+
+    try:
+        motivo_baja = MotivoBaja.objects.get(pk=motivo_baja_id)
+    except MotivoBaja.DoesNotExist:
+        messages.error(request, "Motivo de baja no válido.")
+        return redirect("rechazos:baja_panel")
+
+    try:
+        tipo, objeto, _ = buscar_unidad_por_codigo_baja(codigo)
+        dar_de_baja_unidad(
+            tipo=tipo,
+            objeto=objeto,
+            motivo_baja=motivo_baja,
+            observacion=observacion or None,
+        )
+        messages.success(request, f"Unidad {codigo} dada de baja correctamente.")
+    except (ValueError, ValidationError) as e:
+        messages.error(request, str(e))
+
+    return redirect("rechazos:baja_panel")
+
+
+@login_required
+@requiere_permiso('rechazos:baja_listar')
+def baja_listar(request):
+    fecha_inicio = request.GET.get("fecha_inicio")
+    fecha_fin = request.GET.get("fecha_fin")
+
+    qs = BajaHemocomponente.objects.select_related(
+        "motivo_baja_fk",
+        "bolsa_hija_fk__tipo_hemocomponente_fk",
+        "bolsa_hija_fk__id_grupo_sanguineo",
+        "inventario_pediatrico_fk__tipo_hemocomponente",
+        "inventario_pediatrico_fk__id_grupo_sanguineo",
+        "inventario_lavado_fk__tipo_hemocomponente",
+        "inventario_lavado_fk__id_grupo_sanguineo",
+        "inventario_str_fk__tipo_hemocomponente",
+        "inventario_str_fk__id_grupo_sanguineo",
+    ).prefetch_related("anulaciones").order_by("-fecha_baja")
+
+    if fecha_inicio:
+        qs = qs.filter(fecha_baja__date__gte=fecha_inicio)
+    if fecha_fin:
+        qs = qs.filter(fecha_baja__date__lte=fecha_fin)
+
+    return render(request, "rechazos/baja_list.html", {
+        "bajas": qs,
+        "fecha_inicio": fecha_inicio or "",
+        "fecha_fin": fecha_fin or "",
+    })
+
+
+@login_required
+@requiere_permiso('rechazos:baja_listar')
+def baja_anular(request, baja_id):
+    if request.method != "POST":
+        return redirect("rechazos:baja_listar")
+
+    from rechazos.services.baja_hemocomponente_service import anular_baja
+
+    baja = get_object_or_404(BajaHemocomponente, pk=baja_id)
+    form = AnulacionBajaForm(request.POST)
+
+    if not form.is_valid():
+        messages.error(request, "Debe indicar el motivo de anulación.")
+        return redirect("rechazos:baja_listar")
+
+    try:
+        anular_baja(
+            baja=baja,
+            motivo_anulacion=form.cleaned_data["motivo_anulacion"],
+        )
+        messages.success(
+            request,
+            f"Baja anulada. La unidad fue devuelta a EN ALMACEN. "
+            f"Requiere nueva ubicación física."
+        )
+    except (ValueError, ValidationError) as e:
+        messages.error(request, str(e))
+
+    return redirect("rechazos:baja_listar")

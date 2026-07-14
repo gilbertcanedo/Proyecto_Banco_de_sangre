@@ -1,0 +1,34 @@
+{% extends 'panel/index_master.html' %}
+{% block content %}
+<div class="row">
+  <div class="col-md-7 col-md-offset-2 col-sm-12">
+    <div class="x_panel">
+      <div class="x_title">
+        <h2><i class="fa fa-tag"></i> {{ titulo }}</h2>
+        <div class="clearfix"></div>
+      </div>
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group">
+            <label>{{ form.nombre.label }}</label>
+            {{ form.nombre }}
+          </div>
+          <div class="form-group">
+            <label>{{ form.caracteristica.label }}</label>
+            {{ form.caracteristica }}
+          </div>
+          <hr>
+          <button type="submit" class="btn btn-success btn-sm">
+            <i class="fa fa-save"></i> Guardar
+          </button>
+          <a href="{% url 'despachos_pacientes:tipo_paciente_listar' %}" class="btn btn-default btn-sm">
+            <i class="fa fa-arrow-left"></i> Cancelar
+          </a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

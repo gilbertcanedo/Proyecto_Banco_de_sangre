@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acceso al Portal — Medicina Transfusional</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:    #C0392B;
+      --red-dk: #922b21;
+      --navy:   #1a2640;
+      --white:  #ffffff;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      background: var(--navy);
+      overflow: hidden;
+    }
+
+    /* ── PANEL IZQUIERDO — decorativo ─────────────── */
+    .side-panel {
+      flex: 1;
+      background: linear-gradient(160deg, #0d1b2a 0%, #1a2640 50%, #1c1020 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 4rem 3.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .side-panel::before {
+      content: '';
+      position: absolute;
+      top: -120px; right: -120px;
+      width: 420px; height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(192,57,43,.18) 0%, transparent 70%);
+    }
+    .side-panel::after {
+      content: '';
+      position: absolute;
+      bottom: -80px; left: -80px;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(44,62,80,.6) 0%, transparent 70%);
+    }
+    .side-logo {
+      display: flex; align-items: center; gap: 1rem; margin-bottom: 3.5rem; position: relative; z-index: 1;
+    }
+    .side-logo .drop {
+      width: 52px; height: 52px;
+      background: linear-gradient(135deg, var(--red-dk), var(--red));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; color: #fff;
+      box-shadow: 0 0 30px rgba(192,57,43,.5);
+    }
+    .side-logo-text h2 { color: #fff; font-size: 1rem; font-weight: 700; line-height: 1.2; }
+    .side-logo-text small { color: rgba(255,255,255,.5); font-size: .72rem; }
+
+    .side-heading {
+      position: relative; z-index: 1;
+    }
+    .side-heading .eyebrow {
+      color: var(--red); font-size: .72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .12em; margin-bottom: .75rem;
+    }
+    .side-heading h1 {
+      color: #fff; font-size: 2.4rem; font-weight: 800; line-height: 1.1;
+      margin-bottom: 1.25rem;
+    }
+    .side-heading p {
+      color: rgba(255,255,255,.55); font-size: .9rem; line-height: 1.65; max-width: 360px;
+    }
+
+    .side-features {
+      margin-top: 2.5rem; position: relative; z-index: 1;
+      display: flex; flex-direction: column; gap: .85rem;
+    }
+    .feat {
+      display: flex; align-items: center; gap: .85rem; color: rgba(255,255,255,.75); font-size: .82rem;
+    }
+    .feat-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: rgba(192,57,43,.18); border: 1px solid rgba(192,57,43,.25);
+      display: flex; align-items: center; justify-content: center;
+      color: #e67373; font-size: .82rem; flex-shrink: 0;
+    }
+
+    /* ── PANEL DERECHO — formulario ───────────────── */
+    .login-panel {
+      width: 440px;
+      flex-shrink: 0;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 3rem 2.75rem;
+    }
+
+    .lp-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: #fff0f0; color: var(--red-dk);
+      border: 1px solid #f7c5c5; border-radius: 20px;
+      padding: .3rem .85rem; font-size: .73rem; font-weight: 700;
+      margin-bottom: 1.75rem; align-self: flex-start;
+    }
+    .lp-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+
+    .lp-title { font-size: 1.6rem; font-weight: 800; color: var(--navy); margin-bottom: .35rem; }
+    .lp-sub   { font-size: .85rem; color: #718096; margin-bottom: 2rem; }
+
+    .form-group { display: flex; flex-direction: column; gap: .4rem; margin-bottom: 1.25rem; }
+    .form-group label {
+      font-size: .75rem; font-weight: 700; color: #4a5568;
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+    .input-wrap { position: relative; }
+    .input-wrap i {
+      position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+      color: #a0aec0; font-size: .9rem;
+    }
+    .form-input {
+      width: 100%;
+      padding: .8rem 1rem .8rem 2.75rem;
+      border: 1.5px solid #e2e8f0; border-radius: 10px;
+      font-family: inherit; font-size: .95rem; color: var(--navy);
+      outline: none; transition: border-color .2s, box-shadow .2s;
+      background: #f9fafb;
+    }
+    .form-input:focus {
+      border-color: var(--red); background: #fff;
+      box-shadow: 0 0 0 3px rgba(192,57,43,.12);
+    }
+    .form-input::placeholder { color: #bcc5d1; }
+
+    .error-msg {
+      background: #fff5f5; border: 1px solid #fed7d7;
+      border-radius: 8px; padding: .75rem 1rem;
+      color: #c53030; font-size: .82rem;
+      display: flex; align-items: center; gap: .6rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: .9rem;
+      background: linear-gradient(135deg, var(--red-dk), var(--red));
+      color: #fff; border: none; border-radius: 10px;
+      font-family: inherit; font-size: .95rem; font-weight: 700;
+      cursor: pointer; transition: all .2s;
+      box-shadow: 0 4px 15px rgba(192,57,43,.35);
+      display: flex; align-items: center; justify-content: center; gap: .6rem;
+    }
+    .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(192,57,43,.45); }
+    .btn-submit:active { transform: translateY(0); }
+
+    .lp-note {
+      margin-top: 1.75rem; text-align: center;
+      font-size: .75rem; color: #a0aec0; line-height: 1.6;
+    }
+    .lp-note a { color: var(--red); text-decoration: none; font-weight: 600; }
+    .lp-note a:hover { text-decoration: underline; }
+
+    .lp-divider {
+      display: flex; align-items: center; gap: .75rem;
+      margin: 1.5rem 0; color: #cbd5e0; font-size: .75rem;
+    }
+    .lp-divider::before, .lp-divider::after {
+      content: ''; flex: 1; height: 1px; background: #e2e8f0;
+    }
+
+    @media (max-width: 780px) {
+      body { flex-direction: column; overflow: auto; }
+      .side-panel { display: none; }
+      .login-panel { width: 100%; min-height: 100vh; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- PANEL IZQUIERDO -->
+<div class="side-panel">
+  <div class="side-logo">
+    <div class="drop"><i class="fas fa-tint"></i></div>
+    <div class="side-logo-text">
+      <h2>Banco de Sangre</h2>
+      <small>Hospital de Clínicas · La Paz</small>
+    </div>
+  </div>
+
+  <div class="side-heading">
+    <p class="eyebrow">Portal de Acceso</p>
+    <h1>Medicina<br>Transfusional</h1>
+    <p>Consulte en tiempo real las unidades de hemocomponentes distribuidas a su unidad, con filtros por fecha y descarga en Excel.</p>
+  </div>
+
+  <div class="side-features">
+    <div class="feat">
+      <div class="feat-icon"><i class="fas fa-calendar-alt"></i></div>
+      <span>Consulta por rango de fechas</span>
+    </div>
+    <div class="feat">
+      <div class="feat-icon"><i class="fas fa-tint"></i></div>
+      <span>Detalle por tipo de hemocomponente y grupo sanguíneo</span>
+    </div>
+    <div class="feat">
+      <div class="feat-icon"><i class="fas fa-file-excel"></i></div>
+      <span>Descarga de reportes en Excel</span>
+    </div>
+    <div class="feat">
+      <div class="feat-icon"><i class="fas fa-shield-alt"></i></div>
+      <span>Acceso de solo lectura — veedor</span>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL DERECHO — FORMULARIO -->
+<div class="login-panel">
+  <div class="lp-badge">Portal Transfusional</div>
+
+  <h2 class="lp-title">Bienvenido</h2>
+  <p class="lp-sub">Ingrese sus credenciales para acceder al portal de su unidad.</p>
+
+  {% if error %}
+  <div class="error-msg">
+    <i class="fas fa-exclamation-circle"></i>
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-group">
+      <label>Usuario</label>
+      <div class="input-wrap">
+        <i class="fas fa-user"></i>
+        <input type="text"
+               name="username"
+               class="form-input"
+               placeholder="Nombre de usuario"
+               autocomplete="username"
+               autofocus
+               value="{{ request.POST.username|default:'' }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Contraseña</label>
+      <div class="input-wrap">
+        <i class="fas fa-lock"></i>
+        <input type="password"
+               name="password"
+               class="form-input"
+               placeholder="Contraseña"
+               autocomplete="current-password">
+      </div>
+    </div>
+
+    <button type="submit" class="btn-submit">
+      <i class="fas fa-sign-in-alt"></i>
+      Acceder al Portal
+    </button>
+  </form>
+
+  <div class="lp-divider">acceso institucional</div>
+
+  <p class="lp-note">
+    ¿Es personal del Banco de Sangre?
+    <a href="{% url 'login' %}">Ingrese aquí al sistema interno</a><br>
+    <span style="margin-top:.4rem;display:block;">Las credenciales son asignadas por el administrador del sistema.</span>
+  </p>
+</div>
+
+</body>
+</html>

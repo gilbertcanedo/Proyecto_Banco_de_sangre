@@ -14,7 +14,9 @@ class TipoCentroDonacionAdmin(admin.ModelAdmin):
 
 @admin.register(CentroDonacion)
 class CentroDonacionAdmin(admin.ModelAdmin):
-    list_display = ['id', 'descripcion', 'direccion', 'telefono']
+    list_display = ['id', 'descripcion', 'direccion', 'telefono', 'es_intramural']
+    list_editable = ['es_intramural']
+    list_filter = ['es_intramural']
     search_fields = ['descripcion']
 
 @admin.register(TipoDonacion)
@@ -32,8 +34,9 @@ class NumeroCuentaTransfusionalAdmin(admin.ModelAdmin):
 
 @admin.register(UnidadTransfusional)
 class UnidadTransfusionalAdmin(admin.ModelAdmin):
-    list_display = ['id', 'descripcion', 'responsable', 'telefono']
+    list_display = ['id', 'descripcion', 'responsable', 'telefono', 'usuario_fk']
     search_fields = ['descripcion', 'responsable']
+    raw_id_fields = ['usuario_fk']
 
 @admin.register(TipoEquipo)
 class TipoEquipoAdmin(admin.ModelAdmin):

@@ -1,0 +1,478 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .det-table td, .det-table th { vertical-align: middle !important; }
+  .badge-pendiente { background-color: #e8a000; color: #fff; }
+  .badge-completo  { background-color: #26B99A; color: #fff; }
+  .badge-excedido  { background-color: #dc3545; color: #fff; }
+
+  .seccion-cabecera  { background: #f5f7fa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 18px 20px 10px; margin-bottom: 20px; }
+  .divider-seccion   { border-top: 2px solid #e0e0e0; margin: 20px 0 18px; }
+
+  #fila-agregar { display: none; background: linear-gradient(135deg, #e8f8f2, #d4f0e6); border-left: 5px solid #26B99A; }
+  #fila-agregar td { padding: 7px 6px !important; }
+  #fila-agregar .form-control { font-size: 13px; height: 32px; padding: 4px 8px; }
+
+  #msg-agregar { margin-left: 10px; font-size: 13px; font-weight: 600; display: none; }
+  #msg-agregar.ok    { color: #26B99A; }
+  #msg-agregar.error { color: #dc3545; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-truck"></i> Distribución N° {{ dist.numero_solicitud }}</h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+
+
+        {# ── Sección 1: Cabecera editable ── #}
+        <div class="seccion-cabecera">
+          <h5 style="margin-top:0; margin-bottom:14px; color:#555;">
+            <i class="fa fa-edit"></i> Datos de la Distribución
+          </h5>
+          <form method="post" action="{% url 'distribucion:distribucion_editar' dist.pk %}">
+            {% csrf_token %}
+            <div class="row">
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form_cabecera.numero_solicitud.label }}</label>
+                  {{ form_cabecera.numero_solicitud }}
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form_cabecera.unidad_transfusional_fk.label }}</label>
+                  <div class="input-group">
+                    {{ form_cabecera.unidad_transfusional_fk }}
+                    <div class="input-group-append">
+                      <button type="button" class="btn btn-outline-success"
+                              data-toggle="modal" data-target="#modalNuevaUnidad"
+                              title="Agregar nueva unidad transfusional">
+                        <i class="fa fa-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4 col-sm-6">
+                <div class="form-group">
+                  <label>{{ form_cabecera.fecha_entrega.label }}</label>
+                  {{ form_cabecera.fecha_entrega }}
+                </div>
+              </div>
+              <div class="col-md-4 col-sm-6">
+                <div class="form-group">
+                  <label>{{ form_cabecera.hora_entrega.label }}</label>
+                  {{ form_cabecera.hora_entrega }}
+                </div>
+              </div>
+              <div class="col-md-4 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form_cabecera.tipo_cambio.label }}</label>
+                  {{ form_cabecera.tipo_cambio }}
+                  <small class="text-muted">Factor de conversión USD → Bolivianos</small>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-12 banco-form-actions">
+                <button type="submit" class="btn btn-warning btn-sm">
+                  <i class="fa fa-save"></i> Guardar Edición
+                </button>
+                <a href="{% url 'distribucion:distribucion_pdf' dist.pk %}" target="_blank"
+                   class="btn btn-danger btn-sm">
+                  <i class="fa fa-file-pdf-o"></i> Ver PDF de Edición
+                </a>
+                <a href="{% url 'distribucion:distribucion_listar' %}" class="btn btn-default btn-sm">
+                  <i class="fa fa-arrow-left"></i> Salir de Edición
+                </a>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="divider-seccion"></div>
+
+        {# ── Sección 2: Productos ── #}
+        <h5><i class="fa fa-list-ul"></i> Productos Solicitados</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped det-table" id="tabla-detalle">
+            <thead>
+              <tr class="bg-primary text-white">
+                <th style="width:40px;">#</th>
+                <th>Tipo Hemocomponente</th>
+                <th>Grupo Sanguíneo</th>
+                <th class="text-center" style="width:90px;">Solicitado</th>
+                <th class="text-center" style="width:90px;">Entregado</th>
+                <th class="text-center" style="width:90px;">Estado</th>
+                <th class="text-right"  style="width:90px;">Total USD</th>
+                <th class="text-right"  style="width:90px;">Total Bs</th>
+                <th style="width:140px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-detalles">
+              {% for det in detalles %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ det.tipo_hemocomponente_fk }}</strong></td>
+                <td>{{ det.grupo_sanguineo_fk }}</td>
+                <td class="text-center">{{ det.cantidad_solicitada }}</td>
+                <td class="text-center">{{ det.cantidad_entregada }}</td>
+                <td class="text-center">
+                  {% if det.cantidad_entregada == det.cantidad_solicitada %}
+                    <span class="badge badge-completo">COMPLETO</span>
+                  {% elif det.cantidad_entregada > det.cantidad_solicitada %}
+                    <span class="badge badge-excedido">EXCEDIDO</span>
+                  {% else %}
+                    <span class="badge badge-pendiente">PENDIENTE</span>
+                  {% endif %}
+                </td>
+                <td class="text-right">${{ det.precio_total_fila|floatformat:2 }}</td>
+                <td class="text-right">
+                  {% if dist.tipo_cambio %}Bs {{ det.precio_total_fila|floatformat:2 }}{% else %}—{% endif %}
+                </td>
+                <td style="white-space:nowrap;">
+                  <a href="{% url 'distribucion:distribucion_escaneo' dist.pk det.pk %}"
+                     class="btn btn-info btn-sm" title="Escanear">
+                    <i class="fa fa-barcode"></i> Escanear
+                  </a>
+                  <button type="button"
+                          class="btn btn-danger btn-sm btn-elim-det"
+                          data-action="{% url 'distribucion:distribucion_eliminar_detalle' dist.pk det.pk %}"
+                          data-nombre="{{ det.tipo_hemocomponente_fk }} ({{ det.grupo_sanguineo_fk }})"
+                          data-toggle="modal"
+                          data-target="#modalElimDetalle">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+              {% empty %}
+              <tr id="fila-vacia">
+                <td colspan="9" class="text-center text-muted">
+                  No hay productos. Use el botón <strong>+ Agregar Producto</strong>.
+                </td>
+              </tr>
+              {% endfor %}
+
+              {# Fila inline de agregar — oculta por defecto #}
+              <tr id="fila-agregar">
+                <td class="text-center text-muted" style="font-size:11px;">nuevo</td>
+                <td>{{ form_detalle.tipo_hemocomponente_fk }}</td>
+                <td>{{ form_detalle.grupo_sanguineo_fk }}</td>
+                <td>{{ form_detalle.cantidad_solicitada }}</td>
+                <td colspan="4" class="text-center text-muted" style="font-size:11px; font-style:italic;">
+                  — se calculará al escanear unidades —
+                </td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn btn-success btn-sm" id="btn-confirmar-agregar">
+                    <i class="fa fa-check"></i> Agregar
+                  </button>
+                  <button type="button" class="btn btn-default btn-sm" onclick="ocultarFilaAgregar()">
+                    <i class="fa fa-times"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+
+            <tfoot id="tfoot-totales" {% if not detalles %}style="display:none;"{% endif %}>
+              <tr class="bg-light">
+                <td colspan="6" class="text-right"><strong>TOTALES:</strong></td>
+                <td class="text-right"><strong id="total-usd">${{ total_usd|floatformat:2 }}</strong></td>
+                <td class="text-right"><strong id="total-bs">Bs {{ total_bs|floatformat:2 }}</strong></td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        {# Form externo — los inputs de #fila-agregar se enlazan con form="form-agregar-inline" vía JS #}
+        <form id="form-agregar-inline"
+              method="post"
+              action="{% url 'distribucion:distribucion_agregar_detalle' dist.pk %}">
+          {% csrf_token %}
+        </form>
+
+        <div class="banco-actions">
+          <button type="button" class="btn btn-success" onclick="mostrarFilaAgregar()">
+            <i class="fa fa-plus"></i> Agregar Producto a la Edición
+          </button>
+          <span id="msg-agregar"></span>
+
+          {% if tiene_entregas %}
+          <a href="{% url 'distribucion:distribucion_listar' %}" class="btn btn-primary">
+            <i class="fa fa-flag-checkered"></i> Finalizar Edición de Entrega
+          </a>
+          {% endif %}
+
+          <form method="post"
+                action="{% url 'distribucion:distribucion_eliminar' dist.pk %}"
+                id="form-eliminar-dist"
+                style="display:inline;">
+            {% csrf_token %}
+            <button type="button" class="btn btn-danger" onclick="confirmarEliminarDist()">
+              <i class="fa fa-trash"></i> Eliminar esta Edición
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Modal: Nueva Unidad Transfusional ── #}
+<div class="modal fade" id="modalNuevaUnidad" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-sm" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">
+          <i class="fa fa-hospital-o"></i> Nueva Unidad Transfusional
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal">
+          <span>&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Nombre / Descripción <span class="text-danger">*</span></label>
+          <input type="text" id="nu-descripcion" class="form-control"
+                 placeholder="Nombre de la unidad transfusional">
+        </div>
+        <div class="form-group">
+          <label>Responsable</label>
+          <input type="text" id="nu-responsable" class="form-control" placeholder="Opcional">
+        </div>
+        <div class="form-group">
+          <label>Teléfono</label>
+          <input type="text" id="nu-telefono" class="form-control" placeholder="Opcional">
+        </div>
+        <div id="nu-error" class="alert alert-danger" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success" id="btn-crear-unidad">
+          <i class="fa fa-check"></i> Crear y Seleccionar
+        </button>
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Modal genérico para eliminar fila (un solo modal, reutilizado) ── #}
+<div class="modal fade" id="modalElimDetalle" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form id="form-elim-detalle" method="post" action="">
+        {% csrf_token %}
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Eliminar Fila de Detalle</h5>
+          <button type="button" class="close text-white" data-dismiss="modal">
+            <span>&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          ¿Eliminar la fila de <strong id="elim-det-nombre"></strong>?<br>
+          <small class="text-danger">Solo puede eliminarse si no tiene unidades escaneadas.</small>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var CSRF_TOKEN = '{{ csrf_token }}';
+var URL_AGREGAR = '{% url "distribucion:distribucion_agregar_detalle" dist.pk %}';
+var TC = parseFloat('{{ dist.tipo_cambio|default:"1" }}') || 1;
+
+$(document).ready(function () {
+  // Enlazar inputs de la fila inline al form externo (HTML5 form attribute)
+  $('#fila-agregar select, #fila-agregar input').attr('form', 'form-agregar-inline');
+
+  // Recalcular columna Bs usando tipo de cambio
+  $('#tbody-detalles tr:not(#fila-agregar):not(#fila-vacia)').each(function () {
+    var cells = $(this).find('td');
+    if (cells.length >= 8) {
+      var usd = parseFloat(cells.eq(6).text().replace('$', '')) || 0;
+      cells.eq(7).text('Bs ' + (usd * TC).toFixed(2));
+    }
+  });
+
+  // Botón confirmar agregar → fetch AJAX
+  $('#btn-confirmar-agregar').on('click', function () {
+    var tipo     = $('#fila-agregar [name=tipo_hemocomponente_fk]').val();
+    var grupo    = $('#fila-agregar [name=grupo_sanguineo_fk]').val();
+    var cantidad = $('#fila-agregar [name=cantidad_solicitada]').val();
+
+    if (!tipo || !grupo || !cantidad) {
+      mostrarMsgAgregar('Complete todos los campos antes de agregar.', 'error');
+      return;
+    }
+
+    var fd = new FormData();
+    fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+    fd.append('tipo_hemocomponente_fk', tipo);
+    fd.append('grupo_sanguineo_fk', grupo);
+    fd.append('cantidad_solicitada', cantidad);
+
+    var $btn = $(this).prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+
+    fetch(URL_AGREGAR, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      body: fd,
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (data.ok) {
+        insertarFilaDetalle(data);
+        ocultarFilaAgregar();
+        $btn.prop('disabled', false).html('<i class="fa fa-check"></i> Agregar');
+      } else {
+        mostrarMsgAgregar(data.error || 'Error al guardar.', 'error');
+        $btn.prop('disabled', false).html('<i class="fa fa-check"></i> Agregar');
+      }
+    })
+    .catch(function () {
+      mostrarMsgAgregar('Error de conexión.', 'error');
+      $btn.prop('disabled', false).html('<i class="fa fa-check"></i> Agregar');
+    });
+  });
+
+  // Modal genérico de eliminar: inyectar action y nombre desde el botón que lo abrió
+  $('#modalElimDetalle').on('show.bs.modal', function (e) {
+    var $btn = $(e.relatedTarget);
+    $('#form-elim-detalle').attr('action', $btn.data('action'));
+    $('#elim-det-nombre').text($btn.data('nombre'));
+  });
+});
+
+function mostrarFilaAgregar() {
+  $('#fila-vacia').hide();
+  $('#fila-agregar select').val('');
+  $('#fila-agregar input[type=number]').val('');
+  $('#fila-agregar').show();
+  // limpiar mensaje previo
+  $('#msg-agregar').hide().removeClass('ok error').text('');
+  // foco en primer select
+  setTimeout(function () { $('#fila-agregar select:first').focus(); }, 100);
+}
+
+function ocultarFilaAgregar() {
+  $('#fila-agregar').hide();
+  if ($('#tbody-detalles tr:not(#fila-agregar):not(#fila-vacia)').length === 0) {
+    $('#fila-vacia').show();
+  }
+}
+
+function insertarFilaDetalle(data) {
+  var rowNum = $('#tbody-detalles tr:not(#fila-agregar):not(#fila-vacia)').length + 1;
+  var fila = '<tr>' +
+    '<td>' + rowNum + '</td>' +
+    '<td><strong>' + data.hemocomponente + '</strong></td>' +
+    '<td>' + data.grupo + '</td>' +
+    '<td class="text-center">' + data.cantidad_solicitada + '</td>' +
+    '<td class="text-center">0</td>' +
+    '<td class="text-center"><span class="badge badge-pendiente">PENDIENTE</span></td>' +
+    '<td class="text-right">$0.00</td>' +
+    '<td class="text-right">Bs 0.00</td>' +
+    '<td style="white-space:nowrap;">' +
+      '<a href="' + data.escaneo_url + '" class="btn btn-info btn-sm" title="Escanear">' +
+        '<i class="fa fa-barcode"></i> Escanear' +
+      '</a> ' +
+      '<button type="button" class="btn btn-danger btn-sm btn-elim-det"' +
+        ' data-action="' + data.eliminar_url + '"' +
+        ' data-nombre="' + data.hemocomponente + ' (' + data.grupo + ')"' +
+        ' data-toggle="modal" data-target="#modalElimDetalle">' +
+        '<i class="fa fa-trash"></i>' +
+      '</button>' +
+    '</td>' +
+  '</tr>';
+
+  $('#fila-agregar').before(fila);
+  // Mostrar tfoot si estaba oculto
+  $('#tfoot-totales').show();
+}
+
+function mostrarMsgAgregar(texto, tipo) {
+  var $msg = $('#msg-agregar');
+  $msg.removeClass('ok error').addClass(tipo).text(texto).show();
+  if (tipo === 'ok') {
+    setTimeout(function () { $msg.fadeOut(400); }, 2500);
+  }
+}
+
+function confirmarEliminarDist() {
+  if (confirm('¿Está seguro de eliminar esta distribución completa?\n\nTodas las unidades escaneadas serán devueltas a EN ALMACEN para redistribución.\n\nEsta acción no se puede deshacer.')) {
+    document.getElementById('form-eliminar-dist').submit();
+  }
+}
+
+// ── Crear nueva unidad transfusional inline ──
+var URL_CREAR_UNIDAD = "{% url 'centros:unidad_transfusional_crear_ajax' %}";
+
+$('#btn-crear-unidad').on('click', function () {
+  var desc = $('#nu-descripcion').val().trim();
+  if (!desc) {
+    $('#nu-error').text('La descripción es requerida.').show();
+    return;
+  }
+  $('#nu-error').hide();
+  var $btn = $(this).prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+  fd.append('descripcion', desc);
+  var resp = $('#nu-responsable').val().trim();
+  var tel  = $('#nu-telefono').val().trim();
+  if (resp) fd.append('responsable', resp);
+  if (tel)  fd.append('telefono', tel);
+
+  fetch(URL_CREAR_UNIDAD, {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    body: fd,
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    if (data.ok) {
+      var $sel = $('[name=unidad_transfusional_fk]');
+      $('<option>').val(data.id).text(data.texto).appendTo($sel);
+      $sel.val(data.id);
+      $('#modalNuevaUnidad').modal('hide');
+      $('#nu-descripcion, #nu-responsable, #nu-telefono').val('');
+    } else {
+      $('#nu-error').text(data.error || 'Error al crear.').show();
+    }
+  })
+  .catch(function () {
+    $('#nu-error').text('Error de conexión.').show();
+  })
+  .finally(function () {
+    $btn.prop('disabled', false).html('<i class="fa fa-check"></i> Crear y Seleccionar');
+  });
+});
+
+$('#modalNuevaUnidad').on('shown.bs.modal', function () {
+  $('#nu-descripcion').focus();
+});
+</script>
+{% endblock %}

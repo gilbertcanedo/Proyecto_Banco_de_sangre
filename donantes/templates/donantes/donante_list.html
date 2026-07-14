@@ -49,19 +49,17 @@
           {% endif %}
         </td>
         <td>
-            <a href="{% url 'donantes:donante_editar' donante.id %}" class="btn btn-sm btn-primary">
+            <a href="{% url 'donantes:donante_editar' donante.id %}" class="btn btn-sm btn-primary" title="Editar">
               <i class="fa fa-edit"></i>
             </a>
 
-            <form method="post"
-                  action="{% url 'donantes:donante_eliminar' donante.id %}"
-                  style="display:inline;"
-                  onsubmit="return confirm('¿Está seguro de eliminar este donante?');">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-sm btn-danger">
-                <i class="fa fa-trash"></i>
-              </button>
-            </form>
+            <button type="button"
+                    class="btn btn-sm btn-danger"
+                    data-toggle="modal"
+                    data-target="#modalElimDonante{{ donante.id }}"
+                    title="Eliminar">
+              <i class="fa fa-trash"></i>
+            </button>
           </td>
       </tr>
     {% empty %}
@@ -73,23 +71,51 @@
     {% endfor %}
   </tbody>
 </table>
+
+{# Modales de eliminación — solo permite si el donante no tiene donaciones registradas #}
+{% for donante in donantes %}
+<div class="modal fade" id="modalElimDonante{{ donante.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form method="post" action="{% url 'donantes:donante_eliminar' donante.id %}">
+        {% csrf_token %}
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Eliminar Donante</h5>
+          <button type="button" class="close text-white" data-dismiss="modal">
+            <span>&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          ¿Eliminar al donante
+          <strong>{{ donante.nombre }} {{ donante.apellido_paterno }} {{ donante.apellido_materno }}</strong>?<br>
+          <small class="text-danger">
+            Solo puede eliminarse si no tiene donaciones registradas.
+          </small>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
 {% endblock %}
 
 {% block extra_js %}
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
-<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
-<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
-
 <script>
 $(document).ready(function() {
   $('#tabla-donantes').DataTable({
-    responsive: true,
     pageLength: 10,
     language: {
       search: "Buscar:",

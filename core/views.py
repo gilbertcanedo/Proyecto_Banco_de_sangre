@@ -13,6 +13,9 @@ def about(request):
 def store(request):
     return render(request, "core/store.html")
 
+def quiero_donar(request):
+    return render(request, "core/quiero_donar.html")
+
 #def contact(request):
  #   return render(request, "core/contact.html")
 
@@ -35,18 +38,21 @@ def vista_redireccion(request):
     
     # 1. Superusuario (Tú) - Puedes enviarlo al inicio o al admin
     if user.is_superuser:
-        return redirect('registrar_transfusion') 
+        return redirect('registro')
 
     # 2. Redirección por Grupos (Orden exacto que pediste)
     if user.groups.filter(name='Banco_de_Sangre').exists():
-        return redirect('informe_banco_sangre')
-    
+        return redirect('inventario:inventario_dashboard')
+
     elif user.groups.filter(name='Transfusion').exists():
-        return redirect('registrar_transfusion')
-    
+        return redirect('registro')
+
     elif user.groups.filter(name='PNS').exists():
         return redirect('caratula_PNS')
 
-    # 3. Si no tiene grupo
-    return render(request, 'agregados/login.html')
+    elif user.groups.filter(name='UnidadTransfusional').exists():
+        return redirect('centros:portal_transfusional')
+
+    # Sin grupo específico: el menú dinámico controla qué puede ver
+    return redirect('inventario:inventario_dashboard')
 

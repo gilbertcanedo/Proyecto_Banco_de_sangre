@@ -1,0 +1,202 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-ban{% endblock %}
+{% block titulo_listado %}Listado de Bajas de Hemocomponentes{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'rechazos:baja_panel' %}" class="btn btn-danger">
+  <i class="fa fa-plus"></i> Nueva Baja
+</a>
+{% endblock %}
+
+{% block filtros_listado %}
+<form method="get" class="form-inline" style="margin-bottom:15px;">
+  <label>Desde:</label>
+  <input type="date" name="fecha_inicio" value="{{ fecha_inicio }}" class="form-control mx-2">
+  <label>Hasta:</label>
+  <input type="date" name="fecha_fin" value="{{ fecha_fin }}" class="form-control mx-2">
+  <button type="submit" class="btn btn-primary">
+    <i class="fa fa-search"></i> Buscar
+  </button>
+</form>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+{% endblock %}
+
+{% block tabla_listado %}
+<div class="table-responsive">
+  <table id="tabla-bajas" class="table table-bordered table-striped nowrap" style="width:100%;">
+    <thead>
+      <tr class="bg-danger text-white">
+        <th>Nro.</th>
+        <th>Código Unidad</th>
+        <th>Tipo</th>
+        <th>Hemocomponente</th>
+        <th>Grupo</th>
+        <th>Motivo Baja</th>
+        <th>Fecha Baja</th>
+        <th>Estado</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bajas %}
+        {% with anulacion=b.anulaciones.first %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+
+          <td>
+            {% if b.bolsa_hija_fk %}
+              <strong>{{ b.bolsa_hija_fk.codigo_hijo }}</strong>
+            {% elif b.inventario_pediatrico_fk %}
+              <strong>{{ b.inventario_pediatrico_fk.codigo_barras_pediatrico }}</strong>
+            {% elif b.inventario_lavado_fk %}
+              <strong>{{ b.inventario_lavado_fk.codigo_barras_lavado }}</strong>
+            {% elif b.inventario_str_fk %}
+              <strong>{{ b.inventario_str_fk.codigo_barras_str }}</strong>
+            {% else %}
+              -
+            {% endif %}
+          </td>
+
+          <td>
+            {% if b.bolsa_hija_fk %}Bolsa Hija
+            {% elif b.inventario_pediatrico_fk %}Pediátrico
+            {% elif b.inventario_lavado_fk %}Lavado
+            {% elif b.inventario_str_fk %}STR
+            {% else %}-{% endif %}
+          </td>
+
+          <td>
+            {% if b.bolsa_hija_fk %}
+              {{ b.bolsa_hija_fk.tipo_hemocomponente_fk|default:"-" }}
+            {% elif b.inventario_pediatrico_fk %}
+              {{ b.inventario_pediatrico_fk.tipo_hemocomponente|default:"-" }}
+            {% elif b.inventario_lavado_fk %}
+              {{ b.inventario_lavado_fk.tipo_hemocomponente|default:"-" }}
+            {% elif b.inventario_str_fk %}
+              {{ b.inventario_str_fk.tipo_hemocomponente|default:"-" }}
+            {% else %}-{% endif %}
+          </td>
+
+          <td>
+            {% if b.bolsa_hija_fk %}
+              {{ b.bolsa_hija_fk.id_grupo_sanguineo|default:"-" }}
+            {% elif b.inventario_pediatrico_fk %}
+              {{ b.inventario_pediatrico_fk.id_grupo_sanguineo|default:"-" }}
+            {% elif b.inventario_lavado_fk %}
+              {{ b.inventario_lavado_fk.id_grupo_sanguineo|default:"-" }}
+            {% elif b.inventario_str_fk %}
+              {{ b.inventario_str_fk.id_grupo_sanguineo|default:"-" }}
+            {% else %}-{% endif %}
+          </td>
+
+          <td>{{ b.motivo_baja_fk }}</td>
+          <td>{{ b.fecha_baja|date:"d/m/Y H:i" }}</td>
+
+          <td>
+            {% if anulacion %}
+              <span class="badge badge-secondary">ANULADA</span>
+            {% else %}
+              <span class="badge badge-danger">ACTIVA</span>
+            {% endif %}
+          </td>
+
+          <td style="white-space:nowrap;">
+            {% if not anulacion %}
+              <button type="button"
+                      class="btn btn-warning btn-sm"
+                      data-toggle="modal"
+                      data-target="#modalAnular{{ b.id }}"
+                      title="Anular baja">
+                <i class="fa fa-undo"></i> Anular
+              </button>
+            {% else %}
+              <small class="text-muted">
+                Anulada: {{ anulacion.fecha_anulacion|date:"d/m/Y" }}
+              </small>
+            {% endif %}
+          </td>
+        </tr>
+        {% endwith %}
+      {% empty %}
+        <tr>
+          <td colspan="9" class="text-center">No existen bajas registradas.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# ── Modales de anulación ── #}
+{% for b in bajas %}
+  {% with anulacion=b.anulaciones.first %}
+  {% if not anulacion %}
+  <div class="modal fade" id="modalAnular{{ b.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <form method="post" action="{% url 'rechazos:baja_anular' b.id %}">
+          {% csrf_token %}
+          <div class="modal-header bg-warning">
+            <h5 class="modal-title">Anular Baja</h5>
+            <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+          </div>
+          <div class="modal-body">
+            <p>
+              Código: <strong>
+                {% if b.bolsa_hija_fk %}{{ b.bolsa_hija_fk.codigo_hijo }}
+                {% elif b.inventario_pediatrico_fk %}{{ b.inventario_pediatrico_fk.codigo_barras_pediatrico }}
+                {% elif b.inventario_lavado_fk %}{{ b.inventario_lavado_fk.codigo_barras_lavado }}
+                {% elif b.inventario_str_fk %}{{ b.inventario_str_fk.codigo_barras_str }}
+                {% endif %}
+              </strong>
+            </p>
+            <div class="form-group">
+              <label>Motivo de Anulación <span class="text-danger">*</span></label>
+              <textarea name="motivo_anulacion" class="form-control" rows="3" required
+                        minlength="5" placeholder="Ingrese el motivo..."></textarea>
+            </div>
+            <div class="alert alert-info mb-0">
+              La unidad volverá al estado <strong>EN ALMACEN</strong>.
+              Deberá asignarle una nueva ubicación física.
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-warning">
+              <i class="fa fa-undo"></i> Confirmar Anulación
+            </button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  {% endwith %}
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('#tabla-bajas').DataTable({
+    pageLength: 25,
+    order: [[6, 'desc']],
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros",
+      infoEmpty: "No hay registros",
+      infoFiltered: "(filtrado de _MAX_ registros)"
+    }
+  });
+});
+</script>
+{% endblock %}

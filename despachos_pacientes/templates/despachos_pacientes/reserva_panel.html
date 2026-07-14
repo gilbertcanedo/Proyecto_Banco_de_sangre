@@ -1,0 +1,180 @@
+{% extends 'panel/index_master.html' %}
+
+{% block extra_css %}
+<style>
+  .reserva-card { border: 1px solid #d9dee4; border-radius: 8px; background: #fff; padding: 18px; margin-bottom: 18px; }
+  .scan-table td, .scan-table th { vertical-align: middle !important; font-size: 13px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="x_panel">
+      <div class="x_title">
+        <h2><i class="fa fa-bookmark"></i> Gestión de Reservas</h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="row">
+          {# ── Panel izquierdo: crear reserva ── #}
+          <div class="col-md-5 col-sm-12">
+            <div class="reserva-card">
+              <h5><i class="fa fa-plus-circle text-success"></i> Nueva Reserva</h5>
+              <hr>
+              <form method="post" action="{% url 'despachos_pacientes:reserva_panel' %}">
+                {% csrf_token %}
+                <div class="form-group">
+                  <label>Código de Barras de la Unidad <span class="text-danger">*</span></label>
+                  <input type="text" name="codigo_unidad" class="form-control"
+                         placeholder="Escanee o ingrese el código..." autofocus autocomplete="off" required>
+                  <small class="text-muted">Unidad que desea reservar (debe estar EN ALMACEN).</small>
+                </div>
+                <div class="form-group">
+                  <label>Nombre del Paciente <span class="text-danger">*</span></label>
+                  <input type="text" name="nombre_paciente" class="form-control"
+                         placeholder="Nombre completo del paciente" required>
+                </div>
+                <div class="form-group">
+                  <label>Documento del Paciente</label>
+                  <input type="text" name="documento_paciente" class="form-control"
+                         placeholder="CI / Pasaporte">
+                </div>
+                <div class="form-group">
+                  <label>Motivo de Reserva <span class="text-danger">*</span></label>
+                  <textarea name="motivo" class="form-control" rows="3"
+                            placeholder="Indicación clínica, cirugía programada, etc." required></textarea>
+                </div>
+                <hr>
+                <button type="submit" class="btn btn-success btn-block">
+                  <i class="fa fa-bookmark"></i> Reservar Unidad
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {# ── Panel derecho: reservas activas ── #}
+          <div class="col-md-7 col-sm-12">
+            <div class="reserva-card">
+              <h5><i class="fa fa-list text-info"></i> Reservas Activas</h5>
+              <hr>
+              <div class="table-responsive">
+                <table class="table table-bordered table-striped scan-table" id="tabla-reservas-activas">
+                  <thead>
+                    <tr class="bg-primary text-white">
+                      <th>Código Unidad</th>
+                      <th>Paciente</th>
+                      <th>Documento</th>
+                      <th>Fecha Reserva</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for r in reservas_activas %}
+                    <tr>
+                      <td>
+                        {% if r.bolsa_hija_fk %}<code>{{ r.bolsa_hija_fk.codigo_hijo }}</code>
+                        {% elif r.inventario_pediatrico_fk %}<code>{{ r.inventario_pediatrico_fk.codigo_barras_pediatrico }}</code>
+                        {% elif r.inventario_lavado_fk %}<code>{{ r.inventario_lavado_fk.codigo_barras_lavado }}</code>
+                        {% elif r.inventario_str_fk %}<code>{{ r.inventario_str_fk.codigo_barras_str }}</code>
+                        {% else %}—{% endif %}
+                      </td>
+                      <td>{{ r.nombre_paciente }}</td>
+                      <td>{{ r.documento_paciente|default:"—" }}</td>
+                      <td>{{ r.fecha_reserva|date:"d/m/Y H:i" }}</td>
+                      <td>
+                        <button type="button"
+                                class="btn btn-warning btn-xs"
+                                data-toggle="modal"
+                                data-target="#modalAnular{{ r.pk }}">
+                          <i class="fa fa-times"></i> Anular
+                        </button>
+                      </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                      <td colspan="5" class="text-center text-muted">No hay reservas activas.</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+              <a href="{% url 'despachos_pacientes:reserva_listar' %}" class="btn btn-default btn-sm">
+                <i class="fa fa-history"></i> Ver Historial de Reservas
+              </a>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="mt-2">
+          <a href="{% url 'despachos_pacientes:entrega_paciente_panel' %}"
+             class="btn btn-secondary btn-sm">
+            <i class="fa fa-arrow-left"></i> Volver al Panel
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Modales de anulación de reservas activas #}
+{% for r in reservas_activas %}
+<div class="modal fade" id="modalAnular{{ r.pk }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form method="post" action="{% url 'despachos_pacientes:reserva_anular' r.pk %}">
+        {% csrf_token %}
+        <div class="modal-header bg-warning text-white">
+          <h5 class="modal-title">Anular Reserva</h5>
+          <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        </div>
+        <div class="modal-body">
+          <p>¿Anular la reserva de
+            <strong>{{ r.nombre_paciente }}</strong>?
+          </p>
+          <p class="text-danger">
+            <i class="fa fa-exclamation-triangle"></i>
+            La unidad volverá a estado EN ALMACEN.
+          </p>
+          <div class="form-group">
+            <label>Motivo de anulación <span class="text-danger">*</span></label>
+            <textarea name="motivo_anulacion" class="form-control" rows="3"
+                      placeholder="Ingrese el motivo..." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-warning">
+            <i class="fa fa-times"></i> Confirmar Anulación
+          </button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $('#tabla-reservas-activas').DataTable({
+    pageLength: 10,
+    language: {
+      search: "Buscar:", lengthMenu: "Mostrar _MENU_",
+      info: "_START_ a _END_ de _TOTAL_",
+      paginate: { next: "»", previous: "«" },
+      zeroRecords: "No hay reservas activas"
+    }
+  });
+});
+</script>
+{% endblock %}

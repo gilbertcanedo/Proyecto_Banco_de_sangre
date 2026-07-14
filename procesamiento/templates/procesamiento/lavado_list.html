@@ -1,0 +1,282 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-tint{% endblock %}
+{% block titulo_listado %}Listado de Lavados{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'procesamiento:lavado_panel' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i>
+  Nuevo Lavado
+</a>
+{% endblock %}
+
+{% block filtros_listado %}
+<form method="get" class="form-inline" style="margin-bottom:15px;">
+  <label>Desde:</label>
+  <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default:'' }}" class="form-control mx-2">
+  <label>Hasta:</label>
+  <input type="date" name="fecha_fin" value="{{ fecha_fin|default:'' }}" class="form-control mx-2">
+  <button type="submit" class="btn btn-primary">
+    <i class="fa fa-search"></i> Buscar
+  </button>
+</form>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .tabla-lavados td, .tabla-lavados th { vertical-align: middle !important; }
+</style>
+{% endblock %}
+
+{% block tabla_listado %}
+
+<div class="table-responsive">
+  <table class="table table-bordered table-striped tabla-lavados" id="tabla-lavados">
+    <thead>
+      <tr class="bg-primary text-white">
+        <th>Nro.</th>
+        <th>Código Lavado</th>
+        <th>Bolsa Origen</th>
+        <th>Tipo / Variante</th>
+        <th>Grupo</th>
+        <th>Volumen</th>
+        <th>F. Lavado</th>
+        <th>Vencimiento</th>
+        <th>Estado</th>
+        <th>Almacenamiento</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for i in inventarios %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td><strong>{{ i.codigo_barras_lavado }}</strong></td>
+          <td>{{ i.bolsa_origen.codigo_hijo }}</td>
+          <td>
+            {{ i.tipo_hemocomponente }}<br>
+            <small class="text-muted">{{ i.variante_hemocomponente|default:"-" }}</small>
+          </td>
+          <td>{{ i.id_grupo_sanguineo }}</td>
+          <td>{{ i.volumen }}</td>
+          <td>{{ i.fecha_lavado|date:"d/m/Y" }}</td>
+          <td>
+            {{ i.fecha_vencimiento|date:"d/m/Y" }}
+            {% if i.hora_vencimiento %}<br><small>{{ i.hora_vencimiento|time:"H:i" }}</small>{% endif %}
+          </td>
+          <td>
+            <span class="badge badge-success">{{ i.estado }}</span>
+            {% with unidad=i.inventariounidad_set.first %}
+              {% if unidad %}
+                <br>
+                <span class="badge badge-info" style="font-size:9px;">
+                  {{ unidad.estado_inventario_fk }}
+                </span>
+              {% endif %}
+            {% endwith %}
+          </td>
+          <td>
+            {% with alm=i.almacenamiento_set.first %}
+              {% if alm and not alm.fecha_liberacion %}
+                <span class="badge badge-danger">OCUPADO</span><br>
+                <small>
+                  {{ alm.tipo_posicion_fk.equipo_almacenamiento_fk }}<br>
+                  Fila {{ alm.tipo_posicion_fk.fila }} -
+                  Col {{ alm.tipo_posicion_fk.columna }}
+                </small>
+              {% else %}
+                <span class="badge badge-secondary">Sin ubicación</span>
+              {% endif %}
+            {% endwith %}
+          </td>
+          <td style="white-space:nowrap;">
+            {# Dar de baja #}
+            {% with inv=i.inventariounidad_set.first %}
+            {% if inv and inv.estado_inventario_fk.nombre_estado != 'DISTRIBUIDO' and inv.estado_inventario_fk.nombre_estado != 'ENTREGADO A PACIENTE' and inv.estado_inventario_fk.nombre_estado != 'DADO DE BAJA' and inv.estado_inventario_fk.nombre_estado != 'RECHAZADO' %}
+            <a href="{% url 'rechazos:baja_panel' %}?codigo={{ i.codigo_barras_lavado }}"
+               class="btn btn-danger btn-sm"
+               title="Rechazar Hemocomponente">
+              <i class="fa fa-ban"></i> Rechazar Hemocomponente
+            </a>
+            {% endif %}
+            {% endwith %}
+
+            {# Etiqueta PDF #}
+            <a href="{% url 'procesamiento:lavado_etiqueta_pdf' i.id %}"
+               target="_blank"
+               class="btn btn-danger btn-sm"
+               title="Etiqueta PDF">
+              <i class="fa fa-file-pdf-o"></i>
+            </a>
+
+            {# Código de barra #}
+            <a href="{% url 'procesamiento:lavado_codigo_barra_imprimir' i.id %}"
+               target="_blank"
+               class="btn btn-primary btn-sm"
+               title="Código de barra">
+              <i class="fa fa-barcode"></i>
+            </a>
+
+            {# Editar #}
+            <button type="button"
+                    class="btn btn-warning btn-sm"
+                    data-toggle="modal"
+                    data-target="#modalEditar{{ i.id }}"
+                    title="Editar">
+              <i class="fa fa-edit"></i>
+            </button>
+
+            {# Eliminar #}
+            <button type="button"
+                    class="btn btn-danger btn-sm"
+                    data-toggle="modal"
+                    data-target="#modalEliminar{{ i.id }}"
+                    title="Eliminar">
+              <i class="fa fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="11" class="text-center">No existen lavados registrados.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# ══════════════════════════════════════════════════════
+   MODALES — fuera de la tabla
+══════════════════════════════════════════════════════ #}
+{% for i in inventarios %}
+
+  {# Modal editar #}
+  <div class="modal fade" id="modalEditar{{ i.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+      <div class="modal-content">
+        <form method="post" action="{% url 'procesamiento:lavado_editar' i.id %}">
+          {% csrf_token %}
+          <div class="modal-header bg-warning">
+            <h5 class="modal-title">Editar Lavado</h5>
+            <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+          </div>
+          <div class="modal-body">
+            <div class="row">
+
+              <div class="col-md-12 mb-2">
+                <strong>Código:</strong> {{ i.codigo_barras_lavado }}
+                &nbsp;|&nbsp;
+                <strong>Bolsa origen:</strong> {{ i.bolsa_origen.codigo_hijo }}
+              </div>
+
+              <div class="col-md-6">
+                <label>Variante</label>
+                <select name="variante_id" class="form-control" required>
+                  {% for v in variantes %}
+                    <option value="{{ v.id }}"
+                      {% if i.variante_hemocomponente_id == v.id %}selected{% endif %}>
+                      {{ v.tipo_hemocomponente_fk }} — {{ v.sufijo }}{% if v.descripcion %} ({{ v.descripcion }}){% endif %}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <label>Volumen (ml)</label>
+                <input type="number" name="cantidad" class="form-control"
+                       value="{{ i.volumen.cantidad }}" required>
+              </div>
+
+              <div class="col-md-3">
+                <label>Lote</label>
+                <input type="text" name="lote" class="form-control"
+                       value="{{ i.lote|default:'' }}">
+              </div>
+
+              <div class="col-md-4 mt-2">
+                <label>Tubuladura</label>
+                <input type="text" name="tubuladura" class="form-control"
+                       value="{{ i.tubuladura|default:'' }}">
+              </div>
+
+              <div class="col-md-4 mt-2">
+                <label>Fecha Lavado</label>
+                <input type="date" name="fecha_lavado" class="form-control"
+                       value="{{ i.fecha_lavado|date:'Y-m-d' }}" required>
+              </div>
+
+              <div class="col-md-4 mt-2">
+                <label>Fecha Vencimiento</label>
+                <input type="date" name="fecha_vencimiento" class="form-control"
+                       value="{{ i.fecha_vencimiento|date:'Y-m-d' }}" required>
+              </div>
+
+              <div class="col-md-4 mt-2">
+                <label>Hora Vencimiento</label>
+                <input type="time" name="hora_vencimiento" class="form-control"
+                       value="{{ i.hora_vencimiento|time:'H:i' }}">
+              </div>
+
+            </div>
+            <div class="alert alert-warning mt-3">
+              Si cambia la variante, el sistema recalculará el código de lavado automáticamente.
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-warning">
+              <i class="fa fa-save"></i> Guardar cambios
+            </button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {# Modal eliminar #}
+  <div class="modal fade" id="modalEliminar{{ i.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <form method="post" action="{% url 'procesamiento:lavado_eliminar' i.id %}">
+          {% csrf_token %}
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title">Confirmar eliminación</h5>
+            <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+          </div>
+          <div class="modal-body">
+            ¿Está seguro de eliminar este lavado?<br>
+            <strong>Código:</strong> {{ i.codigo_barras_lavado }}<br>
+            <strong>Bolsa origen:</strong> {{ i.bolsa_origen.codigo_hijo }}
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+{% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $('#tabla-lavados').DataTable({
+    pageLength: 25,
+    order: [[0, 'desc']],
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+});
+</script>
+{% endblock %}

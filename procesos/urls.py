@@ -23,7 +23,19 @@ urlpatterns = [
         views.donacion_listar,
         name='donacion_listar'
     ),
-    
+
+    path(
+        'donaciones/<int:donacion_id>/editar/',
+        views.donacion_editar,
+        name='donacion_editar'
+    ),
+
+    path(
+        'donaciones/<int:donacion_id>/eliminar/',
+        views.donacion_eliminar,
+        name='donacion_eliminar'
+    ),
+
     path(
         'tamizaje-pre/',
         views.tamizaje_pre_panel,
@@ -46,6 +58,18 @@ urlpatterns = [
         'tamizaje-pre/registrados/',
         views.tamizaje_pre_registrados,
         name='tamizaje_pre_registrados'
+    ),
+
+    path(
+        'tamizaje-pre/<int:tamizaje_id>/editar/',
+        views.tamizaje_pre_editar,
+        name='tamizaje_pre_editar'
+    ),
+
+    path(
+        'tamizaje-pre/<int:tamizaje_id>/eliminar/',
+        views.tamizaje_pre_eliminar,
+        name='tamizaje_pre_eliminar'
     ),
 
     path(
@@ -73,6 +97,18 @@ urlpatterns = [
     ),
 
     path(
+        'tamizaje-clinico/<int:tamizaje_id>/editar/',
+        views.tamizaje_clinico_editar,
+        name='tamizaje_clinico_editar'
+    ),
+
+    path(
+        'tamizaje-clinico/<int:tamizaje_id>/eliminar/',
+        views.tamizaje_clinico_eliminar,
+        name='tamizaje_clinico_eliminar'
+    ),
+
+    path(
         'extraccion/',
         views.extraccion_panel,
         name='extraccion_panel'
@@ -94,6 +130,18 @@ urlpatterns = [
         'extraccion/registrados/',
         views.extraccion_registrados,
         name='extraccion_registrados'
+    ),
+
+    path(
+        'extraccion/<int:pk>/editar/',
+        views.extraccion_editar,
+        name='extraccion_editar'
+    ),
+
+    path(
+        'extraccion/<int:pk>/eliminar/',
+        views.extraccion_eliminar,
+        name='extraccion_eliminar'
     ),
 
     path(

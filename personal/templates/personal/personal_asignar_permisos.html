@@ -1,0 +1,248 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-key"></i> Asignar Permisos &mdash; {{ personal }}</h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+          <span><i class="fa fa-user"></i> Usuario: <strong>{{ usuario.username }}</strong></span>
+          <span><i class="fa fa-key"></i> Permisos asignados: <strong id="contador-sel">{{ total_asignados }}</strong> / {{ total_disponibles }}</span>
+        </div>
+
+        <div id="sync-resultado" style="display:none;" class="alert"></div>
+
+        <form method="post" id="form-permisos">
+          {% csrf_token %}
+
+          <div class="banco-actions" style="margin-bottom:16px;">
+            <button type="button" id="btn-sel-todos" class="btn btn-sm btn-outline-primary">
+              <i class="fa fa-check-square-o"></i> Seleccionar todos
+            </button>
+            <button type="button" id="btn-desel-todos" class="btn btn-sm btn-outline-secondary">
+              <i class="fa fa-square-o"></i> Quitar todos
+            </button>
+            {% if request.user.is_superuser %}
+            <button type="button" id="btn-sync" class="btn btn-info btn-sm"
+                    data-url="{% url 'personal:personal_sincronizar_permisos' %}">
+              <i class="fa fa-sync-alt"></i> Sincronizar Menú
+            </button>
+            {% endif %}
+            <button type="button" class="btn btn-outline-primary btn-sm"
+                    disabled title="Próximamente">
+              <i class="fa fa-hospital-o"></i> Medicina Transfusional
+            </button>
+            <button type="button" class="btn btn-outline-info btn-sm"
+                    disabled title="Próximamente">
+              <i class="fa fa-bar-chart"></i> Estadísticas
+            </button>
+          </div>
+
+          <div class="row" id="grid-secciones">
+            {% for seccion, permisos in secciones %}
+            <div class="col-md-4 col-sm-6 col-xs-12" style="margin-bottom:16px;">
+              <div class="seccion-box">
+
+                <div class="seccion-header">
+                  <label class="seccion-label">
+                    <input type="checkbox" class="sel-seccion" data-seccion="{{ seccion }}" style="margin-right:6px;">
+                    <strong>{{ seccion }}</strong>
+                    <small class="text-muted sel-count" data-seccion="{{ seccion }}"></small>
+                  </label>
+                </div>
+
+                <div class="seccion-body">
+                  {% for permiso in permisos %}
+                  <div class="form-check permiso-fila">
+                    <input type="checkbox"
+                           class="form-check-input permiso-item"
+                           data-seccion="{{ seccion }}"
+                           name="permisos"
+                           value="{{ permiso.pk }}"
+                           id="p_{{ permiso.pk }}"
+                           {% if permiso.pk in permisos_ids %}checked{% endif %}>
+                    <label class="form-check-label" for="p_{{ permiso.pk }}">
+                      <i class="fa {{ permiso.icono|default:'fa-circle' }}"></i>
+                      {{ permiso.nombre_display }}
+                    </label>
+                  </div>
+                  {% endfor %}
+                </div>
+
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="banco-form-actions" style="margin-top:8px;">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i> Guardar Permisos
+            </button>
+            <a href="{% url 'personal:personal_listar' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i> Cancelar
+            </a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.seccion-box {
+  border: 1px solid #dde2e5;
+  border-radius: 4px;
+  overflow: hidden;
+  height: 100%;
+}
+.seccion-header {
+  background: #f4f6f8;
+  padding: 8px 12px;
+  border-bottom: 1px solid #dde2e5;
+}
+.seccion-label {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  cursor: pointer;
+  font-size: 13px;
+  gap: 4px;
+}
+.seccion-body {
+  padding: 10px 12px;
+}
+.permiso-fila {
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+.permiso-fila label {
+  cursor: pointer;
+}
+@media (prefers-color-scheme: dark) {
+  .seccion-box { border-color: #444; }
+  .seccion-header { background: #2a2a2a; border-bottom-color: #444; }
+}
+:root[data-theme="dark"] .seccion-box { border-color: #444; }
+:root[data-theme="dark"] .seccion-header { background: #2a2a2a; border-bottom-color: #444; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function () {
+
+  function actualizarSeccion(seccion) {
+    var items  = $('.permiso-item[data-seccion="' + seccion + '"]');
+    var total  = items.length;
+    var checked = items.filter(':checked').length;
+    var selAll  = $('.sel-seccion[data-seccion="' + seccion + '"]');
+    selAll.prop('indeterminate', checked > 0 && checked < total);
+    selAll.prop('checked', checked === total && total > 0);
+    $('.sel-count[data-seccion="' + seccion + '"]').text('(' + checked + '/' + total + ')');
+  }
+
+  function actualizarContadorTotal() {
+    var total = $('.permiso-item:checked').length;
+    $('#contador-sel').text(total);
+  }
+
+  // Inicializar todos los estados al cargar
+  $('.sel-seccion').each(function () {
+    actualizarSeccion($(this).data('seccion'));
+  });
+  actualizarContadorTotal();
+
+  // Cambio en checkbox de sección: selecciona/deselecciona toda la sección
+  $('.sel-seccion').on('change', function () {
+    var seccion = $(this).data('seccion');
+    $('.permiso-item[data-seccion="' + seccion + '"]').prop('checked', this.checked);
+    actualizarSeccion(seccion);
+    actualizarContadorTotal();
+  });
+
+  // Cambio en checkbox individual
+  $('.permiso-item').on('change', function () {
+    actualizarSeccion($(this).data('seccion'));
+    actualizarContadorTotal();
+  });
+
+  // Botón "Seleccionar todos"
+  $('#btn-sel-todos').on('click', function () {
+    $('.permiso-item').prop('checked', true);
+    $('.sel-seccion').prop('checked', true).prop('indeterminate', false);
+    $('.sel-count').each(function () {
+      var sec = $(this).data('seccion');
+      var tot = $('.permiso-item[data-seccion="' + sec + '"]').length;
+      $(this).text('(' + tot + '/' + tot + ')');
+    });
+    actualizarContadorTotal();
+  });
+
+  // Botón "Quitar todos"
+  $('#btn-desel-todos').on('click', function () {
+    $('.permiso-item').prop('checked', false);
+    $('.sel-seccion').prop('checked', false).prop('indeterminate', false);
+    $('.sel-count').each(function () {
+      var sec = $(this).data('seccion');
+      var tot = $('.permiso-item[data-seccion="' + sec + '"]').length;
+      $(this).text('(0/' + tot + ')');
+    });
+    actualizarContadorTotal();
+  });
+
+  // Botón "Sincronizar Menú" — AJAX, sin salir de la página
+  $('#btn-sync').on('click', function () {
+    var $btn = $(this);
+    var url  = $btn.data('url');
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Sincronizando...');
+
+    $.post(url, {csrfmiddlewaretoken: '{{ csrf_token }}'})
+      .done(function (data) {
+        var $res = $('#sync-resultado');
+        if (data.creados > 0) {
+          $res.removeClass('alert-warning alert-info')
+              .addClass('alert-success')
+              .html('<i class="fa fa-check-circle"></i> <strong>Sincronización completada:</strong> ' +
+                    data.creados + ' permiso(s) nuevo(s) agregado(s), ' +
+                    data.actualizados + ' actualizado(s). Recargando...')
+              .show();
+          // Recarga para mostrar los nuevos checkboxes
+          setTimeout(function () { location.reload(); }, 1800);
+        } else {
+          $res.removeClass('alert-success alert-warning')
+              .addClass('alert-info')
+              .html('<i class="fa fa-info-circle"></i> Catálogo ya actualizado — ' +
+                    '0 permisos nuevos (' + data.actualizados + ' campo(s) actualizado(s), ' +
+                    data.total + ' entradas revisadas).')
+              .show();
+          $btn.prop('disabled', false).html('<i class="fa fa-sync-alt"></i> Sincronizar Menú');
+        }
+      })
+      .fail(function () {
+        $('#sync-resultado')
+          .removeClass('alert-success alert-info')
+          .addClass('alert-warning')
+          .html('<i class="fa fa-exclamation-triangle"></i> Error al sincronizar. Intente de nuevo.')
+          .show();
+        $btn.prop('disabled', false).html('<i class="fa fa-sync-alt"></i> Sincronizar Menú');
+      });
+  });
+
+});
+</script>
+{% endblock %}

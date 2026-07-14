@@ -2,6 +2,7 @@
 # Create your views here.
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from panel.utils.permisos import requiere_permiso
 from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect, get_object_or_404
 
@@ -11,6 +12,7 @@ from .services.flujo_donacion import crear_donacion, enrutar_donacion_inicial
 
 from .forms import CitacionDonanteForm
 from .models import CitacionDonante
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.http import JsonResponse
@@ -45,7 +47,11 @@ def _obtener_limite_pendientes(request):
 
 
 @login_required
+@requiere_permiso('procesos:donacion_crear')
 def donacion_crear(request):
+    from donantes.models import Donante as _Donante
+    donante_preseleccionado = None
+
     if request.method == 'POST':
         form = DonacionForm(request.POST)
 
@@ -88,7 +94,11 @@ def donacion_crear(request):
         initial = {}
 
         if donante_id:
-            initial["donante_fk"] = donante_id
+            try:
+                donante_preseleccionado = _Donante.objects.get(pk=donante_id)
+                initial["donante_fk"] = donante_id
+            except _Donante.DoesNotExist:
+                pass
 
         form = DonacionForm(initial=initial)
 
@@ -96,12 +106,14 @@ def donacion_crear(request):
         request,
         'procesos/donacion_form.html',
         {
-            'form': form
+            'form': form,
+            'donante_preseleccionado': donante_preseleccionado,
         }
     )
 
 
 @login_required
+@requiere_permiso('procesos:donacion_crear')
 def donacion_dashboard(request, donacion_id):
     donacion = get_object_or_404(
         Donacion.objects.select_related(
@@ -131,6 +143,7 @@ def donacion_dashboard(request, donacion_id):
 
 
 @login_required
+@requiere_permiso('procesos:citacion_listar')
 def citacion_crear(request, donacion_id):
     donacion = get_object_or_404(Donacion, id=donacion_id)
 
@@ -181,7 +194,9 @@ def citacion_crear(request, donacion_id):
     )
 
 @login_required
+@requiere_permiso('procesos:donacion_listar')
 def donacion_listar(request):
+    from django.db.models import Q
     donaciones = Donacion.objects.select_related(
         'donante_fk',
         'estado_donacion_fk',
@@ -190,13 +205,115 @@ def donacion_listar(request):
         'centro_donacion_fk',
     ).order_by('-id')
 
+    q = request.GET.get('q', '').strip()
+    if q:
+        donaciones = donaciones.filter(
+            Q(donante_fk__nombre__icontains=q) |
+            Q(donante_fk__apellido_paterno__icontains=q) |
+            Q(donante_fk__apellido_materno__icontains=q) |
+            Q(donante_fk__codigo_donante__icontains=q) |
+            Q(codigobarrapadre__codigo__icontains=q) |
+            Q(codigobarrapadre__bolsahija__codigo_hijo__icontains=q)
+        ).distinct()
+
     return render(
         request,
         'procesos/donacion_list.html',
         {
-            'donaciones': donaciones
+            'donaciones': donaciones,
+            'q': q,
         }
     )
+
+
+@login_required
+@requiere_permiso('procesos:donacion_crear')
+def donacion_editar(request, donacion_id):
+    donacion = get_object_or_404(Donacion, id=donacion_id)
+
+    if request.method == 'POST':
+        form = DonacionForm(request.POST, instance=donacion)
+
+        if form.is_valid():
+            try:
+                form.save()
+                messages.success(request, "Donación actualizada correctamente.")
+                return redirect('procesos:donacion_listar')
+
+            except ValidationError as e:
+                messages.error(request, e.messages[0])
+
+            except Exception as e:
+                messages.error(request, str(e))
+        else:
+            messages.error(request, "Revise los datos del formulario.")
+    else:
+        form = DonacionForm(instance=donacion)
+
+    return render(
+        request,
+        'procesos/donacion_form.html',
+        {
+            'form': form,
+            'donacion': donacion,
+            'modo_edicion': True,
+        }
+    )
+
+
+def _donacion_tiene_registros_dependientes(donacion):
+    """
+    Una donación solo puede eliminarse mientras esté "limpia": sin nada
+    registrado todavía en las etapas posteriores. Una vez que existe
+    cualquiera de estos registros, borrar la donación se llevaría en
+    cascada ese historial (código de barra padre, tamizajes, laboratorio,
+    etc.), así que se bloquea en vez de permitir el borrado.
+    """
+    from produccion.models import CodigoBarraPadre
+    from rechazos.models import RechazoDonante
+    from laboratorio.models import (
+        LaboratorioInmunohematologia,
+        LaboratorioInmunoserologia,
+        TamizajeSerologico,
+        RectificarGrupoSanguineo,
+    )
+
+    modelos_dependientes = (
+        CitacionDonante,
+        TamizajePreLaboratorio,
+        TamizajeClinica,
+        Extraccion,
+        CodigoBarraPadre,
+        RechazoDonante,
+        LaboratorioInmunohematologia,
+        LaboratorioInmunoserologia,
+        TamizajeSerologico,
+        RectificarGrupoSanguineo,
+    )
+
+    return any(
+        modelo.objects.filter(donacion_fk=donacion).exists()
+        for modelo in modelos_dependientes
+    )
+
+
+@login_required
+@requiere_permiso('procesos:donacion_crear')
+def donacion_eliminar(request, donacion_id):
+    donacion = get_object_or_404(Donacion, id=donacion_id)
+
+    if request.method == 'POST':
+        if _donacion_tiene_registros_dependientes(donacion):
+            messages.error(
+                request,
+                "No se puede eliminar: esta donación ya tiene registros asociados "
+                "(código de barra padre, citación, tamizajes, extracción o laboratorio)."
+            )
+        else:
+            donacion.delete()
+            messages.success(request, "Donación eliminada correctamente.")
+
+    return redirect('procesos:donacion_listar')
 
 
 
@@ -588,6 +705,146 @@ def tamizaje_clinico_crear(request, donacion_id):
 
 
 @login_required
+def tamizaje_pre_editar(request, tamizaje_id):
+    """Edita un TamizajePreLaboratorio ya registrado usando filter().update() (Pattern 28)."""
+    tamizaje = get_object_or_404(TamizajePreLaboratorio, id=tamizaje_id)
+    donacion = get_object_or_404(
+        Donacion.objects.select_related('donante_fk', 'etapa_fk', 'estado_donacion_fk'),
+        id=tamizaje.donacion_fk_id
+    )
+    nombre_etapa = "TAMIZAJE PRE-LABORATORIAL"
+
+    if request.method == 'POST':
+        form = TamizajePreLaboratorioForm(request.POST, instance=tamizaje)
+        if form.is_valid():
+            cd = form.cleaned_data
+            TamizajePreLaboratorio.objects.filter(pk=tamizaje.pk).update(
+                fecha_registro=cd['fecha_registro'],
+                hematocrito=cd['hematocrito'],
+                hemoglobina=cd['hemoglobina'],
+                sulfato_cobre=cd['sulfato_cobre'],
+                numero_muestras=cd['numero_muestras'],
+                grupo_sanguineo_fk=cd['grupo_sanguineo_fk'],
+                resultado_dudoso=cd['resultado_dudoso'],
+            )
+            messages.success(request, "Tamizaje Pre-Laboratorial actualizado correctamente.")
+            return redirect('procesos:tamizaje_pre_registrados')
+        else:
+            messages.error(request, "Revise los datos del formulario.")
+    else:
+        form = TamizajePreLaboratorioForm(instance=tamizaje)
+
+    etapa_actual_rechazo = Etapa.objects.filter(nombre=nombre_etapa).first()
+    return render(request, 'procesos/tamizaje_pre_form.html', {
+        'form': form,
+        'donacion': donacion,
+        'nombre_etapa': nombre_etapa,
+        'etapa_actual_rechazo': etapa_actual_rechazo,
+        'es_edicion': True,
+    })
+
+
+@login_required
+def tamizaje_pre_eliminar(request, tamizaje_id):
+    """POST: elimina el tamizaje y revierte la etapa a HABILITADA."""
+    if request.method != 'POST':
+        return redirect('procesos:tamizaje_pre_registrados')
+
+    tamizaje = get_object_or_404(TamizajePreLaboratorio, id=tamizaje_id)
+    donacion = tamizaje.donacion_fk
+
+    try:
+        with transaction.atomic():
+            from procesos.services.flujo_donacion import revertir_etapa
+            revertir_etapa(donacion, "TAMIZAJE PRE-LABORATORIAL")
+            tamizaje.delete()
+        messages.warning(
+            request,
+            f"Tamizaje Pre-Laboratorial eliminado. La donación vuelve a la lista de pendientes."
+        )
+    except ValidationError as e:
+        messages.error(request, e.messages[0] if hasattr(e, 'messages') else str(e))
+    except Exception as e:
+        messages.error(request, f"Error al eliminar: {str(e)}")
+
+    return redirect('procesos:tamizaje_pre_registrados')
+
+
+@login_required
+def tamizaje_clinico_editar(request, tamizaje_id):
+    """Edita un TamizajeClinica ya registrado usando filter().update() (Pattern 28)."""
+    tamizaje = get_object_or_404(TamizajeClinica, id=tamizaje_id)
+    donacion = get_object_or_404(
+        Donacion.objects.select_related('donante_fk', 'etapa_fk', 'estado_donacion_fk'),
+        id=tamizaje.donacion_fk_id
+    )
+    nombre_etapa = "TAMIZAJE CLINICO"
+
+    if request.method == 'POST':
+        form = TamizajeClinicaForm(request.POST, instance=tamizaje)
+        if form.is_valid():
+            cd = form.cleaned_data
+            TamizajeClinica.objects.filter(pk=tamizaje.pk).update(
+                fecha_registro=cd['fecha_registro'],
+                cuestionario_fk=cd['cuestionario_fk'],
+                ha_donado_antes=cd['ha_donado_antes'],
+                en_el_banco_sangre=cd['en_el_banco_sangre'],
+                fecha_de_esa_donacion=cd.get('fecha_de_esa_donacion'),
+                apariencia=cd.get('apariencia', ''),
+                inspeccion_brazos=cd.get('inspeccion_brazos', ''),
+                actividad_arriesgada=cd['actividad_arriesgada'],
+                temperatura_donante=cd.get('temperatura_donante'),
+                peso=cd.get('peso'),
+                talla=cd.get('talla'),
+                pulso=cd.get('pulso'),
+                presion_arterial_sistolica=cd.get('presion_arterial_sistolica'),
+                presion_diastolica=cd.get('presion_diastolica'),
+                comentario=cd.get('comentario', ''),
+            )
+            messages.success(request, "Tamizaje Clínico actualizado correctamente.")
+            return redirect('procesos:tamizaje_clinico_registrados')
+        else:
+            messages.error(request, "Revise los datos del formulario.")
+    else:
+        form = TamizajeClinicaForm(instance=tamizaje)
+
+    etapa_actual_rechazo = Etapa.objects.filter(nombre=nombre_etapa).first()
+    return render(request, 'procesos/tamizaje_clinico_form.html', {
+        'form': form,
+        'donacion': donacion,
+        'nombre_etapa': nombre_etapa,
+        'etapa_actual_rechazo': etapa_actual_rechazo,
+        'es_edicion': True,
+    })
+
+
+@login_required
+def tamizaje_clinico_eliminar(request, tamizaje_id):
+    """POST: elimina el tamizaje clínico y revierte la etapa a HABILITADA."""
+    if request.method != 'POST':
+        return redirect('procesos:tamizaje_clinico_registrados')
+
+    tamizaje = get_object_or_404(TamizajeClinica, id=tamizaje_id)
+    donacion = tamizaje.donacion_fk
+
+    try:
+        with transaction.atomic():
+            from procesos.services.flujo_donacion import revertir_etapa
+            revertir_etapa(donacion, "TAMIZAJE CLINICO")
+            tamizaje.delete()
+        messages.warning(
+            request,
+            "Tamizaje Clínico eliminado. La donación vuelve a la lista de pendientes."
+        )
+    except ValidationError as e:
+        messages.error(request, e.messages[0] if hasattr(e, 'messages') else str(e))
+    except Exception as e:
+        messages.error(request, f"Error al eliminar: {str(e)}")
+
+    return redirect('procesos:tamizaje_clinico_registrados')
+
+
+@login_required
 def tamizaje_clinico_registrados(request):
     fecha_inicio = request.GET.get("fecha_inicio")
     fecha_fin = request.GET.get("fecha_fin")
@@ -847,6 +1104,111 @@ def extraccion_registrados(request):
     )
 
 
+def _extraccion_tiene_registros_dependientes(extraccion):
+    """
+    Una extracción solo puede eliminarse mientras no tenga nada registrado en
+    las etapas posteriores del flujo (laboratorio, tamizaje serológico,
+    producción/fraccionamiento) — borrar dejaría ese historial sin la
+    extracción que lo origina.
+    """
+    from laboratorio.models import (
+        LaboratorioInmunohematologia,
+        LaboratorioInmunoserologia,
+        TamizajeSerologico,
+        RectificarGrupoSanguineo,
+    )
+    from produccion.models import Produccion, CodigoBarraPadre
+
+    if TamizajeSerologico.objects.filter(extraccion_fk=extraccion).exists():
+        return True
+
+    donacion = extraccion.donacion_fk
+    if not donacion:
+        return False
+
+    if LaboratorioInmunohematologia.objects.filter(donacion_fk=donacion).exists():
+        return True
+    if LaboratorioInmunoserologia.objects.filter(donacion_fk=donacion).exists():
+        return True
+    if RectificarGrupoSanguineo.objects.filter(donacion_fk=donacion).exists():
+        return True
+
+    codigo_padre = CodigoBarraPadre.objects.filter(donacion_fk=donacion).first()
+    if codigo_padre and Produccion.objects.filter(codigo_barra_padre_fk=codigo_padre).exists():
+        return True
+
+    return False
+
+
+@login_required
+def extraccion_editar(request, pk):
+    extraccion = get_object_or_404(
+        Extraccion.objects.select_related(
+            "donacion_fk", "donacion_fk__donante_fk",
+            "donacion_fk__etapa_fk", "donacion_fk__estado_donacion_fk",
+        ),
+        pk=pk
+    )
+    donacion = extraccion.donacion_fk
+
+    if request.method == "POST":
+        form = ExtraccionForm(request.POST, instance=extraccion)
+
+        # Extraccion.clean() exige que la etapa EXTRACCION esté HABILITADA en
+        # CADA guardado (a diferencia de Donacion.clean(), que solo valida al
+        # crear). Como toda extracción histórica ya dejó esa etapa en
+        # COMPLETADA, form.is_valid() fallaría siempre por ese chequeo aunque
+        # los datos sean correctos. donacion_fk no es un campo del form, así
+        # que anularlo en el instance solo durante la validación evita ese
+        # ValidationError espurio sin tocar el modelo; is_valid() solo pasa a
+        # depender de los campos que sí se están editando. Se restaura antes
+        # de persistir. El guardado real usa filter().update() para no volver
+        # a disparar full_clean() del modelo (mismo patrón que ya usa el
+        # proyecto para InventarioUnidad).
+        donacion_original = extraccion.donacion_fk
+        form.instance.donacion_fk = None
+        es_valido = form.is_valid()
+        form.instance.donacion_fk = donacion_original
+
+        if es_valido:
+            Extraccion.objects.filter(pk=extraccion.pk).update(**form.cleaned_data)
+            messages.success(request, "Extracción actualizada correctamente.")
+            return redirect("procesos:extraccion_registrados")
+        else:
+            messages.error(request, "Revise los datos del formulario.")
+    else:
+        form = ExtraccionForm(instance=extraccion)
+
+    return render(
+        request,
+        "procesos/extraccion_form.html",
+        {
+            "form": form,
+            "donacion": donacion,
+            "nombre_etapa": "EXTRACCION",
+            "modo_edicion": True,
+        }
+    )
+
+
+@login_required
+def extraccion_eliminar(request, pk):
+    extraccion = get_object_or_404(Extraccion, pk=pk)
+
+    if request.method == "POST":
+        if _extraccion_tiene_registros_dependientes(extraccion):
+            messages.error(
+                request,
+                "No se puede eliminar: esta extracción ya tiene registros "
+                "posteriores (laboratorio, tamizaje serológico o producción)."
+            )
+        else:
+            extraccion.delete()
+            messages.success(request, "Extracción eliminada correctamente.")
+
+    return redirect("procesos:extraccion_registrados")
+
+
 @login_required
 def rechazar_donacion_ajax(request, donacion_id):
     if request.method != "POST":
@@ -892,6 +1254,7 @@ def rechazar_donacion_ajax(request, donacion_id):
     
 
 @login_required
+@requiere_permiso('procesos:citacion_listar')
 def citacion_listar(request):
     fecha_inicio = request.GET.get("fecha_inicio")
     fecha_fin = request.GET.get("fecha_fin")
@@ -921,6 +1284,7 @@ def citacion_listar(request):
 
 
 @login_required
+@requiere_permiso('procesos:citacion_listar')
 def citacion_editar(request, pk):
     citacion = get_object_or_404(
         CitacionDonante.objects.select_related(

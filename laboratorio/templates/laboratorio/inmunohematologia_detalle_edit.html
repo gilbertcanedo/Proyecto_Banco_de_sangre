@@ -9,13 +9,6 @@
     height: 38px !important;
     padding-top: 4px;
   }
-
-  @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
-  }
 </style>
 {% endblock %}
 
@@ -70,20 +63,22 @@
             </div>
           {% endif %}
 
-          <button type="submit" class="btn btn-success">
-            <i class="fa fa-save"></i>
-            Guardar Cambios
-          </button>
+          <div class="banco-form-actions">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i>
+              Guardar Cambios
+            </button>
 
-          <a href="{% url 'laboratorio:inmunohematologia_editar_detalles' laboratorio.id %}" class="btn btn-secondary">
-            <i class="fa fa-arrow-left"></i>
-            Volver
-          </a>
+            <a href="{% url 'laboratorio:inmunohematologia_editar_detalles' laboratorio.id %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i>
+              Volver
+            </a>
 
-          <a href="{% url 'laboratorio:inmunohematologia_editar_detalles' laboratorio_id %}?modo=editar" class="btn btn-secondary">
-            <i class="fa fa-list"></i>
-            Detalles
-          </a>
+            <a href="{% url 'laboratorio:inmunohematologia_editar_detalles' laboratorio_id %}?modo=editar" class="btn btn-secondary">
+              <i class="fa fa-list"></i>
+              Detalles
+            </a>
+          </div>
 
         </form>
 

@@ -54,11 +54,6 @@
   }
 
   @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
-
     .info-item {
       border-bottom: 1px solid #e6e9ed;
       padding-bottom: 6px;
@@ -92,66 +87,57 @@
             Información de la Donación
           </div>
 
+          <!-- Fila 1: datos de la donación -->
           <div class="row">
-
-            <div class="col-lg-3 col-md-4 col-sm-12">
+            <div class="col-lg-3 col-md-6 col-sm-12">
               <div class="info-item">
                 <span class="info-label">Código de Barra</span>
                 <span class="info-value">
-                  {% if codigo_padre %}
-                    <strong>{{ codigo_padre.codigo }}</strong>
-                  {% else %}
-                    -
-                  {% endif %}
+                  {% if codigo_padre %}<strong>{{ codigo_padre.codigo }}</strong>{% else %}-{% endif %}
                 </span>
               </div>
             </div>
-
-            <div class="col-lg-3 col-md-4 col-sm-12">
+            <div class="col-lg-3 col-md-6 col-sm-12">
               <div class="info-item">
                 <span class="info-label">Centro de Donación</span>
                 <span class="info-value">{{ donacion.centro_donacion_fk|default:"-" }}</span>
               </div>
             </div>
-
-            <div class="col-lg-3 col-md-4 col-sm-12">
+            <div class="col-lg-3 col-md-6 col-sm-12">
               <div class="info-item">
                 <span class="info-label">Código Donante</span>
                 <span class="info-value">{{ donacion.donante_fk.codigo_donante|default:"-" }}</span>
               </div>
             </div>
-
-            <div class="col-lg-3 col-md-4 col-sm-12">
+            <div class="col-lg-3 col-md-6 col-sm-12">
               <div class="info-item">
                 <span class="info-label">Fecha Donación</span>
                 <span class="info-value">{{ donacion.fecha|default:"-" }}</span>
               </div>
             </div>
+          </div>
 
-            <div class="col-lg-4 col-md-6 col-sm-12">
+          <!-- Fila 2: datos del donante -->
+          <div class="row" style="margin-top:4px;">
+            <div class="col-lg-3 col-md-6 col-sm-12">
               <div class="info-item">
                 <span class="info-label">Nombre completo del donante</span>
-                <span class="info-value">
-                  <strong>{{ donacion.donante_fk }}</strong>
-                </span>
+                <span class="info-value"><strong>{{ donacion.donante_fk }}</strong></span>
               </div>
             </div>
-
-            <div class="col-lg-2 col-md-3 col-sm-12">
+            <div class="col-lg-1 col-md-3 col-sm-6">
               <div class="info-item">
                 <span class="info-label">Edad</span>
                 <span class="info-value">{{ donacion.donante_fk.edad|default:"-" }}</span>
               </div>
             </div>
-
-            <div class="col-lg-2 col-md-3 col-sm-12">
+            <div class="col-lg-1 col-md-3 col-sm-6">
               <div class="info-item">
                 <span class="info-label">Sexo</span>
                 <span class="info-value">{{ donacion.donante_fk.sexo|default:"-" }}</span>
               </div>
             </div>
-
-            <div class="col-lg-2 col-md-3 col-sm-12">
+            <div class="col-lg-2 col-md-4 col-sm-6">
               <div class="info-item">
                 <span class="info-label">Previa Serología</span>
                 <span class="info-value">
@@ -163,17 +149,14 @@
                 </span>
               </div>
             </div>
-
-            <div class="col-lg-2 col-md-3 col-sm-12">
+            <div class="col-lg-5 col-md-8 col-sm-6">
               <div class="info-item">
                 <span class="info-label">Etapa / Estado</span>
                 <span class="info-value">
-                  {{ donacion.etapa_fk|default:"-" }} /
-                  {{ donacion.estado_donacion_fk|default:"-" }}
+                  {{ donacion.etapa_fk|default:"-" }} / {{ donacion.estado_donacion_fk|default:"-" }}
                 </span>
               </div>
             </div>
-
           </div>
         </div>
 
@@ -203,15 +186,33 @@
 
             <div class="col-md-3 col-sm-12">
               <div class="form-group">
-                <label>¿Ha donado antes?</label><br>
-                {{ form.ha_donado_antes }}
+                <label class="d-block" style="font-size:11px; font-weight:700; text-transform:uppercase; color:#5a6a7e; margin-bottom:6px;">¿Ha donado antes?</label>
+                <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                  <label class="btn btn-sm {% if form.ha_donado_antes.value %}btn-success active{% else %}btn-outline-success{% endif %}">
+                    <input type="radio" name="ha_donado_antes" value="True" autocomplete="off"
+                           {% if form.ha_donado_antes.value %}checked{% endif %}> Sí
+                  </label>
+                  <label class="btn btn-sm {% if not form.ha_donado_antes.value %}btn-secondary active{% else %}btn-outline-secondary{% endif %}">
+                    <input type="radio" name="ha_donado_antes" value="False" autocomplete="off"
+                           {% if not form.ha_donado_antes.value %}checked{% endif %}> No
+                  </label>
+                </div>
               </div>
             </div>
 
             <div class="col-md-3 col-sm-12">
               <div class="form-group">
-                <label>¿En este banco?</label><br>
-                {{ form.en_el_banco_sangre }}
+                <label class="d-block" style="font-size:11px; font-weight:700; text-transform:uppercase; color:#5a6a7e; margin-bottom:6px;">¿En este banco?</label>
+                <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                  <label class="btn btn-sm {% if form.en_el_banco_sangre.value %}btn-success active{% else %}btn-outline-success{% endif %}">
+                    <input type="radio" name="en_el_banco_sangre" value="True" autocomplete="off"
+                           {% if form.en_el_banco_sangre.value %}checked{% endif %}> Sí
+                  </label>
+                  <label class="btn btn-sm {% if not form.en_el_banco_sangre.value %}btn-secondary active{% else %}btn-outline-secondary{% endif %}">
+                    <input type="radio" name="en_el_banco_sangre" value="False" autocomplete="off"
+                           {% if not form.en_el_banco_sangre.value %}checked{% endif %}> No
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -238,8 +239,17 @@
 
             <div class="col-md-3 col-sm-12">
               <div class="form-group">
-                <label>Actividad Arriesgada</label><br>
-                {{ form.actividad_arriesgada }}
+                <label class="d-block" style="font-size:11px; font-weight:700; text-transform:uppercase; color:#5a6a7e; margin-bottom:6px;">Actividad Arriesgada</label>
+                <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                  <label class="btn btn-sm {% if form.actividad_arriesgada.value %}btn-warning active{% else %}btn-outline-warning{% endif %}">
+                    <input type="radio" name="actividad_arriesgada" value="True" autocomplete="off"
+                           {% if form.actividad_arriesgada.value %}checked{% endif %}> Sí
+                  </label>
+                  <label class="btn btn-sm {% if not form.actividad_arriesgada.value %}btn-secondary active{% else %}btn-outline-secondary{% endif %}">
+                    <input type="radio" name="actividad_arriesgada" value="False" autocomplete="off"
+                           {% if not form.actividad_arriesgada.value %}checked{% endif %}> No
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -301,12 +311,12 @@
             </div>
           {% endif %}
 
-          <div class="form-group" style="margin-top:30px;">
+          <div class="form-group banco-form-actions" style="margin-top:30px;">
             <button type="submit" class="btn btn-success">
               <i class="fa fa-save"></i>
               Registrar Tamizaje Clínico
             </button>
-              
+
             <a href="{% url 'procesos:tamizaje_clinico_panel' %}" class="btn btn-secondary">
               <i class="fa fa-arrow-left"></i>
               Volver al Panel

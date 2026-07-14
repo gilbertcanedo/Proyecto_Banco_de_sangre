@@ -4,6 +4,6 @@ from . import views
 
 
 urlpatterns = [
-    path('registrar-transfusion/', views.registrar_transfusion, name='registrar_transfusion'), 
+    path('Banco_de_Sangre/', views.registrar_transfusion, name='registro'), 
     path('redireccionar/', views.vista_redireccion, name='vista_redireccion'),
 ]

@@ -1,117 +1,205 @@
 {% extends 'panel/index_master.html' %}
 {% load static %}
 
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
 
 <div class="row">
   <div class="col-md-12 col-sm-12">
     <div class="x_panel">
-      <div class="x_title">
-        <h2><i class="fa fa-tint"></i> Registrar Donación</h2>
+
+      <div class="x_title" style="border-bottom:none; padding-bottom:0;">
+        <div class="fp-hero">
+          <div class="fp-hero-left">
+            <div class="fp-hero-icon"><i class="fa fa-tint"></i></div>
+            <div class="fp-hero-text">
+              <p class="fp-hero-title">{% if modo_edicion %}Editar Donación{% else %}Registrar Donación{% endif %}</p>
+              <p class="fp-hero-sub">Datos de la donación y configuración del flujo de trabajo</p>
+            </div>
+          </div>
+          <span class="fp-hero-badge">Módulo Donaciones</span>
+        </div>
         <div class="clearfix"></div>
       </div>
 
       <div class="x_content">
 
-        {% if messages %}
-          {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-              <button type="button" class="close" data-dismiss="alert"><span>×</span></button>
-              {{ message }}
-            </div>
-          {% endfor %}
+        {% include "panel/componentes/mensajes.html" %}
+
+        {% if form.errors %}
+          <div class="alert alert-danger alert-dismissible fade show">
+            <button type="button" class="close" data-dismiss="alert"><span>×</span></button>
+            Revise los campos marcados. {{ form.non_field_errors }}
+          </div>
         {% endif %}
 
-        <div class="banco-search-box">
-            <h4><i class="fa fa-search"></i> Buscar donante para crear donación</h4>
+        <!-- Banner: donante preseleccionado desde registro -->
+        {% if donante_preseleccionado %}
+        <div class="fp-donante-banner" id="banner-donante-presel">
+          <div class="fp-avatar">
+            {{ donante_preseleccionado.nombre|slice:":1" }}{{ donante_preseleccionado.apellido_paterno|slice:":1" }}
+          </div>
+          <i class="fp-check-icon fa fa-check-circle"></i>
+          <span class="fp-donante-info">
+            <strong>{{ donante_preseleccionado.nombre }} {{ donante_preseleccionado.apellido_paterno }} {{ donante_preseleccionado.apellido_materno }}</strong>
+            &nbsp;&mdash;&nbsp;
+            Cód. <strong>{{ donante_preseleccionado.codigo_donante }}</strong>
+          </span>
+          <button type="button" id="btn-cambiar-donante" class="fp-btn-ghost" style="padding:7px 16px; font-size:13px;">
+            <i class="fa fa-exchange"></i> Cambiar donante
+          </button>
+        </div>
+        {% endif %}
 
+        <!-- Card: Buscar donante -->
+        <div class="fp-card fp-card-search" id="card-buscar-donante"
+             {% if donante_preseleccionado %}style="display:none;"{% endif %}>
+          <div class="fp-card-header">
+            <div class="fp-icon-chip"><i class="fa fa-search"></i></div>
+            <div class="fp-card-header-text">
+              <span class="fp-card-title">Buscar donante para crear donación</span>
+              <span class="fp-card-subtitle">Busque por código, documento o nombre</span>
+            </div>
+          </div>
+          <div class="fp-card-body">
             <div class="row">
               <div class="col-md-6 col-sm-12">
-                <label>Buscar por código o documento</label>
-                <input
-                  type="text"
-                  id="buscar_codigo_documento_donacion"
-                  class="form-control"
-                  placeholder="Código donante o número de documento..."
-                >
+                <label class="fp-label">Buscar por código o documento</label>
+                <input type="text" id="buscar_codigo_documento_donacion" class="form-control"
+                       placeholder="Código donante o número de documento...">
               </div>
-
               <div class="col-md-6 col-sm-12">
-                <label>Buscar por nombre</label>
-                <input
-                  type="text"
-                  id="buscar_nombre_donacion"
-                  class="form-control"
-                  placeholder="Nombre o apellido..."
-                >
+                <label class="fp-label">Buscar por nombre</label>
+                <input type="text" id="buscar_nombre_donacion" class="form-control"
+                       placeholder="Nombre o apellido...">
               </div>
             </div>
-
             <div id="resultado_donante_donacion" style="margin-top:15px;"></div>
-            <div id="alerta_estado_donante" style="margin-top:15px;"></div>
+            <div id="alerta_estado_donante" style="margin-top:10px;"></div>
           </div>
+        </div>
 
-        <form method="post" class="form-horizontal form-label-left">
+        <form method="post">
           {% csrf_token %}
 
-          <h4><i class="fa fa-user"></i> Datos del Donante</h4>
-
-          <div class="form-group row">
-            <label class="col-md-4 col-sm-12 col-form-label">Donante (*)</label>
-            <div class="col-md-8 col-sm-12">
-              {{ form.donante_fk }}
-              {% for error in form.donante_fk.errors %}
-                <small class="text-danger">{{ error }}</small>
-              {% endfor %}
+          <!-- Card: Datos del Donante -->
+          <div class="fp-card">
+            <div class="fp-card-header">
+              <div class="fp-icon-chip"><i class="fa fa-user"></i></div>
+              <div class="fp-card-header-text">
+                <span class="fp-card-title">Datos del Donante</span>
+                <span class="fp-card-subtitle">Seleccione el donante para esta donación</span>
+              </div>
+            </div>
+            <div class="fp-card-body">
+              <div class="row">
+                <div class="col-md-12 col-sm-12">
+                  <label class="fp-label">Donante (*)</label>
+                  {{ form.donante_fk }}
+                  {% for error in form.donante_fk.errors %}
+                    <small class="text-danger d-block">{{ error }}</small>
+                  {% endfor %}
+                </div>
+              </div>
             </div>
           </div>
 
-          <h4 style="padding-top:20px;"><i class="fa fa-hospital-o"></i> Datos de Donación</h4>
-
-          <div class="form-group row">
-            <label class="col-md-4 col-sm-12 col-form-label">Tipo Donación</label>
-            <div class="col-md-8 col-sm-12">{{ form.tipo_donacion_fk }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-md-4 col-sm-12 col-form-label">Centro Donación</label>
-            <div class="col-md-8 col-sm-12">{{ form.centro_donacion_fk }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-md-4 col-sm-12 col-form-label">Fecha</label>
-            <div class="col-md-8 col-sm-12">{{ form.fecha }}</div>
-          </div>
-
-          <h4 style="padding-top:20px;"><i class="fa fa-random"></i> Configuración del Flujo</h4>
-
-          <div class="form-group row">
-            <label class="col-md-4 col-sm-12 col-form-label">Citación</label>
-            <div class="col-md-8 col-sm-12">
-              {{ form.citacion }}
-              <small class="form-text text-muted">Si marca, primero irá a CITACIÓN.</small>
+          <!-- Card: Datos de Donación -->
+          <div class="fp-card">
+            <div class="fp-card-header">
+              <div class="fp-icon-chip"><i class="fa fa-hospital-o"></i></div>
+              <div class="fp-card-header-text">
+                <span class="fp-card-title">Datos de Donación</span>
+                <span class="fp-card-subtitle">Tipo, centro y fecha de la donación</span>
+              </div>
+            </div>
+            <div class="fp-card-body">
+              <div class="row">
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Tipo Donación</label>
+                  {{ form.tipo_donacion_fk }}
+                </div>
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Centro Donación</label>
+                  {{ form.centro_donacion_fk }}
+                </div>
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Fecha</label>
+                  {{ form.fecha }}
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="form-group row">
-            <label class="col-md-4 col-sm-12 col-form-label">Pre-serología</label>
-            <div class="col-md-8 col-sm-12">
-              {{ form.extraccion_previa_serologia }}
-              <small class="form-text text-muted">Si marca, primero irá a Inmunoserología.</small>
+          <!-- Card: Configuración del Flujo -->
+          <div class="fp-card">
+            <div class="fp-card-header">
+              <div class="fp-icon-chip"><i class="fa fa-random"></i></div>
+              <div class="fp-card-header-text">
+                <span class="fp-card-title">Configuración del Flujo</span>
+                <span class="fp-card-subtitle">Active las etapas opcionales del proceso de donación</span>
+              </div>
+            </div>
+            <div class="fp-card-body">
+              <div class="row">
+                <div class="col-md-6 col-sm-12">
+                  <div class="fp-switch-wrapper">
+                    <div class="custom-control custom-switch">
+                      <input type="checkbox"
+                             class="custom-control-input"
+                             id="id_citacion"
+                             name="citacion"
+                             {% if form.citacion.value %}checked{% endif %}>
+                      <label class="custom-control-label" for="id_citacion">
+                        <strong>Citación</strong>
+                      </label>
+                    </div>
+                    <small class="form-text text-muted" style="margin-left:2.5rem; font-family:'Inter',sans-serif;">
+                      Si activa, el flujo pasará primero por CITACIÓN.
+                    </small>
+                  </div>
+                </div>
+                <div class="col-md-6 col-sm-12">
+                  <div class="fp-switch-wrapper">
+                    <div class="custom-control custom-switch">
+                      <input type="checkbox"
+                             class="custom-control-input"
+                             id="id_extraccion_previa_serologia"
+                             name="extraccion_previa_serologia"
+                             {% if form.extraccion_previa_serologia.value %}checked{% endif %}>
+                      <label class="custom-control-label" for="id_extraccion_previa_serologia">
+                        <strong>Pre-serología</strong>
+                      </label>
+                    </div>
+                    <small class="form-text text-muted" style="margin-left:2.5rem; font-family:'Inter',sans-serif;">
+                      Si activa, el flujo pasará primero por Inmunoserología.
+                    </small>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="form-group row" style="margin-top:30px;">
-            <div class="offset-md-4 col-md-8 col-sm-12">
-              <button type="submit" id="btn_registrar_donacion" class="btn btn-success">
-                <i class="fa fa-save"></i>
-                Registrar Donación
-              </button>
+          <!-- Barra de acciones -->
+          <div class="fp-action-bar banco-form-actions">
+            <button type="submit" id="btn_registrar_donacion" class="fp-btn-primary">
+              <i class="fa fa-save"></i>
+              {% if modo_edicion %}Guardar Cambios{% else %}Registrar Donación{% endif %}
+            </button>
 
-              <a href="{% url 'registrar_transfusion' %}" class="btn btn-secondary">
-                <i class="fa fa-arrow-left"></i> Volver
+            {% if modo_edicion %}
+              <a href="{% url 'procesos:donacion_listar' %}" class="fp-btn-ghost">
+                <i class="fa fa-arrow-left"></i> Cancelar
               </a>
-            </div>
+            {% else %}
+              <a href="{% url 'donantes:donante_listar' %}" class="fp-btn-ghost">
+                <i class="fa fa-arrow-left"></i> Volver al listado de donantes
+              </a>
+            {% endif %}
           </div>
 
         </form>
@@ -127,105 +215,70 @@
 <script>
 $(document).ready(function() {
 
+  // Mostrar/ocultar búsqueda con botón "Cambiar donante"
+  $("#btn-cambiar-donante").on("click", function() {
+    $("#card-buscar-donante").slideToggle(200);
+  });
+
   function mostrarEstadoDonante(item) {
     if (item.puede_donar) {
-      $("#alerta_estado_donante").html(`
-        <div class="alert alert-success">
-          <strong>Donante habilitado.</strong> Puede registrar una nueva donación.
-        </div>
-      `);
-
+      $("#alerta_estado_donante").html('<div class="alert alert-success"><strong>Donante habilitado.</strong> Puede registrar una nueva donación.</div>');
       $("#btn_registrar_donacion").prop("disabled", false);
     } else {
-      $("#alerta_estado_donante").html(`
-        <div class="alert alert-danger">
-          <strong>No puede registrar donación.</strong><br>
-          ${item.mensaje_bloqueo}
-        </div>
-      `);
-
+      $("#alerta_estado_donante").html('<div class="alert alert-danger"><strong>No puede registrar donación.</strong><br>' + item.mensaje_bloqueo + '</div>');
       $("#btn_registrar_donacion").prop("disabled", true);
     }
   }
 
   function seleccionarDonante(item) {
-    let texto = `${item.codigo} - ${item.documento} - ${item.nombre}`;
-
+    let texto = item.codigo + " - " + item.documento + " - " + item.nombre;
     if ($("#id_donante_fk option[value='" + item.id + "']").length === 0) {
       let nuevaOpcion = new Option(texto, item.id, true, true);
       $("#id_donante_fk").append(nuevaOpcion);
     }
-
     $("#id_donante_fk").val(item.id).trigger("change");
-
     mostrarEstadoDonante(item);
   }
 
   function renderizarResultadosDonacion(data) {
     if (data.length === 0) {
-      $("#resultado_donante_donacion").html(`
-        <div class="alert alert-warning">
-          No se encontraron donantes con ese dato.
-        </div>
-      `);
+      $("#resultado_donante_donacion").html('<div class="alert alert-warning">No se encontraron donantes con ese dato.</div>');
       return;
     }
 
-    let html = `
-      <div class="table-responsive">
-        <table class="table table-bordered table-striped">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Documento</th>
-              <th>Nombre</th>
-              <th>Estado</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
-          <tbody>
-    `;
+    let html = `<div class="table-responsive">
+      <table class="table table-bordered table-striped">
+        <thead><tr><th>Código</th><th>Documento</th><th>Nombre</th><th>Estado</th><th>Acción</th></tr></thead>
+        <tbody>`;
 
     data.forEach(function(item) {
       let estadoHtml = item.estado;
+      if (item.estado === "ACTIVO")                estadoHtml = '<span class="badge badge-success">ACTIVO</span>';
+      else if (item.estado === "INACTIVO TEMPORAL") estadoHtml = '<span class="badge badge-warning">INACTIVO TEMPORAL</span>';
+      else if (item.estado === "BLOQUEADO PERMANENTE") estadoHtml = '<span class="badge badge-danger">BLOQUEADO PERMANENTE</span>';
 
-      if (item.estado === "ACTIVO") {
-        estadoHtml = `<span class="badge badge-success">ACTIVO</span>`;
-      } else if (item.estado === "INACTIVO TEMPORAL") {
-        estadoHtml = `<span class="badge badge-warning">INACTIVO TEMPORAL</span>`;
-      } else if (item.estado === "BLOQUEADO PERMANENTE") {
-        estadoHtml = `<span class="badge badge-danger">BLOQUEADO PERMANENTE</span>`;
-      }
-
-      html += `
-        <tr>
-          <td>${item.codigo}</td>
-          <td>${item.documento}</td>
-          <td>${item.nombre}</td>
-          <td>${estadoHtml}</td>
-          <td>
-            <button type="button"
-                    class="btn btn-sm btn-primary btn-seleccionar-donante"
-                    data-id="${item.id}"
-                    data-codigo="${item.codigo}"
-                    data-documento="${item.documento}"
-                    data-nombre="${item.nombre}"
-                    data-estado="${item.estado}"
-                    data-puede-donar="${item.puede_donar}"
-                    data-mensaje-bloqueo="${item.mensaje_bloqueo}">
-              <i class="fa fa-check"></i> Seleccionar
-            </button>
-          </td>
-        </tr>
-      `;
+      html += `<tr>
+        <td>${item.codigo}</td>
+        <td>${item.documento}</td>
+        <td>${item.nombre}</td>
+        <td>${estadoHtml}</td>
+        <td>
+          <button type="button"
+                  class="btn btn-sm btn-primary btn-seleccionar-donante"
+                  data-id="${item.id}"
+                  data-codigo="${item.codigo}"
+                  data-documento="${item.documento}"
+                  data-nombre="${item.nombre}"
+                  data-estado="${item.estado}"
+                  data-puede-donar="${item.puede_donar}"
+                  data-mensaje-bloqueo="${item.mensaje_bloqueo}">
+            <i class="fa fa-check"></i> Seleccionar
+          </button>
+        </td>
+      </tr>`;
     });
 
-    html += `
-          </tbody>
-        </table>
-      </div>
-    `;
-
+    html += `</tbody></table></div>`;
     $("#resultado_donante_donacion").html(html);
   }
 
@@ -239,7 +292,6 @@ $(document).ready(function() {
       puede_donar: $(this).data("puede-donar") === true || $(this).data("puede-donar") === "true",
       mensaje_bloqueo: $(this).data("mensaje-bloqueo")
     };
-
     seleccionarDonante(item);
   });
 
@@ -248,42 +300,26 @@ $(document).ready(function() {
 
   $("#buscar_codigo_documento_donacion").on("keyup", function() {
     clearTimeout(temporizadorCodigo);
-
     let termino = $(this).val().trim();
-
-    if (termino.length < 2) {
-      $("#resultado_donante_donacion").html("");
-      return;
-    }
-
+    if (termino.length < 2) { $("#resultado_donante_donacion").html(""); return; }
     temporizadorCodigo = setTimeout(function() {
       $.ajax({
         url: "{% url 'donantes:buscar_donante_codigo_documento_ajax' %}",
         data: { term: termino },
-        success: function(data) {
-          renderizarResultadosDonacion(data);
-        }
+        success: function(data) { renderizarResultadosDonacion(data); }
       });
     }, 300);
   });
 
   $("#buscar_nombre_donacion").on("keyup", function() {
     clearTimeout(temporizadorNombre);
-
     let termino = $(this).val().trim();
-
-    if (termino.length < 2) {
-      $("#resultado_donante_donacion").html("");
-      return;
-    }
-
+    if (termino.length < 2) { $("#resultado_donante_donacion").html(""); return; }
     temporizadorNombre = setTimeout(function() {
       $.ajax({
         url: "{% url 'donantes:buscar_donante_nombre_ajax' %}",
         data: { term: termino },
-        success: function(data) {
-          renderizarResultadosDonacion(data);
-        }
+        success: function(data) { renderizarResultadosDonacion(data); }
       });
     }, 500);
   });

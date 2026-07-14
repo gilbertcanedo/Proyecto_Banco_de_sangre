@@ -1,3 +1,7 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'donantes:donante_crear'  as p_crear %}
+{% tiene_permiso request 'donantes:donante_listar' as p_listar %}
+{% if p_crear or p_listar %}
 <li>
   <a>
     <i class="fa fa-users"></i>
@@ -5,15 +9,20 @@
     <span class="fa fa-chevron-down"></span>
   </a>
   <ul class="nav child_menu">
+    {% if p_crear %}
     <li>
       <a href="{% url 'donantes:donante_crear' %}">
         Registrar Donante
       </a>
     </li>
+    {% endif %}
+    {% if p_listar %}
     <li>
       <a href="{% url 'donantes:donante_listar' %}">
         Listado de Donantes
       </a>
     </li>
+    {% endif %}
   </ul>
 </li>
+{% endif %}

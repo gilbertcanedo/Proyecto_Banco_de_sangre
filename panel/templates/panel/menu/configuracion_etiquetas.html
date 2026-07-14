@@ -1,0 +1,28 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'configuracion:etiqueta_config_listar' as p_etiq %}
+{% tiene_permiso request 'configuracion:anticoagulante_listar'  as p_anti %}
+{% if p_etiq or p_anti %}
+<li>
+  <a>
+    <i class="fa fa-cog"></i>
+    Configuración Etiquetas
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_etiq %}
+    <li>
+      <a href="{% url 'configuracion:etiqueta_config_listar' %}">
+        Plantillas de Etiqueta
+      </a>
+    </li>
+    {% endif %}
+    {% if p_anti %}
+    <li>
+      <a href="{% url 'configuracion:anticoagulante_listar' %}">
+        Tipos de Anticoagulante
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}

@@ -2,13 +2,9 @@
 {% load static %}
 
 {% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<style>
-  .select2-container .select2-selection--single {
-    height: 38px !important;
-    padding-top: 4px;
-  }
-</style>
 {% endblock %}
 
 {% block content %}
@@ -17,286 +13,316 @@
   <div class="col-md-12 col-sm-12">
     <div class="x_panel">
 
-      <div class="x_title">
-        <h2>
-          <i class="fa fa-user-plus"></i>
-          {{ titulo }}
-        </h2>
+      <div class="x_title" style="border-bottom:none; padding-bottom:0;">
+        <div class="fp-hero">
+          <div class="fp-hero-left">
+            <div class="fp-hero-icon"><i class="fa fa-user-plus"></i></div>
+            <div class="fp-hero-text">
+              <p class="fp-hero-title">{{ titulo }}</p>
+              <p class="fp-hero-sub">Registro del donante y sus datos personales</p>
+            </div>
+          </div>
+          <span class="fp-hero-badge">Módulo Donantes</span>
+        </div>
         <div class="clearfix"></div>
       </div>
 
       <div class="x_content">
 
-        {% if messages %}
-          {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-              <button type="button" class="close" data-dismiss="alert">
-                <span>×</span>
-              </button>
-              {{ message }}
-            </div>
-          {% endfor %}
+        {% include "panel/componentes/mensajes.html" %}
+
+        {% if form.errors %}
+          <div class="alert alert-danger alert-dismissible fade show">
+            <button type="button" class="close" data-dismiss="alert"><span>×</span></button>
+            Revise los campos marcados. {{ form.non_field_errors }}
+          </div>
         {% endif %}
 
-        <div class="banco-search-box">
-          <h4><i class="fa fa-search"></i> Buscar donante existente</h4>
-
-          <div class="row">
-            <div class="col-md-6 col-sm-12">
-              <label>Buscar por código o documento</label>
-              <input
-                type="text"
-                id="buscar_codigo_documento"
-                class="form-control"
-                placeholder="Código donante o número de documento..."
-              >
-            </div>
-
-            <div class="col-md-6 col-sm-12">
-              <label>Buscar por nombre</label>
-              <input
-                type="text"
-                id="buscar_nombre"
-                class="form-control"
-                placeholder="Nombre o apellido..."
-              >
+        <!-- Card: Buscar donante existente -->
+        <div class="fp-card fp-card-search">
+          <div class="fp-card-header">
+            <div class="fp-icon-chip"><i class="fa fa-search"></i></div>
+            <div class="fp-card-header-text">
+              <span class="fp-card-title">Buscar donante existente</span>
+              <span class="fp-card-subtitle">Verifique si el donante ya está registrado antes de continuar</span>
             </div>
           </div>
-
-          <div id="resultado_donante" style="margin-top:15px;"></div>
+          <div class="fp-card-body">
+            <div class="row">
+              <div class="col-md-6 col-sm-12">
+                <label class="fp-label">Buscar por código o documento</label>
+                <input type="text" id="buscar_codigo_documento" class="form-control"
+                       placeholder="Código donante o número de documento...">
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <label class="fp-label">Buscar por nombre</label>
+                <input type="text" id="buscar_nombre" class="form-control"
+                       placeholder="Nombre o apellido...">
+              </div>
+            </div>
+            <div id="resultado_donante" style="margin-top:15px;"></div>
+          </div>
         </div>
 
-        <form method="post" class="form-horizontal form-label-left">
+        <form method="post">
           {% csrf_token %}
 
-          <h4><i class="fa fa-id-card"></i> Identificación</h4>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Código Donante</label>
-            <div class="col-8">
-              <div class="input-group">
-                {{ form.codigo_donante }}
-                <div class="input-group-append">
-                  <button type="button" id="btn_generar_codigo" class="btn btn-primary">
-                    <i class="fa fa-barcode"></i> Generar
-                  </button>
+          <!-- Card: Identificación -->
+          <div class="fp-card">
+            <div class="fp-card-header">
+              <div class="fp-icon-chip"><i class="fa fa-id-card"></i></div>
+              <div class="fp-card-header-text">
+                <span class="fp-card-title">Identificación</span>
+                <span class="fp-card-subtitle">Código único y documento del donante</span>
+              </div>
+            </div>
+            <div class="fp-card-body">
+              <div class="row">
+                <div class="col-md-8 col-sm-12">
+                  <label class="fp-label">Código Donante</label>
+                  <div class="input-group">
+                    {{ form.codigo_donante }}
+                    <div class="input-group-append">
+                      <button type="button" id="btn_generar_codigo" class="btn fp-btn-generate">
+                        <i class="fa fa-barcode"></i> Generar
+                      </button>
+                    </div>
+                  </div>
+                  <small class="form-text text-muted">Código único numérico para trazabilidad del donante.</small>
                 </div>
               </div>
-              <small class="form-text text-muted">
-                Código único numérico usado para la trazabilidad del donante.
-              </small>
-            </div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Tipo Documento</label>
-            <div class="col-8">{{ form.tipo_documento_fk }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Número Documento</label>
-            <div class="col-8">{{ form.numero_documento }}</div>
-          </div>
-
-          <h4 style="padding-top:20px;"><i class="fa fa-user"></i> Datos Personales</h4>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Nombre</label>
-            <div class="col-8">{{ form.nombre }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Apellido Paterno</label>
-            <div class="col-8">{{ form.apellido_paterno }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Apellido Materno</label>
-            <div class="col-8">{{ form.apellido_materno }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Sexo</label>
-            <div class="col-8">{{ form.sexo }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Fecha Nacimiento</label>
-            <div class="col-8">{{ form.fecha }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Edad</label>
-            <div class="col-8">{{ form.edad }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Estado Civil</label>
-            <div class="col-8">
-              <div class="input-group">
-                {{ form.estado_civil_fk }}
-                <div class="input-group-append">
-                  <button type="button" class="btn btn-primary btn-nuevo-catalogo"
-                          data-tipo="estado_civil"
-                          data-select="#id_estado_civil_fk"
-                          data-titulo="Nuevo Estado Civil">
-                    <i class="fa fa-plus"></i>
-                  </button>
+              <div class="row">
+                <div class="col-md-6 col-sm-12">
+                  <label class="fp-label">Tipo Documento</label>
+                  {{ form.tipo_documento_fk }}
+                </div>
+                <div class="col-md-6 col-sm-12">
+                  <label class="fp-label">Número Documento</label>
+                  {{ form.numero_documento }}
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Lugar Nacimiento</label>
-            <div class="col-8">
-              <div class="input-group">
-                {{ form.lugar_nacimiento_fk }}
-                <div class="input-group-append">
-                  <button type="button" class="btn btn-primary btn-nuevo-catalogo"
-                          data-tipo="lugar_nacimiento"
-                          data-select="#id_lugar_nacimiento_fk"
-                          data-titulo="Nuevo Lugar de Nacimiento">
-                    <i class="fa fa-plus"></i>
-                  </button>
+          <!-- Card: Datos Personales -->
+          <div class="fp-card">
+            <div class="fp-card-header">
+              <div class="fp-icon-chip"><i class="fa fa-user"></i></div>
+              <div class="fp-card-header-text">
+                <span class="fp-card-title">Datos Personales</span>
+                <span class="fp-card-subtitle">Nombre, fecha de nacimiento y estado civil</span>
+              </div>
+            </div>
+            <div class="fp-card-body">
+              <div class="row">
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Nombre</label>
+                  {{ form.nombre }}
+                </div>
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Apellido Paterno</label>
+                  {{ form.apellido_paterno }}
+                </div>
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Apellido Materno</label>
+                  {{ form.apellido_materno }}
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-3 col-sm-6">
+                  <label class="fp-label">Sexo</label>
+                  {{ form.sexo }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <label class="fp-label">Fecha Nacimiento</label>
+                  {{ form.fecha }}
+                </div>
+                <div class="col-md-2 col-sm-6">
+                  <label class="fp-label">Edad</label>
+                  {{ form.edad }}
+                </div>
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Estado Civil</label>
+                  <div class="input-group">
+                    {{ form.estado_civil_fk }}
+                    <div class="input-group-append">
+                      <button type="button" class="btn fp-btn-add btn-nuevo-catalogo"
+                              data-tipo="estado_civil"
+                              data-select="#id_estado_civil_fk"
+                              data-titulo="Nuevo Estado Civil">
+                        <i class="fa fa-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-12 col-sm-12">
+                  <label class="fp-label">Lugar Nacimiento</label>
+                  <div class="input-group">
+                    {{ form.lugar_nacimiento_fk }}
+                    <div class="input-group-append">
+                      <button type="button" class="btn fp-btn-add btn-nuevo-catalogo"
+                              data-tipo="lugar_nacimiento"
+                              data-select="#id_lugar_nacimiento_fk"
+                              data-titulo="Nuevo Lugar de Nacimiento">
+                        <i class="fa fa-plus"></i>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <h4 style="padding-top:20px;"><i class="fa fa-briefcase"></i> Datos Sociales</h4>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Ocupación</label>
-            <div class="col-8">
-              <div class="input-group">
-                {{ form.ocupacion_fk }}
-                <div class="input-group-append">
-                  <button type="button" class="btn btn-primary btn-nuevo-catalogo"
-                          data-tipo="ocupacion"
-                          data-select="#id_ocupacion_fk"
-                          data-titulo="Nueva Ocupación">
-                    <i class="fa fa-plus"></i>
-                  </button>
+          <!-- Card: Datos Sociales -->
+          <div class="fp-card">
+            <div class="fp-card-header">
+              <div class="fp-icon-chip"><i class="fa fa-briefcase"></i></div>
+              <div class="fp-card-header-text">
+                <span class="fp-card-title">Datos Sociales</span>
+                <span class="fp-card-subtitle">Ocupación, educación y club de donación</span>
+              </div>
+            </div>
+            <div class="fp-card-body">
+              <div class="row">
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Ocupación</label>
+                  <div class="input-group">
+                    {{ form.ocupacion_fk }}
+                    <div class="input-group-append">
+                      <button type="button" class="btn fp-btn-add btn-nuevo-catalogo"
+                              data-tipo="ocupacion"
+                              data-select="#id_ocupacion_fk"
+                              data-titulo="Nueva Ocupación">
+                        <i class="fa fa-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Grado Educación</label>
+                  <div class="input-group">
+                    {{ form.grado_educacion_fk }}
+                    <div class="input-group-append">
+                      <button type="button" class="btn fp-btn-add btn-nuevo-catalogo"
+                              data-tipo="grado_educacion"
+                              data-select="#id_grado_educacion_fk"
+                              data-titulo="Nuevo Grado de Educación">
+                        <i class="fa fa-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-4 col-sm-12">
+                  <label class="fp-label">Club Donación</label>
+                  <div class="input-group">
+                    {{ form.club_donacion_fk }}
+                    <div class="input-group-append">
+                      <button type="button" class="btn fp-btn-add btn-nuevo-catalogo"
+                              data-tipo="club_donacion"
+                              data-select="#id_club_donacion_fk"
+                              data-titulo="Nuevo Club de Donación">
+                        <i class="fa fa-plus"></i>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Grado Educación</label>
-            <div class="col-8">
-              <div class="input-group">
-                {{ form.grado_educacion_fk }}
-                <div class="input-group-append">
-                  <button type="button" class="btn btn-primary btn-nuevo-catalogo"
-                          data-tipo="grado_educacion"
-                          data-select="#id_grado_educacion_fk"
-                          data-titulo="Nuevo Grado de Educación">
-                    <i class="fa fa-plus"></i>
-                  </button>
+          <!-- Card: Dirección y Contacto -->
+          <div class="fp-card">
+            <div class="fp-card-header">
+              <div class="fp-icon-chip"><i class="fa fa-map-marker"></i></div>
+              <div class="fp-card-header-text">
+                <span class="fp-card-title">Dirección y Contacto</span>
+                <span class="fp-card-subtitle">Ubicación y teléfonos de referencia</span>
+              </div>
+            </div>
+            <div class="fp-card-body">
+              <div class="row">
+                <div class="col-md-6 col-sm-12">
+                  <label class="fp-label">Dirección Vivienda</label>
+                  <div class="input-group">
+                    {{ form.direccion_vivienda_fk }}
+                    <div class="input-group-append">
+                      <button type="button" class="btn fp-btn-add btn-nuevo-catalogo"
+                              data-tipo="direccion_vivienda"
+                              data-select="#id_direccion_vivienda_fk"
+                              data-titulo="Nueva Dirección de Vivienda">
+                        <i class="fa fa-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6 col-sm-12">
+                  <label class="fp-label">Barrio</label>
+                  {{ form.direccion_barrio }}
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-12 col-sm-12">
+                  <label class="fp-label">Descripción Dirección</label>
+                  {{ form.descripcion_direccion }}
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-3 col-sm-6">
+                  <label class="fp-label">Teléfono Domicilio</label>
+                  {{ form.telefono_domicilio }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <label class="fp-label">Celular</label>
+                  {{ form.celular }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <label class="fp-label">Teléfono Trabajo</label>
+                  {{ form.telefono_trabajo }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <label class="fp-label">Descripción Trabajo</label>
+                  {{ form.descripcion_trabajo }}
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Club Donación</label>
-            <div class="col-8">
-              <div class="input-group">
-                {{ form.club_donacion_fk }}
-                <div class="input-group-append">
-                  <button type="button" class="btn btn-primary btn-nuevo-catalogo"
-                          data-tipo="club_donacion"
-                          data-select="#id_club_donacion_fk"
-                          data-titulo="Nuevo Club de Donación">
-                    <i class="fa fa-plus"></i>
-                  </button>
+          <!-- Card: Control Interno -->
+          <div class="fp-card fp-card-control">
+            <div class="fp-card-header">
+              <div class="fp-icon-chip"><i class="fa fa-cog"></i></div>
+              <div class="fp-card-header-text">
+                <span class="fp-card-title">Control Interno</span>
+                <span class="fp-card-subtitle">Estado y usuario registrador</span>
+              </div>
+            </div>
+            <div class="fp-card-body">
+              <div class="row">
+                <div class="col-md-6 col-sm-12">
+                  <label class="fp-label">Estado Donante</label>
+                  {{ form.estado_donante_fk }}
+                </div>
+                <div class="col-md-6 col-sm-12">
+                  <label class="fp-label">Usuario Registro</label>
+                  {{ form.usuario_registro_fk }}
                 </div>
               </div>
             </div>
           </div>
 
-          <h4 style="padding-top:20px;"><i class="fa fa-map-marker"></i> Dirección y Contacto</h4>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Dirección Vivienda</label>
-            <div class="col-8">
-              <div class="input-group">
-                {{ form.direccion_vivienda_fk }}
-                <div class="input-group-append">
-                  <button type="button" class="btn btn-primary btn-nuevo-catalogo"
-                          data-tipo="direccion_vivienda"
-                          data-select="#id_direccion_vivienda_fk"
-                          data-titulo="Nueva Dirección de Vivienda">
-                    <i class="fa fa-plus"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Barrio</label>
-            <div class="col-8">{{ form.direccion_barrio }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Descripción Dirección</label>
-            <div class="col-8">{{ form.descripcion_direccion }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Teléfono Domicilio</label>
-            <div class="col-8">{{ form.telefono_domicilio }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Celular</label>
-            <div class="col-8">{{ form.celular }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Teléfono Trabajo</label>
-            <div class="col-8">{{ form.telefono_trabajo }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Descripción Trabajo</label>
-            <div class="col-8">{{ form.descripcion_trabajo }}</div>
-          </div>
-
-          <h4 style="padding-top:20px;"><i class="fa fa-cogs"></i> Control Interno</h4>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Estado Donante</label>
-            <div class="col-8">{{ form.estado_donante_fk }}</div>
-          </div>
-
-          <div class="form-group row">
-            <label class="col-4 col-form-label">Usuario Registro</label>
-            <div class="col-8">{{ form.usuario_registro_fk }}</div>
-          </div>
-
-          {% if form.errors %}
-            <div class="alert alert-danger">
-              Revise los campos marcados.
-              {{ form.non_field_errors }}
-            </div>
-          {% endif %}
-
-          <div class="form-group row" style="margin-top:30px;">
-            <div class="offset-4 col-8">
-              <button type="submit" class="btn btn-success">
-                <i class="fa fa-save"></i>
-                {{ boton }}
-              </button>
-
-              <a href="{% url 'donantes:donante_listar' %}" class="btn btn-secondary">
-                <i class="fa fa-list"></i>
-                Ver Listado
-              </a>
-            </div>
+          <!-- Barra de acciones -->
+          <div class="fp-action-bar banco-form-actions">
+            <button type="submit" class="fp-btn-primary">
+              <i class="fa fa-save"></i> {{ boton }}
+            </button>
+            <a href="{% url 'donantes:donante_listar' %}" class="fp-btn-ghost">
+              <i class="fa fa-list"></i> Ver Listado
+            </a>
+            <small class="text-muted" style="align-self:center; font-size:12px; font-family:'Inter',sans-serif;">
+              <i class="fa fa-info-circle"></i> Al registrar, continuará al formulario de donación.
+            </small>
           </div>
 
         </form>
@@ -305,48 +331,38 @@
     </div>
   </div>
 </div>
+
+<!-- Modal catálogos -->
 <div class="modal fade" id="modalCatalogo" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-md" role="document">
     <div class="modal-content">
-
       <div class="modal-header">
-        <h5 class="modal-title" id="modalCatalogoTitulo">
-          Nuevo Registro
-        </h5>
-        <button type="button" class="close" data-dismiss="modal">
-          <span>×</span>
-        </button>
+        <h5 class="modal-title" id="modalCatalogoTitulo">Nuevo Registro</h5>
+        <button type="button" class="close" data-dismiss="modal"><span>×</span></button>
       </div>
-
       <div class="modal-body">
         <input type="hidden" id="modal_tipo_catalogo">
         <input type="hidden" id="modal_select_destino">
-
         <div class="form-group">
           <label>Característica</label>
           <input type="text" id="modal_caracteristica" class="form-control">
         </div>
-
         <div class="form-group">
           <label>Descripción</label>
           <textarea id="modal_descripcion" class="form-control" rows="3"></textarea>
         </div>
-
         <div id="modal_error_catalogo"></div>
       </div>
-
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-dismiss="modal">
-          Cancelar
-        </button>
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
         <button type="button" id="btn_guardar_catalogo" class="btn btn-success">
           <i class="fa fa-save"></i> Guardar
         </button>
       </div>
-
     </div>
   </div>
 </div>
+
 {% endblock %}
 
 {% block extra_js %}
@@ -355,69 +371,55 @@
 <script>
 $(document).ready(function() {
 
-      $(".btn-nuevo-catalogo").on("click", function() {
-      let tipo = $(this).data("tipo");
-      let selectDestino = $(this).data("select");
-      let titulo = $(this).data("titulo");
+  $(".btn-nuevo-catalogo").on("click", function() {
+    let tipo = $(this).data("tipo");
+    let selectDestino = $(this).data("select");
+    let titulo = $(this).data("titulo");
+    $("#modal_tipo_catalogo").val(tipo);
+    $("#modal_select_destino").val(selectDestino);
+    $("#modalCatalogoTitulo").text(titulo);
+    $("#modal_caracteristica").val("");
+    $("#modal_descripcion").val("");
+    $("#modal_error_catalogo").html("");
+    $("#modalCatalogo").modal("show");
+  });
 
-      $("#modal_tipo_catalogo").val(tipo);
-      $("#modal_select_destino").val(selectDestino);
-      $("#modalCatalogoTitulo").text(titulo);
-      $("#modal_caracteristica").val("");
-      $("#modal_descripcion").val("");
-      $("#modal_error_catalogo").html("");
+  $("#btn_guardar_catalogo").on("click", function() {
+    let tipo = $("#modal_tipo_catalogo").val();
+    let selectDestino = $("#modal_select_destino").val();
+    let caracteristica = $("#modal_caracteristica").val().trim();
+    let descripcion = $("#modal_descripcion").val().trim();
 
-      $("#modalCatalogo").modal("show");
-    });
+    if (!caracteristica) {
+      $("#modal_error_catalogo").html('<div class="alert alert-danger">Debe ingresar una característica.</div>');
+      return;
+    }
 
-    $("#btn_guardar_catalogo").on("click", function() {
-      let tipo = $("#modal_tipo_catalogo").val();
-      let selectDestino = $("#modal_select_destino").val();
-      let caracteristica = $("#modal_caracteristica").val().trim();
-      let descripcion = $("#modal_descripcion").val().trim();
-
-      if (!caracteristica) {
-        $("#modal_error_catalogo").html(`
-          <div class="alert alert-danger">
-            Debe ingresar una característica.
-          </div>
-        `);
-        return;
-      }
-
-      $.ajax({
-        url: "{% url 'donantes:crear_catalogo_donante_ajax' %}",
-        method: "POST",
-        data: {
-          tipo: tipo,
-          caracteristica: caracteristica,
-          descripcion: descripcion,
-          csrfmiddlewaretoken: "{{ csrf_token }}"
-        },
-        success: function(data) {
-          if (data.ok) {
-            let nuevaOpcion = new Option(data.texto, data.id, true, true);
-
-            $(selectDestino).append(nuevaOpcion).trigger("change");
-
-            $("#modalCatalogo").modal("hide");
-          }
-        },
-        error: function(xhr) {
-          let mensaje = "No se pudo registrar el nuevo dato.";
-
-          if (xhr.responseJSON && xhr.responseJSON.error) {
-            mensaje = xhr.responseJSON.error;
-          }
-
-          $("#modal_error_catalogo").html(`
-            <div class="alert alert-danger">
-              ${mensaje}
-            </div>
-          `);
+    $.ajax({
+      url: "{% url 'donantes:crear_catalogo_donante_ajax' %}",
+      method: "POST",
+      data: {
+        tipo: tipo,
+        caracteristica: caracteristica,
+        descripcion: descripcion,
+        csrfmiddlewaretoken: "{{ csrf_token }}"
+      },
+      success: function(data) {
+        if (data.ok) {
+          let nuevaOpcion = new Option(data.texto, data.id, true, true);
+          $(selectDestino).append(nuevaOpcion).trigger("change");
+          $("#modalCatalogo").modal("hide");
         }
-      });
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo registrar el nuevo dato.";
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+        $("#modal_error_catalogo").html('<div class="alert alert-danger">' + mensaje + '</div>');
+      }
     });
+  });
 
   $('.select2').select2({
     width: '100%',
@@ -427,33 +429,17 @@ $(document).ready(function() {
 
   function calcularEdad() {
     let fechaNacimiento = $("#id_fecha").val();
-
-    if (!fechaNacimiento) {
-      $("#id_edad").val("");
-      return;
-    }
-
+    if (!fechaNacimiento) { $("#id_edad").val(""); return; }
     let hoy = new Date();
     let nacimiento = new Date(fechaNacimiento + "T00:00:00");
-
     let edad = hoy.getFullYear() - nacimiento.getFullYear();
     let mes = hoy.getMonth() - nacimiento.getMonth();
-
-    if (mes < 0 || (mes === 0 && hoy.getDate() < nacimiento.getDate())) {
-      edad--;
-    }
-
-    if (edad < 0) {
-      edad = 0;
-    }
-
+    if (mes < 0 || (mes === 0 && hoy.getDate() < nacimiento.getDate())) { edad--; }
+    if (edad < 0) { edad = 0; }
     $("#id_edad").val(edad);
   }
 
-  $("#id_fecha").on("change keyup", function() {
-    calcularEdad();
-  });
-
+  $("#id_fecha").on("change keyup", function() { calcularEdad(); });
   calcularEdad();
   $("#id_edad").prop("readonly", true);
 
@@ -469,11 +455,7 @@ $(document).ready(function() {
       },
       error: function(xhr) {
         let mensaje = "No se pudo generar el código del donante.";
-
-        if (xhr.responseJSON && xhr.responseJSON.error) {
-          mensaje = xhr.responseJSON.error;
-        }
-
+        if (xhr.responseJSON && xhr.responseJSON.error) { mensaje = xhr.responseJSON.error; }
         alert(mensaje);
       }
     });
@@ -481,84 +463,35 @@ $(document).ready(function() {
 
   function renderizarResultados(data) {
     if (data.length === 0) {
-      $("#resultado_donante").html(`
-        <div class="alert alert-success">
-          No se encontraron coincidencias. Puede continuar con el registro.
-        </div>
-      `);
+      $("#resultado_donante").html('<div class="alert alert-success">No se encontraron coincidencias. Puede continuar con el registro.</div>');
       return;
     }
 
     let html = `
-      <div class="alert alert-warning">
-        Posibles donantes ya registrados:
-      </div>
-
+      <div class="alert alert-warning">Posibles donantes ya registrados:</div>
       <div class="table-responsive">
         <table class="table table-bordered table-striped">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Documento</th>
-              <th>Nombre</th>
-              <th>Estado</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
-          <tbody>
-    `;
+          <thead><tr><th>Código</th><th>Documento</th><th>Nombre</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody>`;
 
     data.forEach(function(item) {
+      let estadoHtml = item.estado;
+      if (item.estado === "ACTIVO")             estadoHtml = '<span class="badge badge-success">ACTIVO</span>';
+      else if (item.estado === "INACTIVO TEMPORAL") estadoHtml = '<span class="badge badge-warning">INACTIVO TEMPORAL</span>';
+      else if (item.estado === "BLOQUEADO PERMANENTE") estadoHtml = '<span class="badge badge-danger">BLOQUEADO PERMANENTE</span>';
 
-          let estadoHtml = item.estado;
+      let accionHtml = "";
+      if (item.puede_donar) {
+        accionHtml = `<a href="/procesos/donaciones/nueva/?donante_id=${item.id}" class="btn btn-sm btn-success"><i class="fa fa-tint"></i> Crear Donación</a>`;
+      } else {
+        accionHtml = `<div class="alert alert-danger" style="padding:6px;margin-bottom:5px;">${item.mensaje_bloqueo}</div>`;
+      }
+      accionHtml += ` <a href="/donantes/editar/${item.id}/" class="btn btn-sm btn-primary"><i class="fa fa-edit"></i> Editar</a>`;
 
-          if (item.estado === "ACTIVO") {
-            estadoHtml = `<span class="badge badge-success">ACTIVO</span>`;
-          } else if (item.estado === "INACTIVO TEMPORAL") {
-            estadoHtml = `<span class="badge badge-warning">INACTIVO TEMPORAL</span>`;
-          } else if (item.estado === "BLOQUEADO PERMANENTE") {
-            estadoHtml = `<span class="badge badge-danger">BLOQUEADO PERMANENTE</span>`;
-          }
+      html += `<tr><td>${item.codigo}</td><td>${item.documento}</td><td>${item.nombre}</td><td>${estadoHtml}</td><td>${accionHtml}</td></tr>`;
+    });
 
-          let accionHtml = "";
-
-          if (item.puede_donar) {
-            accionHtml = `
-              <a href="/procesos/donaciones/nueva/?donante_id=${item.id}" class="btn btn-sm btn-success">
-                <i class="fa fa-tint"></i> Crear Donación
-              </a>
-            `;
-          } else {
-            accionHtml = `
-              <div class="alert alert-danger" style="padding:6px; margin-bottom:5px;">
-                ${item.mensaje_bloqueo}
-              </div>
-            `;
-          }
-
-          accionHtml += `
-            <a href="/donantes/editar/${item.id}/" class="btn btn-sm btn-primary">
-              <i class="fa fa-edit"></i> Editar
-            </a>
-          `;
-
-          html += `
-            <tr>
-              <td>${item.codigo}</td>
-              <td>${item.documento}</td>
-              <td>${item.nombre}</td>
-              <td>${estadoHtml}</td>
-              <td>${accionHtml}</td>
-            </tr>
-          `;
-        });
-
-    html += `
-          </tbody>
-        </table>
-      </div>
-    `;
-
+    html += `</tbody></table></div>`;
     $("#resultado_donante").html(html);
   }
 
@@ -567,42 +500,26 @@ $(document).ready(function() {
 
   $("#buscar_codigo_documento").on("keyup", function() {
     clearTimeout(temporizadorCodigo);
-
     let termino = $(this).val().trim();
-
-    if (termino.length < 2) {
-      $("#resultado_donante").html("");
-      return;
-    }
-
+    if (termino.length < 2) { $("#resultado_donante").html(""); return; }
     temporizadorCodigo = setTimeout(function() {
       $.ajax({
         url: "{% url 'donantes:buscar_donante_codigo_documento_ajax' %}",
         data: { term: termino },
-        success: function(data) {
-          renderizarResultados(data);
-        }
+        success: function(data) { renderizarResultados(data); }
       });
     }, 300);
   });
 
   $("#buscar_nombre").on("keyup", function() {
     clearTimeout(temporizadorNombre);
-
     let termino = $(this).val().trim();
-
-    if (termino.length < 2) {
-      $("#resultado_donante").html("");
-      return;
-    }
-
+    if (termino.length < 2) { $("#resultado_donante").html(""); return; }
     temporizadorNombre = setTimeout(function() {
       $.ajax({
         url: "{% url 'donantes:buscar_donante_nombre_ajax' %}",
         data: { term: termino },
-        success: function(data) {
-          renderizarResultados(data);
-        }
+        success: function(data) { renderizarResultados(data); }
       });
     }, 500);
   });

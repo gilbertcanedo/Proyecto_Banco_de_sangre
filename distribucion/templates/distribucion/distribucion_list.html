@@ -1,0 +1,141 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-truck{% endblock %}
+{% block titulo_listado %}Listado de Distribuciones{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'distribucion:distribucion_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i> Nueva Distribución
+</a>
+<a href="{% url 'distribucion:distribucion_panel' %}" class="btn btn-secondary">
+  <i class="fa fa-home"></i> Panel
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+
+{# Filtros #}
+<form method="get" class="form-inline mb-3" style="flex-wrap:wrap; gap:8px;">
+  <label>N° Solicitud:</label>
+  <input type="text" name="nro_solicitud" value="{{ nro_solicitud|default:'' }}"
+         class="form-control mx-1" placeholder="Ej: 695" style="width:120px;">
+  <label>Desde:</label>
+  <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default:'' }}"
+         class="form-control mx-1">
+  <label>Hasta:</label>
+  <input type="date" name="fecha_fin" value="{{ fecha_fin|default:'' }}"
+         class="form-control mx-1">
+  <button type="submit" class="btn btn-primary">
+    <i class="fa fa-search"></i> Buscar
+  </button>
+  {% if fecha_inicio or fecha_fin or nro_solicitud %}
+  <a href="{% url 'distribucion:distribucion_listar' %}" class="btn btn-secondary">
+    <i class="fa fa-times"></i> Limpiar
+  </a>
+  {% endif %}
+</form>
+
+<div class="table-responsive">
+  <table class="table table-bordered table-striped" id="tabla-distribuciones">
+    <thead>
+      <tr class="bg-primary text-white">
+        <th>N° Solicitud</th>
+        <th>Unidad Transfusional</th>
+        <th>Fecha Entrega</th>
+        <th>Hora</th>
+        <th>TC (USD→Bs)</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in distribuciones %}
+      <tr>
+        <td><strong>{{ d.numero_solicitud }}</strong></td>
+        <td>{{ d.unidad_transfusional_fk }}</td>
+        <td>{{ d.fecha_entrega|date:"d/m/Y" }}</td>
+        <td>{{ d.hora_entrega|time:"H:i" }}</td>
+        <td>{{ d.tipo_cambio|default:"—" }}</td>
+        <td style="white-space:nowrap;">
+          <a href="{% url 'distribucion:distribucion_pdf' d.pk %}"
+             target="_blank"
+             class="btn btn-danger btn-sm"
+             title="PDF">
+            <i class="fa fa-file-pdf-o"></i>
+          </a>
+          <a href="{% url 'distribucion:distribucion_detalle' d.pk %}"
+             class="btn btn-warning btn-sm"
+             title="Editar distribución">
+            <i class="fa fa-edit"></i>
+          </a>
+          <button type="button"
+                  class="btn btn-danger btn-sm"
+                  data-toggle="modal"
+                  data-target="#modalElim{{ d.pk }}"
+                  title="Eliminar">
+            <i class="fa fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" class="text-center text-muted">
+          No se encontraron distribuciones.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# Modales eliminar #}
+{% for d in distribuciones %}
+<div class="modal fade" id="modalElim{{ d.pk }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form method="post" action="{% url 'distribucion:distribucion_eliminar' d.pk %}">
+        {% csrf_token %}
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Eliminar Distribución</h5>
+          <button type="button" class="close text-white" data-dismiss="modal">
+            <span>&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          ¿Eliminar la distribución N° <strong>{{ d.numero_solicitud }}</strong>?<br>
+          Unidad: {{ d.unidad_transfusional_fk }}<br>
+          <small class="text-danger">
+            Solo puede eliminarse si no tiene unidades escaneadas activas.
+          </small>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $('#tabla-distribuciones').DataTable({
+    pageLength: 25,
+    order: [[0, 'desc']],
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-8 col-sm-12 col-md-offset-2">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-archive"></i>
+          {% if es_edicion %}Cambiar Ubicación{% else %}Asignar Ubicación{% endif %} —
+          {% if tipo == 'bolsa_hija' %}
+            <span class="badge badge-secondary"><i class="fa fa-barcode"></i> Fraccionamiento</span>
+          {% elif tipo == 'pediatrico' %}
+            <span class="badge badge-primary"><i class="fa fa-child"></i> Pediátrico</span>
+          {% elif tipo == 'lavado' %}
+            <span class="badge badge-info"><i class="fa fa-tint"></i> Lavado</span>
+          {% else %}
+            <span class="badge badge-danger"><i class="fa fa-flask"></i> STR</span>
+          {% endif %}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        {% if es_edicion %}
+        <div class="alert alert-info" style="margin-bottom:14px;">
+          <i class="fa fa-map-marker"></i>
+          <strong>Ubicación actual:</strong> {{ posicion_actual }}
+          &nbsp;—&nbsp; Seleccione una nueva posición para reubicar la unidad.
+        </div>
+        {% endif %}
+
+        {# ── Datos de la unidad ── #}
+        <div class="info-tamizaje-card" style="margin-bottom:20px;">
+          <div class="info-tamizaje-title">
+            <i class="fa fa-barcode"></i> Datos de la Unidad
+          </div>
+          <div class="row">
+            <div class="col-md-4 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Código de Barras</span>
+                <span class="info-value"><strong>{{ codigo }}</strong></span>
+              </div>
+            </div>
+            <div class="col-md-3 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Hemocomponente</span>
+                <span class="info-value">{{ hemocomponente }}</span>
+              </div>
+            </div>
+            <div class="col-md-2 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Grupo</span>
+                <span class="info-value">{{ grupo }}</span>
+              </div>
+            </div>
+            <div class="col-md-2 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Volumen</span>
+                <span class="info-value">{{ volumen }}</span>
+              </div>
+            </div>
+            <div class="col-md-1 col-sm-12">
+              <div class="info-item">
+                <span class="info-label">Vence</span>
+                <span class="info-value">{{ vencimiento|date:"d/m/Y" }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# ── Formulario ── #}
+        <form method="post" id="form_almacenamiento">
+          {% csrf_token %}
+
+          <div class="row">
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label><strong>Equipo de Almacenamiento</strong></label>
+                <select id="select_equipo" class="form-control" required>
+                  <option value="">-- Seleccione equipo --</option>
+                  {% for eq in equipos %}
+                    <option value="{{ eq.id }}">{{ eq.descripcion }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label><strong>Posición Libre</strong></label>
+                <select name="posicion_id" id="select_posicion" class="form-control" required disabled>
+                  <option value="">-- Seleccione equipo primero --</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="banco-form-actions">
+            {% if es_edicion %}
+            <a href="{% url 'procesamiento:almacenamiento_listar' %}" class="btn btn-default">
+              <i class="fa fa-arrow-left"></i> Volver
+            </a>
+            <button type="submit" class="btn btn-primary" id="btn_guardar" disabled>
+              <i class="fa fa-refresh"></i> Cambiar Ubicación
+            </button>
+            {% else %}
+            <a href="{% url 'procesamiento:almacenamiento_panel' %}" class="btn btn-default">
+              <i class="fa fa-arrow-left"></i> Volver
+            </a>
+            <button type="submit" class="btn btn-success" id="btn_guardar" disabled>
+              <i class="fa fa-archive"></i> Guardar Ubicación
+            </button>
+            {% endif %}
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  $('#select_equipo').on('change', function() {
+    var equipoId = $(this).val();
+    var $pos = $('#select_posicion');
+    var $btn = $('#btn_guardar');
+
+    if (!equipoId) {
+      $pos.prop('disabled', true).html('<option value="">-- Seleccione equipo primero --</option>');
+      $btn.prop('disabled', true);
+      return;
+    }
+
+    $pos.html('<option value="">Cargando posiciones...</option>');
+
+    $.ajax({
+      url: "{% url 'procesamiento:posiciones_libres_pediatrico' %}",
+      method: 'GET',
+      data: { equipo_id: equipoId },
+      success: function(data) {
+        if (!data.posiciones || data.posiciones.length === 0) {
+          $pos.prop('disabled', true).html('<option value="">Sin posiciones libres</option>');
+          $btn.prop('disabled', true);
+        } else {
+          var html = '<option value="">-- Seleccione posición --</option>';
+          $.each(data.posiciones, function(i, p) {
+            html += '<option value="' + p.id + '">' + p.texto + '</option>';
+          });
+          $pos.prop('disabled', false).html(html);
+        }
+      },
+      error: function() {
+        $pos.prop('disabled', true).html('<option value="">Error al cargar</option>');
+        $btn.prop('disabled', true);
+      }
+    });
+  });
+
+  $('#select_posicion').on('change', function() {
+    $('#btn_guardar').prop('disabled', !$(this).val());
+  });
+
+});
+</script>
+{% endblock %}

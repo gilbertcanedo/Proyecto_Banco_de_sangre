@@ -1,0 +1,56 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-8 col-sm-12 form-box-centrado">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-search"></i> Trazabilidad por Código de Barras</h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <p class="text-muted">
+          Escanee o ingrese el código de barras de cualquier unidad (bolsa hija,
+          pediátrico, lavado o STR) para ver su línea de vida completa.
+        </p>
+
+        <form method="get">
+          <div class="form-group">
+            <label>{{ form.codigo.label }}</label>
+            {{ form.codigo }}
+            {% for error in form.codigo.errors %}
+              <small class="text-danger d-block">{{ error }}</small>
+            {% endfor %}
+          </div>
+
+          <div class="banco-form-actions">
+            <button type="submit" class="btn btn-primary">
+              <i class="fa fa-search"></i> Buscar Trazabilidad
+            </button>
+            <a href="{% url 'inventario:inventario_dashboard' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i> Volver al Dashboard
+            </a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $("#id_codigo").focus();
+});
+</script>
+{% endblock %}

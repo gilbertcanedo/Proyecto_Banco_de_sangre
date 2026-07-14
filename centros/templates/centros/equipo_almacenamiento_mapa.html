@@ -1,0 +1,165 @@
+{% extends 'panel/index_master.html' %}
+{% load static dict_extras %}
+
+{% block extra_css %}
+<style>
+  .mapa-equipo {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 8px;
+  }
+
+  .mapa-equipo th {
+    text-align: center;
+    background: #2A3F54;
+    color: white;
+    padding: 8px;
+    border-radius: 4px;
+  }
+
+  .celda-posicion {
+    min-width: 120px;
+    height: 95px;
+    border-radius: 8px;
+    text-align: center;
+    vertical-align: middle;
+    padding: 8px;
+    border: 2px solid #ddd;
+    font-size: 12px;
+  }
+
+  .celda-libre {
+    background: #eafaf1;
+    border-color: #2ecc71;
+  }
+
+  .celda-ocupada {
+    background: #fdecea;
+    border-color: #e74c3c;
+  }
+
+  .posicion-titulo {
+    font-weight: bold;
+    display: block;
+    margin-bottom: 5px;
+  }
+
+  .codigo-unidad {
+    font-size: 11px;
+    word-break: break-all;
+    display: block;
+    margin-top: 5px;
+  }
+
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+
+    .right_col {
+      margin-left: 0 !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-th-large"></i>
+          Mapa de Ocupación
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          <strong>Equipo:</strong> {{ equipo }} <br>
+          <strong>Temperatura:</strong> {{ equipo.temperatura|default:"-" }} <br>
+          <strong>Filas:</strong> {{ equipo.numero_filas|default:"-" }} /
+          <strong>Columnas:</strong> {{ equipo.numero_columnas|default:"-" }}
+        </div>
+
+        <div class="no-print" style="margin-bottom:15px;">
+          <button type="button" onclick="window.print();" class="btn btn-secondary">
+            <i class="fa fa-print"></i>
+            Imprimir Mapa
+          </button>
+
+          <a href="{% url 'centros:equipo_almacenamiento_listar' %}" class="btn btn-primary">
+            <i class="fa fa-arrow-left"></i>
+            Volver
+          </a>
+        </div>
+
+        <div class="table-responsive">
+          <table class="mapa-equipo">
+
+            <thead>
+              <tr>
+                <th>Fila / Col</th>
+                {% for columna in columnas %}
+                  <th>Col {{ columna }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for fila in filas %}
+                <tr>
+                  <th>Fila {{ fila }}</th>
+
+                  {% for columna in columnas %}
+                    {% with item=mapa|get_item:fila|get_item:columna %}
+                      {% if item %}
+                        {% if item.posicion.ocupada %}
+                          <td class="celda-posicion celda-ocupada">
+                            <span class="posicion-titulo">
+                              F{{ item.posicion.fila }} - C{{ item.posicion.columna }}
+                            </span>
+
+                            <span class="badge badge-danger">Ocupada</span>
+
+                            {% if item.almacenamiento %}
+                              <span class="codigo-unidad">
+                                {{ item.almacenamiento }}
+                              </span>
+                            {% endif %}
+                          </td>
+                        {% else %}
+                          <td class="celda-posicion celda-libre">
+                            <span class="posicion-titulo">
+                              F{{ item.posicion.fila }} - C{{ item.posicion.columna }}
+                            </span>
+                            <span class="badge badge-success">Libre</span>
+                          </td>
+                        {% endif %}
+                      {% else %}
+                        <td class="celda-posicion">
+                          -
+                        </td>
+                      {% endif %}
+                    {% endwith %}
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

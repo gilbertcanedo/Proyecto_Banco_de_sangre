@@ -1,0 +1,948 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+  .select2-container .select2-selection--single {
+    height: 38px !important;
+    padding-top: 4px;
+  }
+
+  .lab-info-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f8fbff;
+    margin-bottom: 20px;
+  }
+
+  .lab-info-title {
+    font-weight: bold;
+    color: #2A3F54;
+    border-bottom: 1px solid #d9dee4;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .info-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #2A3F54;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .info-value {
+    font-size: 14px;
+  }
+
+  #tabla_temporal td {
+    vertical-align: middle;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-flask"></i>
+          Producción / Fraccionamiento
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="lab-info-box">
+          <div class="lab-info-title">
+            <i class="fa fa-info-circle"></i>
+            Datos de Identificación
+          </div>
+
+          <div class="row">
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Barra Padre</span>
+              <span class="info-value">
+                <strong>{{ codigo_padre.codigo }}</strong>
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Nro. Extracción</span>
+              <span class="info-value">
+                {% if extraccion %}{{ extraccion.codigo_unico }}{% else %}-{% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Donante</span>
+              <span class="info-value">
+                {{ donacion.donante_fk.codigo_donante|default:"-" }}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Donante</span>
+              <span class="info-value">
+                ***************************
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Grupo Sanguíneo</span>
+              <span class="info-value">
+                {% if grupo_sanguineo %}{{ grupo_sanguineo }}{% else %}-{% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Lote</span>
+              <span class="info-value">
+                {% if extraccion and extraccion.lote %}{{ extraccion.lote }}{% else %}-{% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Tubuladura</span>
+              <span class="info-value">
+                {% if extraccion and extraccion.numero_tubuladura %}{{ extraccion.numero_tubuladura }}{% else %}-{% endif %}
+              </span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Etapa / Estado Donación</span>
+              <span class="info-value">
+                {{ donacion.etapa_fk|default:"-" }} /
+                {{ donacion.estado_donacion_fk|default:"-" }}
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="row">
+
+          <!-- ===================== LADO IZQUIERDO: LISTA TEMPORAL ===================== -->
+          <div class="col-lg-5 col-md-12 col-sm-12">
+            <div class="x_panel">
+              <div class="x_title">
+                <h2>
+                  <i class="fa fa-list"></i>
+                  Hemocomponentes agregados (temporal)
+                </h2>
+                <div class="clearfix"></div>
+              </div>
+
+              <div class="x_content">
+
+                <div class="alert alert-warning">
+                  Esta lista es temporal y solo existe en esta pantalla. Todavía no se ha
+                  guardado nada en el sistema.
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-bordered table-striped" id="tabla_temporal">
+                    <thead>
+                      <tr>
+                        <th>Nro</th>
+                        <th>Código Hijo</th>
+                        <th>Hemocomponente</th>
+                        <th>Variante</th>
+                        <th>Volumen</th>
+                        <th>Resultado</th>
+                        <th>Acción</th>
+                      </tr>
+                    </thead>
+
+                    <tbody id="tabla_temporal_body">
+                      <tr id="fila_vacia">
+                        <td colspan="7" class="text-center">
+                          Aún no ha agregado hemocomponentes.
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="form-text text-muted">
+                  Total agregados: <strong id="contador_temporal">0</strong>
+                </div>
+
+                <hr>
+
+                <div class="banco-actions">
+                  <a href="{% url 'produccion:fraccionamiento_panel' %}" class="btn btn-secondary">
+                    <i class="fa fa-arrow-left"></i>
+                    Volver
+                  </a>
+
+                  <button type="button" id="btn_registrar_produccion" class="btn btn-success">
+                    <i class="fa fa-save"></i>
+                    Registrar Producción
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- ===================== LADO DERECHO: FORMULARIO ===================== -->
+          <div class="col-lg-7 col-md-12 col-sm-12">
+            <div class="x_panel">
+              <div class="x_title">
+                <h2>
+                  <i class="fa fa-edit"></i>
+                  Registrar Hemocomponente
+                </h2>
+                <div class="clearfix"></div>
+              </div>
+
+              <div class="x_content">
+
+                <form id="form_hemocomponente" onsubmit="return false;">
+
+                  <div class="row">
+
+                    <div class="col-md-6 col-sm-12">
+                      <div class="form-group">
+                        <label>Tipo Hemocomponente</label>
+                        <select id="tipo_hemocomponente" class="form-control select2">
+                          <option value="">-- Seleccione --</option>
+                          {% for tipo in tipos_hemocomponente %}
+                            <option value="{{ tipo.id }}" data-vence="{{ tipo.vence|default:'' }}" data-codigo="{{ tipo.codigo }}">
+                              {{ tipo.codigo }} - {{ tipo.descripcion|default:"" }}
+                            </option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="col-md-3 col-sm-12">
+                      <div class="form-group">
+                        <label>Variante / Sufijo</label>
+                        <select id="variante_hemocomponente" class="form-control">
+                          <option value="">-- Sin variante --</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="col-md-3 col-sm-12">
+                      <div class="form-group">
+                        <label>Volumen</label>
+                        <div class="input-group">
+                          <select id="volumen" class="form-control">
+                            <option value="">-- Seleccione --</option>
+                            {% for vol in volumenes %}
+                              <option value="{{ vol.id }}">{{ vol.cantidad }} {{ vol.unidad }}</option>
+                            {% endfor %}
+                          </select>
+                          <span class="input-group-btn">
+                            <button type="button" class="btn btn-default" id="btn_nuevo_volumen" title="Agregar nuevo volumen">
+                              <i class="fa fa-plus"></i>
+                            </button>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-md-6 col-sm-12">
+                      <div class="form-group">
+                        <label>Descripción de la Variante</label>
+                        <input type="text" id="descripcion_variante" class="form-control" readonly>
+                      </div>
+                    </div>
+
+                    <div class="col-md-6 col-sm-12">
+                      <div class="form-group">
+                        <label>Código Hijo (vista previa)</label>
+                        <input type="text" id="codigo_hijo_preview" class="form-control" readonly>
+                        <small id="codigo_hijo_estado"></small>
+                      </div>
+                    </div>
+
+                    <div class="col-md-4 col-sm-12">
+                      <div class="form-group">
+                        <label>Fecha Fraccionamiento</label>
+                        <input type="date" id="fecha_fraccionamiento" class="form-control">
+                      </div>
+                    </div>
+
+                    <div class="col-md-4 col-sm-12">
+                      <div class="form-group">
+                        <label>Hora Fraccionamiento</label>
+                        <input type="time" id="hora_fraccionamiento" class="form-control">
+                      </div>
+                    </div>
+
+                    <div class="col-md-4 col-sm-12">
+                      <div class="form-group">
+                        <label>Días Vencimiento</label>
+                        <input type="number" id="dias_vencimiento" class="form-control" min="0">
+                        <div style="margin-top:6px;">
+                          <button type="button" class="btn btn-outline-secondary btn-sm btn-dias-rapido" data-dias="5">5 días</button>
+                          <button type="button" class="btn btn-outline-secondary btn-sm btn-dias-rapido" data-dias="35">35 días</button>
+                          <button type="button" class="btn btn-outline-secondary btn-sm btn-dias-rapido" data-dias="42">42 días</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-md-4 col-sm-12">
+                      <div class="form-group">
+                        <label>Fecha Vencimiento</label>
+                        <input type="date" id="fecha_vencimiento" class="form-control">
+                      </div>
+                    </div>
+
+                    <div class="col-md-4 col-sm-12">
+                      <div class="form-group">
+                        <label>Hora Vencimiento</label>
+                        <input type="time" id="hora_vencimiento" class="form-control">
+                      </div>
+                    </div>
+
+                    <div class="col-md-4 col-sm-12">
+                      <div class="form-group">
+                        <label>Resultado</label>
+                        <select id="resultado" class="form-control">
+                          <option value="CONCLUIDO">CONCLUIDO</option>
+                          <option value="RECHAZADO">RECHAZADO</option>
+                          <option value="PENDIENTE">PENDIENTE</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="col-md-12 col-sm-12">
+                      <div class="form-group">
+                        <label style="margin-right:10px;">
+                          <input type="checkbox" id="descarte" class="flat">
+                          Descarte
+                        </label>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  <hr>
+
+                  <div class="banco-form-actions">
+                    <button type="button" id="btn_registrar_hemocomponente" class="btn btn-success">
+                      <i class="fa fa-plus"></i>
+                      Registrar Hemocomponente
+                    </button>
+
+                    <button type="button" id="btn_borrar_formulario" class="btn btn-secondary">
+                      <i class="fa fa-eraser"></i>
+                      Borrar Formulario
+                    </button>
+                  </div>
+
+                </form>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ variantes_por_tipo|json_script:"variantes-data" }}
+
+<form id="form_csrf_fraccionamiento">{% csrf_token %}</form>
+
+<!-- Modal validación de campos obligatorios -->
+<div class="modal fade" id="modalValidacion" tabindex="-1" role="dialog" aria-labelledby="modalValidacionLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title" id="modalValidacionLabel">
+          <i class="fa fa-exclamation-triangle"></i>
+          Campo requerido
+        </h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="modal_validacion_mensaje"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-warning" data-dismiss="modal">
+          <i class="fa fa-check"></i> Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal nuevo volumen -->
+<div class="modal fade" id="modalNuevoVolumen" tabindex="-1" role="dialog" aria-labelledby="modalNuevoVolumenLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalNuevoVolumenLabel">
+          <i class="fa fa-plus-circle"></i>
+          Nuevo Volumen
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Cantidad</label>
+          <input type="number" id="modal_volumen_cantidad" class="form-control" min="1" placeholder="Ej. 250">
+        </div>
+        <div class="form-group">
+          <label>Unidad</label>
+          <input type="text" id="modal_volumen_unidad" class="form-control" value="ml" maxlength="20">
+        </div>
+        <div id="modal_volumen_error"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+        <button type="button" id="btn_guardar_volumen" class="btn btn-primary">
+          <i class="fa fa-save"></i> Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalConfirmarProduccion" tabindex="-1" role="dialog" aria-labelledby="modalConfirmarProduccionLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title" id="modalConfirmarProduccionLabel">
+          <i class="fa fa-save"></i>
+          Confirmar Registro de Producción
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          Tiene <strong id="modal_total_temporal">0</strong> hemocomponente(s) en la lista temporal
+          para el código de barra padre <strong>{{ codigo_padre.codigo }}</strong>.
+        </p>
+
+        <div class="alert alert-warning">
+          Al confirmar se creará la Producción y todas las Bolsas Hijas en el sistema (junto con su
+          inventario), y se completará la etapa FRACCIONAMIENTO de esta donación. Esta acción no se
+          puede deshacer fácilmente desde esta pantalla.
+        </div>
+
+        <div id="modal_error_produccion"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          Cancelar
+        </button>
+
+        <button type="button" id="btn_confirmar_registrar_produccion" class="btn btn-success">
+          <i class="fa fa-check"></i>
+          Confirmar y Registrar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+
+  let variantesPorTipo = JSON.parse(document.getElementById("variantes-data").textContent);
+  let hemocomponentesTemporales = [];
+
+  function mostrarError(mensaje) {
+    $("#modal_validacion_mensaje").text(mensaje);
+    $("#modalValidacion").modal("show");
+  }
+
+  let codigoPadreId = {{ codigo_padre.id }};
+  let grupoSanguineoId = {{ grupo_sanguineo.id|default:"null" }};
+
+  // Código hijo y disponibilidad vigentes para la combinación tipo+variante
+  // actualmente seleccionada (se recalculan vía AJAX cada vez que cambian).
+  let codigoHijoActual = null;
+  let codigoHijoDisponibleEnSistema = false;
+
+  // Mientras el usuario no edite manualmente Hora Vencimiento, se mantiene
+  // sincronizada con Hora Fraccionamiento.
+  let horaVencimientoEditadaManualmente = false;
+
+  function escapeHtml(texto) {
+    return $("<div>").text(texto == null ? "" : texto).html();
+  }
+
+  function hoyISO() {
+    let hoy = new Date();
+    let anio = hoy.getFullYear();
+    let mes = String(hoy.getMonth() + 1).padStart(2, "0");
+    let dia = String(hoy.getDate()).padStart(2, "0");
+    return `${anio}-${mes}-${dia}`;
+  }
+
+  function horaActual() {
+    let hoy = new Date();
+    let horas = String(hoy.getHours()).padStart(2, "0");
+    let minutos = String(hoy.getMinutes()).padStart(2, "0");
+    return `${horas}:${minutos}`;
+  }
+
+  function actualizarVariantes() {
+    let tipoId = $("#tipo_hemocomponente").val();
+    let variantes = variantesPorTipo[tipoId] || [];
+
+    let $select = $("#variante_hemocomponente");
+    $select.html('<option value="">-- Seleccione --</option>');
+
+    variantes.forEach(function(v) {
+      $select.append(
+        `<option value="${v.id}" data-descripcion="${escapeHtml(v.descripcion)}" data-sufijo="${escapeHtml(v.sufijo)}">${escapeHtml(v.sufijo)}</option>`
+      );
+    });
+
+    $("#descripcion_variante").val("");
+  }
+
+  function calcularFechaVencimiento() {
+    let fechaFrac = $("#fecha_fraccionamiento").val();
+    let dias = parseInt($("#dias_vencimiento").val());
+
+    if (!fechaFrac || !dias) {
+      return;
+    }
+
+    let fecha = new Date(fechaFrac + "T00:00:00");
+    fecha.setDate(fecha.getDate() + dias);
+
+    let anio = fecha.getFullYear();
+    let mes = String(fecha.getMonth() + 1).padStart(2, "0");
+    let dia = String(fecha.getDate()).padStart(2, "0");
+
+    $("#fecha_vencimiento").val(`${anio}-${mes}-${dia}`);
+  }
+
+  function codigoHijoYaEnListaTemporal(codigo) {
+    return hemocomponentesTemporales.some(function(item) {
+      return item.codigoHijo === codigo;
+    });
+  }
+
+  function actualizarCodigoHijoPreview() {
+    let tipoId = $("#tipo_hemocomponente").val();
+    let varianteId = $("#variante_hemocomponente").val();
+
+    codigoHijoActual = null;
+    codigoHijoDisponibleEnSistema = false;
+    $("#codigo_hijo_preview").val("");
+    $("#codigo_hijo_estado").html("");
+
+    if (!tipoId || !varianteId) {
+      return;
+    }
+
+    $.ajax({
+      url: "{% url 'produccion:fraccionamiento_verificar_codigo_hijo' %}",
+      data: {
+        codigo_padre_id: codigoPadreId,
+        variante_id: varianteId
+      },
+      success: function(data) {
+        if (!data.ok) {
+          $("#codigo_hijo_estado").html(`<span class="text-danger">${escapeHtml(data.error)}</span>`);
+          return;
+        }
+
+        codigoHijoActual = data.codigo_hijo;
+        codigoHijoDisponibleEnSistema = data.disponible;
+
+        $("#codigo_hijo_preview").val(data.codigo_hijo);
+
+        if (!data.disponible) {
+          $("#codigo_hijo_estado").html('<span class="badge badge-danger">Ya existe en el sistema</span>');
+        } else if (codigoHijoYaEnListaTemporal(data.codigo_hijo)) {
+          $("#codigo_hijo_estado").html('<span class="badge badge-warning">Ya está en la lista temporal</span>');
+        } else {
+          $("#codigo_hijo_estado").html('<span class="badge badge-success">Disponible</span>');
+        }
+      },
+      error: function() {
+        $("#codigo_hijo_estado").html('<span class="text-danger">No se pudo verificar el código hijo.</span>');
+      }
+    });
+  }
+
+  function valoresPorDefecto() {
+    $("#tipo_hemocomponente").val("").trigger("change");
+    $("#volumen").val("").trigger("change");
+
+    let horaDefecto = horaActual();
+
+    $("#fecha_fraccionamiento").val(hoyISO());
+    $("#hora_fraccionamiento").val(horaDefecto);
+    $("#dias_vencimiento").val("");
+    $("#fecha_vencimiento").val("");
+    $("#hora_vencimiento").val(horaDefecto);
+    horaVencimientoEditadaManualmente = false;
+    $("#resultado").val("CONCLUIDO");
+    $("#descarte").prop("checked", false);
+
+    codigoHijoActual = null;
+    codigoHijoDisponibleEnSistema = false;
+    $("#codigo_hijo_preview").val("");
+    $("#codigo_hijo_estado").html("");
+  }
+
+  function badgeResultado(resultado) {
+    if (resultado === "CONCLUIDO") {
+      return '<span class="badge badge-success">CONCLUIDO</span>';
+    }
+    if (resultado === "RECHAZADO") {
+      return '<span class="badge badge-danger">RECHAZADO</span>';
+    }
+    return '<span class="badge badge-secondary">PENDIENTE</span>';
+  }
+
+  function renderizarTablaTemporal() {
+    let $tbody = $("#tabla_temporal_body");
+    $tbody.empty();
+
+    if (hemocomponentesTemporales.length === 0) {
+      $tbody.append(`
+        <tr id="fila_vacia">
+          <td colspan="7" class="text-center">
+            Aún no ha agregado hemocomponentes.
+          </td>
+        </tr>
+      `);
+    } else {
+      hemocomponentesTemporales.forEach(function(item, index) {
+        $tbody.append(`
+          <tr>
+            <td>${index + 1}</td>
+            <td>${escapeHtml(item.codigoHijo)}</td>
+            <td>${escapeHtml(item.tipoTexto)}</td>
+            <td>${escapeHtml(item.varianteTexto)}</td>
+            <td>${escapeHtml(item.volumenTexto)}</td>
+            <td>${badgeResultado(item.resultado)}${item.descarte ? ' <span class="badge badge-dark">DESCARTE</span>' : ''}</td>
+            <td>
+              <button type="button" class="btn btn-danger btn-sm btn-eliminar-temporal" data-index="${index}">
+                <i class="fa fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `);
+      });
+    }
+
+    $("#contador_temporal").text(hemocomponentesTemporales.length);
+  }
+
+  $("#tipo_hemocomponente").on("change", function() {
+    actualizarVariantes();
+
+    let dias = $(this).find(":selected").data("vence");
+
+    if (dias) {
+      $("#dias_vencimiento").val(dias);
+      calcularFechaVencimiento();
+    }
+
+    actualizarCodigoHijoPreview();
+  });
+
+  $("#variante_hemocomponente").on("change", function() {
+    let descripcion = $(this).find(":selected").data("descripcion") || "";
+    $("#descripcion_variante").val(descripcion);
+
+    actualizarCodigoHijoPreview();
+  });
+
+
+  $("#fecha_fraccionamiento, #dias_vencimiento").on("change", function() {
+    calcularFechaVencimiento();
+  });
+
+  $(document).on("click", ".btn-dias-rapido", function() {
+    $("#dias_vencimiento").val($(this).data("dias"));
+    calcularFechaVencimiento();
+  });
+
+  $("#hora_vencimiento").on("input", function() {
+    horaVencimientoEditadaManualmente = true;
+  });
+
+  $("#hora_fraccionamiento").on("change", function() {
+    if (!horaVencimientoEditadaManualmente) {
+      $("#hora_vencimiento").val($(this).val());
+    }
+  });
+
+  $("#btn_registrar_hemocomponente").on("click", function() {
+    let tipoOpcion = $("#tipo_hemocomponente").find(":selected");
+    let varianteOpcion = $("#variante_hemocomponente").find(":selected");
+
+    let tipoId = $("#tipo_hemocomponente").val();
+    let varianteId = $("#variante_hemocomponente").val();
+    let volumenSeleccion = $("#volumen").val();
+    let fechaFraccionamiento = $("#fecha_fraccionamiento").val();
+    let horaFraccionamiento = $("#hora_fraccionamiento").val();
+    let diasVencimiento = $("#dias_vencimiento").val();
+    let fechaVencimiento = $("#fecha_vencimiento").val();
+
+    if (!tipoId) {
+      mostrarError("Debe seleccionar el Tipo de Hemocomponente.");
+      return;
+    }
+
+    if (!varianteId) {
+      mostrarError("Debe seleccionar la Variante/Sufijo: es necesaria para generar el código hijo.");
+      return;
+    }
+
+    if (!volumenSeleccion) {
+      mostrarError("Debe seleccionar un volumen existente o agregar uno nuevo con el botón +.");
+      return;
+    }
+
+    if (!fechaFraccionamiento || !horaFraccionamiento || !diasVencimiento || !fechaVencimiento) {
+      mostrarError("Debe completar Fecha/Hora de Fraccionamiento, Días de Vencimiento y Fecha de Vencimiento antes de registrar.");
+      return;
+    }
+
+    let volumenId = volumenSeleccion;
+    let volumenTexto = $("#volumen").find(":selected").text().trim();
+
+    // --- Código hijo: debe venir ya verificado contra el servidor ---
+    if (!codigoHijoActual) {
+      mostrarError("No se pudo generar el código hijo. Verifique el Tipo Hemocomponente y la Variante seleccionados.");
+      return;
+    }
+
+    if (!codigoHijoDisponibleEnSistema) {
+      mostrarError("Este código hijo ya existe en el sistema. No se puede repetir.");
+      return;
+    }
+
+    if (codigoHijoYaEnListaTemporal(codigoHijoActual)) {
+      mostrarError("Este código hijo ya fue agregado a la lista temporal.");
+      return;
+    }
+
+    hemocomponentesTemporales.push({
+      codigoHijo: codigoHijoActual,
+      codigoBarraPadreId: codigoPadreId,
+      grupoSanguineoId: grupoSanguineoId,
+      tipoId: tipoId,
+      tipoTexto: tipoOpcion.data("codigo") || tipoOpcion.text().trim(),
+      varianteId: varianteId,
+      varianteTexto: varianteOpcion.data("sufijo") || "-",
+      descripcionVariante: $("#descripcion_variante").val(),
+      volumenId: volumenId,
+      volumenTexto: volumenTexto,
+      fechaFraccionamiento: fechaFraccionamiento,
+      horaFraccionamiento: horaFraccionamiento,
+      diasVencimiento: diasVencimiento,
+      fechaVencimiento: fechaVencimiento,
+      horaVencimiento: $("#hora_vencimiento").val(),
+      resultado: $("#resultado").val(),
+      descarte: $("#descarte").is(":checked")
+    });
+
+    renderizarTablaTemporal();
+
+    // Limpia los campos propios del hemocomponente para evitar arrastrar
+    // datos del tipo/variante ya agregado a la lista.
+    valoresPorDefecto();
+
+    $("#tipo_hemocomponente").focus();
+  });
+
+  $(document).on("click", ".btn-eliminar-temporal", function() {
+    let index = $(this).data("index");
+    hemocomponentesTemporales.splice(index, 1);
+    renderizarTablaTemporal();
+  });
+
+  $("#btn_borrar_formulario").on("click", function() {
+    valoresPorDefecto();
+  });
+
+  function mapearBolsasParaEnvio() {
+    return hemocomponentesTemporales.map(function(item) {
+      return {
+        variante_hemocomponente_id: item.varianteId,
+        grupo_sanguineo_id: item.grupoSanguineoId,
+        volumen_id: item.volumenId,
+        fecha_fraccionamiento: item.fechaFraccionamiento,
+        hora_fraccionamiento: item.horaFraccionamiento,
+        dias_vencimiento: item.diasVencimiento,
+        fecha_vencimiento: item.fechaVencimiento,
+        hora_vencimiento: item.horaVencimiento || null,
+        resultado: item.resultado,
+        descarte: item.descarte
+      };
+    });
+  }
+
+  $("#btn_registrar_produccion").on("click", function() {
+    if (hemocomponentesTemporales.length === 0) {
+      mostrarError("Debe registrar al menos un hemocomponente en la lista temporal antes de continuar.");
+      return;
+    }
+
+    $("#modal_error_produccion").html("");
+    $("#modal_total_temporal").text(hemocomponentesTemporales.length);
+    $("#modalConfirmarProduccion").modal("show");
+  });
+
+  $("#btn_confirmar_registrar_produccion").on("click", function() {
+    let $boton = $(this);
+    let csrfToken = $("#form_csrf_fraccionamiento input[name='csrfmiddlewaretoken']").val();
+
+    $boton.prop("disabled", true).html('<i class="fa fa-spinner fa-spin"></i> Registrando...');
+    $("#modal_error_produccion").html("");
+
+    $.ajax({
+      url: "{% url 'produccion:fraccionamiento_registrar' codigo_padre.id %}",
+      method: "POST",
+      data: {
+        csrfmiddlewaretoken: csrfToken,
+        bolsas: JSON.stringify(mapearBolsasParaEnvio())
+      },
+      success: function(data) {
+        if (data.ok) {
+          window.location.href = data.redirect_url;
+          return;
+        }
+
+        $("#modal_error_produccion").html(`<div class="alert alert-danger">${escapeHtml(data.error || "No se pudo registrar la Producción.")}</div>`);
+        $boton.prop("disabled", false).html('<i class="fa fa-check"></i> Confirmar y Registrar');
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo registrar la Producción.";
+
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+
+        $("#modal_error_produccion").html(`<div class="alert alert-danger">${escapeHtml(mensaje)}</div>`);
+        $boton.prop("disabled", false).html('<i class="fa fa-check"></i> Confirmar y Registrar');
+      }
+    });
+  });
+
+  // --- Botón + para nuevo volumen ---
+  $("#btn_nuevo_volumen").on("click", function() {
+    $("#modal_volumen_cantidad").val("");
+    $("#modal_volumen_unidad").val("ml");
+    $("#modal_volumen_error").html("");
+    $("#modalNuevoVolumen").modal("show");
+    setTimeout(function() { $("#modal_volumen_cantidad").focus(); }, 400);
+  });
+
+  $("#btn_guardar_volumen").on("click", function() {
+    let $btn = $(this);
+    let cantidad = $("#modal_volumen_cantidad").val().trim();
+    let unidad = $("#modal_volumen_unidad").val().trim() || "ml";
+    let csrfToken = $("#form_csrf_fraccionamiento input[name='csrfmiddlewaretoken']").val();
+
+    if (!cantidad || parseInt(cantidad) <= 0) {
+      $("#modal_volumen_error").html('<div class="alert alert-warning">Ingrese una cantidad válida (número entero positivo).</div>');
+      return;
+    }
+
+    $btn.prop("disabled", true).html('<i class="fa fa-spinner fa-spin"></i>');
+    $("#modal_volumen_error").html("");
+
+    $.ajax({
+      url: "{% url 'produccion:fraccionamiento_volumen_crear_ajax' %}",
+      method: "POST",
+      data: {
+        csrfmiddlewaretoken: csrfToken,
+        cantidad: cantidad,
+        unidad: unidad
+      },
+      success: function(data) {
+        if (!data.ok) {
+          $("#modal_volumen_error").html(`<div class="alert alert-danger">${escapeHtml(data.error || "No se pudo guardar el volumen.")}</div>`);
+          $btn.prop("disabled", false).html('<i class="fa fa-save"></i> Guardar');
+          return;
+        }
+
+        // Agregar la opción al select si no existe ya
+        if ($("#volumen option[value='" + data.id + "']").length === 0) {
+          $("#volumen").append(
+            $("<option>", { value: data.id, text: data.texto })
+          );
+        }
+
+        // Seleccionarlo automáticamente
+        $("#volumen").val(data.id);
+
+        let msg = data.ya_existia
+          ? `El volumen "${data.texto}" ya existía y fue seleccionado.`
+          : `Volumen "${data.texto}" registrado y seleccionado correctamente.`;
+
+        $("#modalNuevoVolumen").modal("hide");
+        $btn.prop("disabled", false).html('<i class="fa fa-save"></i> Guardar');
+
+        // Mostrar confirmación breve
+        $("#modal_validacion_mensaje").text(msg);
+        setTimeout(function() { $("#modalValidacion").modal("show"); }, 350);
+      },
+      error: function(xhr) {
+        let msg = "No se pudo guardar el volumen.";
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          msg = xhr.responseJSON.error;
+        }
+        $("#modal_volumen_error").html(`<div class="alert alert-danger">${escapeHtml(msg)}</div>`);
+        $btn.prop("disabled", false).html('<i class="fa fa-save"></i> Guardar');
+      }
+    });
+  });
+
+  // Permitir confirmar el modal de volumen con Enter
+  $("#modalNuevoVolumen").on("keydown", function(e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      $("#btn_guardar_volumen").click();
+    }
+  });
+
+  $(".select2").select2({
+    width: "100%",
+    placeholder: "Escriba para buscar...",
+    allowClear: true
+  });
+
+  valoresPorDefecto();
+  renderizarTablaTemporal();
+
+});
+</script>
+{% endblock %}

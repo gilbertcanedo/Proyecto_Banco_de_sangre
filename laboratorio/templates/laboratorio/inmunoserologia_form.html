@@ -29,6 +29,8 @@
 
   .info-value {
     font-size: 14px;
+    font-weight: 600;
+    color: #1a2b3c;
   }
 
   #tabla_patologias td {
@@ -37,13 +39,6 @@
 
   #tabla_patologias input[type="number"] {
     width: 110px;
-  }
-
-  @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
   }
 </style>
 {% endblock %}
@@ -261,15 +256,17 @@
 
           <hr>
 
-          <a href="{% url 'laboratorio:inmunoserologia_panel' %}" class="btn btn-secondary">
-            <i class="fa fa-arrow-left"></i>
-            Volver
-          </a>
+          <div class="banco-form-actions">
+            <a href="{% url 'laboratorio:inmunoserologia_panel' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i>
+              Volver
+            </a>
 
-          <button type="button" id="btn_abrir_confirmacion" class="btn btn-success">
-            <i class="fa fa-save"></i>
-            Guardar Resultados
-          </button>
+            <button type="button" id="btn_abrir_confirmacion" class="btn btn-success">
+              <i class="fa fa-save"></i>
+              Guardar Resultados
+            </button>
+          </div>
 
         </form>
 

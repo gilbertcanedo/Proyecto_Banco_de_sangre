@@ -1,0 +1,100 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-archive{% endblock %}
+{% block titulo_listado %}Equipos de Almacenamiento{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'centros:equipo_almacenamiento_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i>
+  Nuevo Equipo
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+<table id="tabla-equipos" class="table table-bordered table-striped nowrap" style="width:100%;">
+  <thead>
+    <tr>
+      <th>Nro.</th>
+      <th>Descripción</th>
+      <th>Característica</th>
+      <th>Tipo Equipo</th>
+      <th>Temperatura</th>
+      <th>Filas</th>
+      <th>Columnas</th>
+      <th>Acción</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for e in equipos %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ e.descripcion|default:"-" }}</td>
+        <td>{{ e.caracteristica|default:"-" }}</td>
+        <td>{{ e.tipo_equipo_fk|default:"-" }}</td>
+        <td>{{ e.temperatura|default:"-" }}</td>
+        <td>{{ e.numero_filas|default:"-" }}</td>
+        <td>{{ e.numero_columnas|default:"-" }}</td>
+        <td>
+          <a href="{% url 'centros:equipo_almacenamiento_posiciones' e.id %}" class="btn btn-sm btn-info">
+            <i class="fa fa-th"></i>
+            Posiciones
+          </a>
+
+          <a href="{% url 'centros:equipo_almacenamiento_mapa' e.id %}" class="btn btn-sm btn-success">
+                <i class="fa fa-th-large"></i>
+                Mapa
+                </a>
+
+          <a href="{% url 'centros:equipo_almacenamiento_editar' e.id %}" class="btn btn-sm btn-primary">
+            <i class="fa fa-edit"></i>
+            Editar
+          </a>
+
+          <a href="{% url 'centros:equipo_almacenamiento_eliminar' e.id %}"
+             class="btn btn-sm btn-danger"
+             onclick="return confirm('¿Está seguro de eliminar este equipo?');">
+            <i class="fa fa-trash"></i>
+            Eliminar
+          </a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="8" class="text-center">
+          No existen equipos registrados.
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('#tabla-equipos').DataTable({
+    pageLength: 10,
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: {
+        next: "Siguiente",
+        previous: "Anterior"
+      },
+      zeroRecords: "No se encontraron registros",
+      infoEmpty: "No hay registros disponibles",
+      infoFiltered: "(filtrado de _MAX_ registros)"
+    }
+  });
+});
+</script>
+{% endblock %}

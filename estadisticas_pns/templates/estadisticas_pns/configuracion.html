@@ -1,0 +1,133 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body, .x_content { font-family: 'Inter', sans-serif; }
+  .fp-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .fp-card-header {
+    background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .fp-icon-chip {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .fp-icon-chip i { color: #fff; font-size: 18px; }
+  .fp-card-header-text h4 { color: #fff; margin: 0; font-size: 16px; font-weight: 700; }
+  .fp-card-header-text p { color: rgba(255,255,255,0.8); margin: 0; font-size: 12px; }
+  .fp-card-body { padding: 24px; }
+  .fp-label {
+    font-size: 11px; font-weight: 600; color: #888;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    display: block; margin-bottom: 4px;
+  }
+  .form-control { border-radius: 8px; border: 1.5px solid #e0e0e0; font-family: 'Inter', sans-serif; }
+  .form-control:focus { border-color: #e74c3c; box-shadow: 0 0 0 3px rgba(231,76,60,0.12); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="right_col" role="main">
+  <div class="row">
+    <div class="col-md-8 col-md-offset-2 col-sm-12">
+
+      {% include "panel/componentes/mensajes.html" %}
+
+      <div class="fp-card">
+        <div class="fp-card-header">
+          <div class="fp-icon-chip">
+            <i class="fa fa-cog"></i>
+          </div>
+          <div class="fp-card-header-text">
+            <h4>Configuracion PNS</h4>
+            <p>Datos del banco de sangre para el formulario estadistico</p>
+          </div>
+        </div>
+        <div class="fp-card-body">
+          <form method="post">
+            {% csrf_token %}
+            <div class="row">
+              <div class="col-md-12 col-sm-12">
+                <div class="form-group">
+                  <label class="fp-label" for="id_banco_nombre">Nombre del Banco de Sangre</label>
+                  <input type="text" name="banco_nombre" id="id_banco_nombre"
+                         class="form-control"
+                         value="{{ config.banco_nombre|default:'' }}"
+                         placeholder="Ej: Banco de Sangre CENETROP">
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label class="fp-label" for="id_sector_salud">Sector de Salud</label>
+                  <input type="text" name="sector_salud" id="id_sector_salud"
+                         class="form-control"
+                         value="{{ config.sector_salud|default:'' }}"
+                         placeholder="Ej: Publico / Seguro Social / Privado">
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label class="fp-label" for="id_municipio">Municipio</label>
+                  <input type="text" name="municipio" id="id_municipio"
+                         class="form-control"
+                         value="{{ config.municipio|default:'' }}"
+                         placeholder="Ej: Santa Cruz de la Sierra">
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label class="fp-label" for="id_departamento">Departamento</label>
+                  <input type="text" name="departamento" id="id_departamento"
+                         class="form-control"
+                         value="{{ config.departamento|default:'' }}"
+                         placeholder="Ej: Santa Cruz">
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label class="fp-label" for="id_director">Director(a)</label>
+                  <input type="text" name="director" id="id_director"
+                         class="form-control"
+                         value="{{ config.director|default:'' }}"
+                         placeholder="Nombre del director">
+                </div>
+              </div>
+              <div class="col-md-12 col-sm-12">
+                <div class="form-group">
+                  <label class="fp-label" for="id_responsable_info">Responsable de la informacion</label>
+                  <input type="text" name="responsable_info" id="id_responsable_info"
+                         class="form-control"
+                         value="{{ config.responsable_info|default:'' }}"
+                         placeholder="Nombre del responsable de estadisticas">
+                </div>
+              </div>
+            </div>
+
+            <div class="banco-form-actions" style="margin-top:16px;">
+              <button type="submit" class="btn btn-danger">
+                <i class="fa fa-save"></i> Guardar Configuracion
+              </button>
+              <a href="{% url 'estadisticas_pns:vista_estadisticas' %}" class="btn btn-default">
+                <i class="fa fa-arrow-left"></i> Volver a Estadísticas
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

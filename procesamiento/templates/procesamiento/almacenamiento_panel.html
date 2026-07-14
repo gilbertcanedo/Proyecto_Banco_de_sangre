@@ -1,0 +1,171 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-archive{% endblock %}
+{% block titulo_listado %}Almacenamiento — Unidades en Espera de Ubicación{% endblock %}
+
+{% block filtros_listado %}
+{# ── Escáner de código de barras ── #}
+<div class="row" style="margin-bottom:18px;">
+  <div class="col-md-6 col-sm-12">
+    <div class="input-group">
+      <span class="input-group-addon" style="background:#c0392b; color:#fff; border-color:#c0392b;">
+        <i class="fa fa-barcode"></i>
+      </span>
+      <input type="text" id="input_codigo" class="form-control"
+             placeholder="Escanee o escriba el código de barras..."
+             autofocus autocomplete="off">
+      <div class="input-group-btn">
+        <button class="btn btn-danger" id="btn_buscar">
+          <i class="fa fa-search"></i> Buscar
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-sm-12" style="padding-top:6px;">
+    <span class="badge badge-secondary" style="font-size:12px; padding:6px 10px;">
+      <i class="fa fa-barcode"></i> Fraccionamiento
+    </span>
+    <span class="badge badge-primary" style="font-size:12px; padding:6px 10px; margin-left:4px;">
+      <i class="fa fa-child"></i> Pediátrico
+    </span>
+    <span class="badge badge-info" style="font-size:12px; padding:6px 10px; margin-left:4px;">
+      <i class="fa fa-tint"></i> Lavado
+    </span>
+    <span class="badge badge-danger" style="font-size:12px; padding:6px 10px; margin-left:4px;">
+      <i class="fa fa-flask"></i> STR
+    </span>
+  </div>
+</div>
+{% endblock %}
+
+{% block tabla_listado %}
+
+{% include "panel/componentes/mensajes.html" %}
+
+{% if unidades %}
+<div id="alerta_busqueda" class="alert alert-warning" style="display:none; margin-bottom:12px;">
+  <i class="fa fa-exclamation-triangle"></i>
+  <span id="alerta_busqueda_msg"></span>
+</div>
+
+<div class="table-responsive">
+  <table id="tabla_almacenamiento" class="table table-bordered table-striped table-sm"
+         style="width:100%;">
+    <thead>
+      <tr style="background:#2A3F54; color:#fff;">
+        <th style="width:120px;">Tipo</th>
+        <th>Código</th>
+        <th>Hemocomponente</th>
+        <th style="width:80px;">Grupo</th>
+        <th style="width:90px;">Volumen</th>
+        <th style="width:110px;">Vencimiento</th>
+        <th style="width:160px; text-align:center;">Acción</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in unidades %}
+      <tr>
+        <td>
+          {% if u.tipo == 'bolsa_hija' %}
+            <span class="badge badge-secondary" style="font-size:11px;">
+              <i class="fa fa-barcode"></i> Frac.
+            </span>
+          {% elif u.tipo == 'pediatrico' %}
+            <span class="badge badge-primary" style="font-size:11px;">
+              <i class="fa fa-child"></i> Ped.
+            </span>
+          {% elif u.tipo == 'lavado' %}
+            <span class="badge badge-info" style="font-size:11px;">
+              <i class="fa fa-tint"></i> Lavado
+            </span>
+          {% else %}
+            <span class="badge badge-danger" style="font-size:11px;">
+              <i class="fa fa-flask"></i> STR
+            </span>
+          {% endif %}
+        </td>
+        <td><strong>{{ u.codigo }}</strong></td>
+        <td>{{ u.hemocomponente }}</td>
+        <td>{{ u.grupo }}</td>
+        <td>{{ u.volumen }}</td>
+        <td>{{ u.vencimiento|date:"d/m/Y" }}</td>
+        <td style="text-align:center;">
+          <a href="{{ u.url_asignar }}" class="btn btn-success btn-xs">
+            <i class="fa fa-archive"></i> Asignar Ubicación
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="alert alert-success">
+  <i class="fa fa-check-circle"></i>
+  <strong>Todo almacenado.</strong> No hay unidades pendientes de ubicación física.
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  {% if unidades %}
+  $('#tabla_almacenamiento').DataTable({
+    pageLength: 20,
+    lengthMenu: [[20, 50, 100, -1], [20, 50, 100, 'Todos']],
+    order: [[0, 'asc']],
+    columnDefs: [{ orderable: false, targets: 6 }],
+    language: {
+      search: 'Buscar:',
+      lengthMenu: 'Mostrar _MENU_ registros',
+      info: 'Mostrando _START_ a _END_ de _TOTAL_ unidades',
+      infoEmpty: 'Sin unidades pendientes',
+      infoFiltered: '(filtrado de _MAX_ total)',
+      zeroRecords: 'No se encontraron resultados',
+      paginate: { next: 'Siguiente', previous: 'Anterior' },
+    },
+  });
+  {% endif %}
+
+  function buscar() {
+    var codigo = $('#input_codigo').val().trim();
+    if (!codigo) {
+      alert('Ingrese un código de barras.');
+      return;
+    }
+    $.ajax({
+      url: "{% url 'procesamiento:almacenamiento_buscar_barcode' %}",
+      method: 'GET',
+      data: { codigo: codigo },
+      success: function(data) {
+        if (data.ok) {
+          window.location.href = data.redirect_url;
+        } else {
+          $('#alerta_busqueda_msg').text(data.error || 'No se encontró la unidad.');
+          $('#alerta_busqueda').show();
+          setTimeout(function(){ $('#alerta_busqueda').hide(); }, 5000);
+        }
+      },
+      error: function(xhr) {
+        var msg = 'No se encontró ninguna unidad con ese código.';
+        if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+        $('#alerta_busqueda_msg').text(msg);
+        $('#alerta_busqueda').show();
+        setTimeout(function(){ $('#alerta_busqueda').hide(); }, 5000);
+      }
+    });
+  }
+
+  $('#btn_buscar').on('click', buscar);
+  $('#input_codigo').on('keypress', function(e) {
+    if (e.which === 13) { e.preventDefault(); buscar(); }
+  });
+
+});
+</script>
+{% endblock %}

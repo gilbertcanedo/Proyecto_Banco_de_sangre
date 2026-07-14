@@ -1,0 +1,10 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'procesos:donacion_listar' as p_seg %}
+{% if p_seg %}
+<li>
+  <a href="{% url 'procesos:donacion_listar' %}">
+    <i class="fa fa-map-signs"></i>
+    Seguimiento de Donación
+  </a>
+</li>
+{% endif %}

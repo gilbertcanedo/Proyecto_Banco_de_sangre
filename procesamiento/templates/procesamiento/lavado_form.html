@@ -1,0 +1,208 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-tint"></i>
+          Registro de Lavado
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <form method="post" id="form_lavado">
+          {% csrf_token %}
+
+          {# ── Datos de la bolsa origen (solo lectura) ── #}
+          <div class="x_panel">
+            <div class="x_title">
+              <h2><i class="fa fa-barcode"></i> Datos de Bolsa Origen</h2>
+              <div class="clearfix"></div>
+            </div>
+            <div class="x_content">
+              <div class="row">
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Código Hemocomponente</label>
+                    <input type="text" class="form-control" value="{{ bolsa.codigo_hijo }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Donante</label>
+                    <input type="text" class="form-control" value="***************************" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Código Donante</label>
+                    <input type="text" class="form-control" value="{{ donacion.donante_fk.codigo_donante|default:'-' }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Grupo Sanguíneo</label>
+                    <input type="text" class="form-control" value="{{ bolsa.id_grupo_sanguineo }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Tipo Hemocomponente</label>
+                    <input type="text" class="form-control" value="{{ bolsa.tipo_hemocomponente_fk }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Volumen Origen</label>
+                    <input type="text" class="form-control" value="{{ bolsa.volumen_fk }}" readonly>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          {# ── Datos del lavado (editables) ── #}
+          <div class="x_panel">
+            <div class="x_title">
+              <h2><i class="fa fa-flask"></i> Datos del Lavado</h2>
+              <div class="clearfix"></div>
+            </div>
+            <div class="x_content">
+              <div class="row">
+
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label>Variante de Hemocomponente <span class="text-danger">*</span></label>
+                    <select name="variante_id" class="form-control" id="select_variante" required>
+                      <option value="">-- Seleccione variante --</option>
+                      {% for v in variantes %}
+                        <option value="{{ v.id }}">
+                          {{ v.tipo_hemocomponente_fk }} — {{ v.sufijo }}{% if v.descripcion %} ({{ v.descripcion }}){% endif %}
+                        </option>
+                      {% endfor %}
+                    </select>
+                    <small class="text-muted">
+                      El código de lavado se generará: primeros 13 dígitos del código hijo + sufijo de variante.
+                    </small>
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Código de Lavado (vista previa)</label>
+                    <input type="text" id="preview_codigo" class="form-control" value="" readonly
+                           style="background:#f8f9fa; font-weight:bold; letter-spacing:1px;">
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Volumen (ml) <span class="text-danger">*</span></label>
+                    <input type="number" name="cantidad" class="form-control"
+                           value="{{ bolsa.volumen_fk.cantidad|default:'' }}"
+                           min="1" max="9999" required>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Lote</label>
+                    <input type="text" name="lote" class="form-control"
+                           value="{{ extraccion.lote|default:'' }}"
+                           placeholder="Número de lote (editable)">
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Tubuladura</label>
+                    <input type="text" name="tubuladura" class="form-control"
+                           value="{{ extraccion.numero_tubuladura|default:'' }}"
+                           placeholder="Número de tubuladura (editable)">
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Fecha de Lavado <span class="text-danger">*</span></label>
+                    <input type="date" name="fecha_lavado" class="form-control" required>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Fecha de Vencimiento <span class="text-danger">*</span></label>
+                    <input type="date" name="fecha_vencimiento" class="form-control" required>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Hora de Vencimiento</label>
+                    <input type="time" name="hora_vencimiento" class="form-control">
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-12">
+              <a href="{% url 'procesamiento:lavado_panel' %}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i> Cancelar
+              </a>
+              <button type="submit" class="btn btn-success">
+                <i class="fa fa-save"></i> Registrar Lavado
+              </button>
+            </div>
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  const CODIGO_HIJO = "{{ bolsa.codigo_hijo }}";
+
+  // Vista previa del código de lavado al seleccionar variante
+  $("#select_variante").on("change", function() {
+    let opt = $(this).find("option:selected");
+    let sufijo = opt.text().match(/—\s*([^\s(]+)/);
+
+    if (sufijo && CODIGO_HIJO.length >= 13) {
+      let base = CODIGO_HIJO.substring(0, 13);
+      $("#preview_codigo").val(base + sufijo[1].trim());
+    } else {
+      $("#preview_codigo").val("");
+    }
+  });
+
+});
+</script>
+{% endblock %}

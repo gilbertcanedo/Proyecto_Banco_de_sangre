@@ -1,12 +1,20 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'procesos:extraccion_panel'       as p_panel %}
+{% tiene_permiso request 'procesos:extraccion_registrados' as p_hist %}
+{% if p_panel or p_hist %}
 <li>
   <a>
     <i class="fa fa-medkit"></i>
     Extracción
     <span class="fa fa-chevron-down"></span>
   </a>
-
   <ul class="nav child_menu">
+    {% if p_panel %}
     <li><a href="{% url 'procesos:extraccion_panel' %}">Registrar Extracción</a></li>
+    {% endif %}
+    {% if p_hist %}
     <li><a href="{% url 'procesos:extraccion_registrados' %}">Historial</a></li>
+    {% endif %}
   </ul>
 </li>
+{% endif %}

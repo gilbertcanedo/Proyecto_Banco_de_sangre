@@ -1,0 +1,535 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body, .x_content { font-family: 'Inter', sans-serif; }
+
+  /* === FP CARD (Forms PRO pattern) === */
+  .fp-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+    overflow: hidden;
+    margin-bottom: 24px;
+    transition: box-shadow 0.2s;
+  }
+  .fp-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+  .fp-card-header {
+    background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .fp-icon-chip {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .fp-icon-chip i { color: #fff; font-size: 18px; }
+  .fp-card-header-text h4 { color: #fff; margin: 0; font-size: 16px; font-weight: 700; }
+  .fp-card-header-text p { color: rgba(255,255,255,0.8); margin: 0; font-size: 12px; }
+  .fp-card-body { padding: 20px 24px; }
+
+  /* Sheet buttons */
+  .hoja-btn {
+    border: 2px solid #e0e0e0; background: #fff; border-radius: 10px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #555;
+    cursor: pointer; transition: all 0.15s; margin: 4px;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .hoja-btn:hover { border-color: #e74c3c; color: #e74c3c; background: #fff5f5; }
+  .hoja-btn.active { border-color: #e74c3c; background: #e74c3c; color: #fff; }
+  .hoja-btn.disabled {
+    opacity: 0.45; cursor: not-allowed;
+    background: #f5f5f5; border-color: #ddd; color: #999;
+  }
+  .hoja-btn.disabled:hover { border-color: #ddd; color: #999; background: #f5f5f5; }
+
+  /* Date controls */
+  .pns-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+  .pns-controls .form-group { margin: 0; }
+  .pns-controls label { font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; margin-bottom: 4px; }
+
+  /* Spinner */
+  .pns-spinner {
+    display: none; text-align: center; padding: 48px;
+    color: #e74c3c;
+  }
+  .pns-spinner i { font-size: 32px; animation: spin 1s linear infinite; }
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+
+  /* Results */
+  .pns-resultado { margin-top: 16px; }
+  .pns-resultado .table th {
+    background: #2a3f54; color: #fff; font-size: 11px;
+    font-weight: 600; text-transform: uppercase; white-space: nowrap;
+    position: sticky; top: 0; z-index: 1;
+  }
+  .pns-resultado .table td { font-size: 12px; white-space: nowrap; }
+  .pns-resultado .table tr:nth-child(even) td { background: #f9f9f9; }
+
+  /* Warnings */
+  .pns-warnings { margin-top: 12px; }
+  .pns-warnings .alert { font-size: 12px; padding: 8px 12px; margin-bottom: 4px; }
+
+  /* Action bar */
+  .pns-action-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+
+  @media (max-width: 576px) {
+    .pns-controls { flex-direction: column; }
+    .pns-controls .form-group, .pns-controls .btn { width: 100%; }
+    .pns-action-bar .btn { width: 100%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="right_col" role="main">
+  <div class="row">
+    <div class="col-md-12 col-sm-12">
+
+      <!-- Header card -->
+      <div class="fp-card">
+        <div class="fp-card-header">
+          <div class="fp-icon-chip">
+            <i class="fa fa-bar-chart"></i>
+          </div>
+          <div class="fp-card-header-text">
+            <h4>Formulario Estadistico PNS</h4>
+            <p>Generacion de estadisticas para el Programa Nacional de Sangre</p>
+          </div>
+        </div>
+        <div class="fp-card-body">
+
+          <!-- Controles de fecha y acciones -->
+          <div class="pns-controls">
+            <div class="form-group">
+              <label for="pns-fi">Fecha inicio</label>
+              <input type="date" id="pns-fi" class="form-control input-sm"
+                     value="{% now 'Y' %}-01-01" style="width:150px;">
+            </div>
+            <div class="form-group">
+              <label for="pns-ff">Fecha fin</label>
+              <input type="date" id="pns-ff" class="form-control input-sm"
+                     value="{% now 'Y-m-d' %}" style="width:150px;">
+            </div>
+            <div class="form-group">
+              <label>&nbsp;</label><br>
+              <a id="pns-exportar-btn"
+                 href="#"
+                 class="btn btn-success btn-sm">
+                <i class="fa fa-file-excel-o"></i> Exportar Excel
+              </a>
+            </div>
+            <div class="form-group">
+              <label>&nbsp;</label><br>
+              <a href="{% url 'estadisticas_pns:configuracion_pns' %}"
+                 class="btn btn-default btn-sm">
+                <i class="fa fa-cog"></i> Configuracion
+              </a>
+            </div>
+          </div>
+
+          <!-- Sheet selectors -->
+          <div style="margin-top:16px;">
+            <p style="font-size:12px;font-weight:600;color:#888;margin-bottom:8px;text-transform:uppercase;">
+              Hojas implementadas:
+            </p>
+            <div>
+              {% for clave, cfg in hojas.items %}
+              <button class="hoja-btn" data-hoja="{{ clave }}" title="{{ cfg.nombre }}">
+                <i class="fa {{ cfg.icono }}"></i>
+                {{ cfg.nombre }}
+              </button>
+              {% endfor %}
+            </div>
+            <p style="font-size:12px;font-weight:600;color:#888;margin:14px 0 8px;text-transform:uppercase;">
+              Hojas pendientes (proxima version):
+            </p>
+            <div>
+              {% for h in hojas_pendientes %}
+              <button class="hoja-btn disabled" disabled title="{{ h.nombre }}">
+                <i class="fa fa-clock-o"></i>
+                {{ h.nombre }}
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Results card -->
+      <div class="fp-card" id="pns-result-card" style="display:none;">
+        <div class="fp-card-header">
+          <div class="fp-icon-chip">
+            <i class="fa fa-table"></i>
+          </div>
+          <div class="fp-card-header-text">
+            <h4 id="pns-result-titulo">Resultados</h4>
+            <p id="pns-result-subtitulo"></p>
+          </div>
+        </div>
+        <div class="fp-card-body">
+
+          <!-- Spinner -->
+          <div class="pns-spinner" id="pns-spinner">
+            <i class="fa fa-spinner"></i>
+            <p style="margin-top:8px;font-size:13px;">Calculando estadisticas...</p>
+          </div>
+
+          <!-- Table area -->
+          <div id="pns-tabla-area" style="overflow-x:auto;"></div>
+
+          <!-- Warnings -->
+          <div class="pns-warnings" id="pns-warnings-area"></div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  var hojaActiva = null;
+  var baseUrl = "{% url 'estadisticas_pns:hoja_ajax' %}";
+  var exportarUrl = "{% url 'estadisticas_pns:exportar_excel' %}";
+
+  function getFI() { return document.getElementById('pns-fi').value; }
+  function getFF() { return document.getElementById('pns-ff').value; }
+
+  // Button handlers
+  document.querySelectorAll('.hoja-btn:not(.disabled)').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.hoja-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      hojaActiva = btn.dataset.hoja;
+      cargarHoja(hojaActiva);
+    });
+  });
+
+  // Export button
+  document.getElementById('pns-exportar-btn').addEventListener('click', function(e) {
+    e.preventDefault();
+    var fi = getFI(); var ff = getFF();
+    if (!fi || !ff) { alert('Seleccione el rango de fechas.'); return; }
+    var url = exportarUrl + '?fi=' + fi + '&ff=' + ff;
+    window.location.href = url;
+  });
+
+  function cargarHoja(hoja) {
+    var fi = getFI(); var ff = getFF();
+    if (!fi || !ff) { alert('Seleccione el rango de fechas.'); return; }
+    mostrarSpinner();
+    fetch(baseUrl + '?hoja=' + hoja + '&fi=' + fi + '&ff=' + ff)
+      .then(function(r) { return r.json(); })
+      .then(function(data) { renderizar(data); })
+      .catch(function(e) {
+        ocultarSpinner();
+        document.getElementById('pns-tabla-area').innerHTML =
+          '<div class="alert alert-danger">Error de conexion: ' + e.message + '</div>';
+      });
+  }
+
+  function mostrarSpinner() {
+    document.getElementById('pns-result-card').style.display = '';
+    document.getElementById('pns-spinner').style.display = '';
+    document.getElementById('pns-tabla-area').innerHTML = '';
+    document.getElementById('pns-warnings-area').innerHTML = '';
+  }
+
+  function ocultarSpinner() {
+    document.getElementById('pns-spinner').style.display = 'none';
+  }
+
+  function renderizar(data) {
+    ocultarSpinner();
+    if (data.error) {
+      document.getElementById('pns-tabla-area').innerHTML =
+        '<div class="alert alert-danger"><strong>Error:</strong> ' + data.error + '</div>';
+      return;
+    }
+
+    document.getElementById('pns-result-titulo').textContent = data.titulo || 'Resultados';
+    var meses = data.meses || [];
+    document.getElementById('pns-result-subtitulo').textContent =
+      meses.length > 0
+        ? meses[0].nombre + ' - ' + meses[meses.length - 1].nombre
+        : '';
+
+    var html = '';
+    var tipo = data.tipo || '';
+
+    if (!data.filas || data.filas.length === 0) {
+      html = '<div class="alert alert-info">No hay datos para el rango seleccionado.</div>';
+    } else if (tipo === 'produccion_distribucion') {
+      html = renderProduccion(data);
+    } else if (tipo === 'grupo_sanguineo') {
+      html = renderGrupoSanguineo(data);
+    } else if (tipo === 'descarte') {
+      html = renderDescarte(data);
+    } else if (tipo === 'uso_hemocomponentes') {
+      html = renderUsoHemo(data);
+    } else if (tipo === 'tamizaje_serologico') {
+      html = renderTamizajeSerologico(data);
+    } else if (tipo === 'tipificacion') {
+      html = renderTipificacion(data);
+    } else if (tipo === 'tamizaje_clinico') {
+      html = renderTamizajeClinco(data);
+    } else if (tipo === 'total_extraccion') {
+      html = renderTotalExtraccion(data);
+    } else {
+      html = renderGenerico(data);
+    }
+
+    document.getElementById('pns-tabla-area').innerHTML = html;
+
+    // Warnings
+    var wHtml = '';
+    if (data.advertencias && data.advertencias.length > 0) {
+      data.advertencias.forEach(function(w) {
+        wHtml += '<div class="alert alert-warning">' + escHtml(w) + '</div>';
+      });
+    }
+    document.getElementById('pns-warnings-area').innerHTML = wHtml;
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderProduccion(data) {
+    var meses = data.meses;
+    var filas = data.filas;
+    if (!meses || !meses.length) return '<div class="alert alert-info">Sin datos.</div>';
+    var cols = data.columnas_por_mes || ['Prod.','Dist.Pub','Dist.Seg','Dist.Priv','Dist.Total','Desc.','Saldo'];
+    var colKeys = ['producidos','dist_publicos','dist_seguro','dist_privados','dist_total','descartados','saldo'];
+    var html = '<table class="table table-bordered table-condensed"><thead><tr>';
+    html += '<th>Hemocomponente</th>';
+    meses.forEach(function(m) {
+      cols.forEach(function(c) {
+        html += '<th>' + escHtml(m.nombre_corto) + '<br>' + escHtml(c) + '</th>';
+      });
+    });
+    html += '</tr></thead><tbody>';
+    filas.forEach(function(fila) {
+      html += '<tr><td><strong>' + escHtml(fila.etiqueta) + '</strong></td>';
+      meses.forEach(function(m) {
+        var pm = (fila.por_mes || {})[m.key] || {};
+        colKeys.forEach(function(k) {
+          html += '<td>' + (pm[k] || 0) + '</td>';
+        });
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function renderGrupoSanguineo(data) {
+    var meses = data.meses; var filas = data.filas;
+    var grupos = data.grupos || [];
+    if (!meses || !meses.length) return '<div class="alert alert-info">Sin datos.</div>';
+    var html = '<table class="table table-bordered table-condensed"><thead><tr>';
+    html += '<th>Hemocomponente</th>';
+    meses.forEach(function(m) {
+      grupos.forEach(function(g) {
+        html += '<th>' + escHtml(m.nombre_corto) + '<br>' + escHtml(g) + '</th>';
+      });
+    });
+    html += '</tr></thead><tbody>';
+    filas.forEach(function(fila) {
+      html += '<tr><td><strong>' + escHtml(fila.etiqueta) + '</strong></td>';
+      meses.forEach(function(m) {
+        var vals = (fila.valores || {})[m.key] || {};
+        grupos.forEach(function(g) {
+          var v = vals[g]; if (typeof v === 'object') v = v.total || 0;
+          html += '<td>' + (v || 0) + '</td>';
+        });
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function renderDescarte(data) {
+    var meses = data.meses; var filas = data.filas;
+    var cats = data.categorias || [];
+    if (!meses || !meses.length) return '<div class="alert alert-info">Sin datos.</div>';
+    var html = '<table class="table table-bordered table-condensed"><thead><tr>';
+    html += '<th>Hemocomponente</th>';
+    meses.forEach(function(m) {
+      cats.forEach(function(c) {
+        html += '<th>' + escHtml(m.nombre_corto) + '<br>' + escHtml(c) + '</th>';
+      });
+    });
+    html += '</tr></thead><tbody>';
+    filas.forEach(function(fila) {
+      html += '<tr><td><strong>' + escHtml(fila.etiqueta) + '</strong></td>';
+      meses.forEach(function(m) {
+        var vals = (fila.valores || {})[m.key] || {};
+        cats.forEach(function(c) { html += '<td>' + (vals[c] || 0) + '</td>'; });
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function renderUsoHemo(data) {
+    var meses = data.meses; var filas = data.filas;
+    var hemos = data.hemos || [];
+    if (!filas || !filas.length) return '<div class="alert alert-info">Sin datos.</div>';
+    var html = '<table class="table table-bordered table-condensed"><thead><tr>';
+    html += '<th>Hospital</th>';
+    meses.forEach(function(m) {
+      hemos.forEach(function(h) {
+        html += '<th>' + escHtml(m.nombre_corto) + '<br>' + escHtml(h) + '</th>';
+      });
+    });
+    html += '</tr></thead><tbody>';
+    filas.forEach(function(fila) {
+      html += '<tr><td>' + escHtml(fila.etiqueta) + '</td>';
+      meses.forEach(function(m) {
+        var vals = (fila.valores || {})[m.key] || {};
+        hemos.forEach(function(h) { html += '<td>' + (vals[h] || 0) + '</td>'; });
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function renderTamizajeSerologico(data) {
+    var meses = data.meses; var filas = data.filas;
+    var pats = data.patologias || [];
+    if (!filas || !filas.length) return '<div class="alert alert-info">Sin datos.</div>';
+    var html = '<table class="table table-bordered table-condensed"><thead><tr>';
+    html += '<th>Tipo Donacion / Edad</th>';
+    meses.forEach(function(m) {
+      pats.forEach(function(p) {
+        html += '<th>' + escHtml(m.nombre_corto) + '<br>' + escHtml(p) + '<br>M/F</th>';
+      });
+    });
+    html += '</tr></thead><tbody>';
+    filas.forEach(function(fila) {
+      html += '<tr><td style="white-space:normal;">' + escHtml(fila.etiqueta) + '</td>';
+      meses.forEach(function(m) {
+        var vals = (fila.valores || {})[m.key] || {};
+        pats.forEach(function(p) {
+          var pv = vals[p] || {};
+          html += '<td>' + (pv.M||0) + '/' + (pv.F||0) + '</td>';
+        });
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function renderTipificacion(data) {
+    var meses = data.meses; var filas = data.filas;
+    var gs = data.grupos_sanguineos || [];
+    if (!filas || !filas.length) return '<div class="alert alert-info">Sin datos.</div>';
+    var html = '<table class="table table-bordered table-condensed"><thead><tr>';
+    html += '<th>Grupo Edad</th>';
+    meses.forEach(function(m) {
+      gs.forEach(function(g) {
+        html += '<th>' + escHtml(m.nombre_corto) + '<br>' + escHtml(g) + '<br>M/F</th>';
+      });
+    });
+    html += '</tr></thead><tbody>';
+    filas.forEach(function(fila) {
+      html += '<tr><td>' + escHtml(fila.etiqueta) + '</td>';
+      meses.forEach(function(m) {
+        var vals = (fila.valores || {})[m.key] || {};
+        gs.forEach(function(g) {
+          var gv = vals[g] || {};
+          html += '<td>' + (gv.M||0) + '/' + (gv.F||0) + '</td>';
+        });
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function renderTamizajeClinco(data) {
+    var meses = data.meses; var filas = data.filas;
+    if (!filas || !filas.length) return '<div class="alert alert-info">Sin datos.</div>';
+    var html = '<table class="table table-bordered table-condensed"><thead><tr>';
+    html += '<th>Tipo / Edad</th>';
+    meses.forEach(function(m) {
+      html += '<th colspan="6">' + escHtml(m.nombre_corto) + '</th>';
+    });
+    html += '</tr><tr><th></th>';
+    meses.forEach(function() {
+      html += '<th>Asist.M</th><th>Asist.F</th><th>Asist.Tot</th><th>Dif.M</th><th>Dif.F</th><th>Dif.Tot</th>';
+    });
+    html += '</tr></thead><tbody>';
+    filas.forEach(function(fila) {
+      html += '<tr><td style="white-space:normal;">' + escHtml(fila.etiqueta) + '</td>';
+      meses.forEach(function(m) {
+        var v = (fila.valores || {})[m.key] || {};
+        html += '<td>'+(v.asist_M||0)+'</td><td>'+(v.asist_F||0)+'</td><td>'+(v.asist_total||0)+'</td>';
+        html += '<td>'+(v.difer_M||0)+'</td><td>'+(v.difer_F||0)+'</td><td>'+(v.difer_total||0)+'</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function renderTotalExtraccion(data) {
+    var meses = data.meses; var filas = data.filas;
+    if (!filas || !filas.length) return '<div class="alert alert-info">Sin datos.</div>';
+    var html = '<table class="table table-bordered table-condensed"><thead><tr>';
+    html += '<th>Tipo / Edad / Centro</th>';
+    meses.forEach(function(m) {
+      html += '<th>' + escHtml(m.nombre_corto) + '<br>M/F/Tot</th>';
+    });
+    html += '</tr></thead><tbody>';
+    filas.forEach(function(fila) {
+      html += '<tr><td style="white-space:normal;">' + escHtml(fila.etiqueta) + '</td>';
+      meses.forEach(function(m) {
+        var v = (fila.valores || {})[m.key] || {};
+        html += '<td>'+(v.M||0)+'/'+(v.F||0)+'/'+(v.total||0)+'</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function renderGenerico(data) {
+    if (!data.filas || !data.filas.length) return '<div class="alert alert-info">Sin datos.</div>';
+    var meses = data.meses || [];
+    var html = '<table class="table table-bordered table-condensed"><thead><tr>';
+    html += '<th>Etiqueta</th>';
+    meses.forEach(function(m) { html += '<th>' + escHtml(m.nombre_corto) + '</th>'; });
+    html += '</tr></thead><tbody>';
+    data.filas.forEach(function(fila) {
+      html += '<tr><td>' + escHtml(fila.etiqueta) + '</td>';
+      meses.forEach(function(m) {
+        var v = (fila.valores || {})[m.key];
+        if (typeof v === 'object') v = JSON.stringify(v);
+        html += '<td>' + (v !== undefined ? escHtml(String(v)) : 0) + '</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+})();
+</script>
+{% endblock %}

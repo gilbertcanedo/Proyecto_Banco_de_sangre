@@ -1,5 +1,6 @@
 # Create your views here.
 from django.contrib.auth.decorators import login_required
+from panel.utils.permisos import requiere_permiso
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.contrib import messages
@@ -39,6 +40,7 @@ def _obtener_limite_pendientes(request):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_panel(request):
     nombre_etapa = "LABORATORIO INMUNOHEMATOLOGIA"
     limite = _obtener_limite_pendientes(request)
@@ -46,6 +48,11 @@ def inmunohematologia_panel(request):
     pendientes = DonacionEtapaControl.objects.filter(
         etapa_fk__nombre=nombre_etapa,
         estado="HABILITADA"
+    ).filter(
+        # Excluir donaciones que ya tienen registro de Inmunohematología creado
+        # pero cuya etapa aún no avanzó a COMPLETADA (estado intermedio entre
+        # inmunohematologia_crear e inmunohematologia_finalizar).
+        donacion_fk__laboratorioinmunohematologia__isnull=True
     ).select_related(
         "donacion_fk",
         "donacion_fk__donante_fk",
@@ -128,6 +135,7 @@ def inmunohematologia_buscar_codigo(request):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_crear(request, donacion_id):
     from procesos.models import Donacion, TamizajePreLaboratorio
     from procesos.models import Extraccion
@@ -193,15 +201,15 @@ def inmunohematologia_crear(request, donacion_id):
                     laboratorio_inmunohematologia=laboratorio
                 )
 
+                from procesos.services.flujo_donacion import guardar_inmunohematologia
+                guardar_inmunohematologia(donacion)
+
                 messages.success(
                     request,
-                    "Grupo sanguíneo confirmado correctamente. Puede continuar con Fenotipaje/Subgrupos."
+                    "Laboratorio de Inmunohematología registrado correctamente."
                 )
 
-                return redirect(
-                    "laboratorio:inmunohematologia_editar_detalles",
-                    laboratorio_id=laboratorio.id
-                )
+                return redirect('procesos:donacion_dashboard', donacion_id=donacion.id)
 
             except Exception as e:
                 messages.error(request, str(e))
@@ -225,6 +233,7 @@ def inmunohematologia_crear(request, donacion_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_editar_detalles(request, laboratorio_id):
     from laboratorio.forms import (
         LaboratorioInmunohematologiaDetalle1Form,
@@ -282,6 +291,7 @@ def inmunohematologia_editar_detalles(request, laboratorio_id):
     )
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_detalle1_guardar_ajax(request, laboratorio_id):
     if request.method != "POST":
         return JsonResponse({"ok": False, "error": "Método no permitido."}, status=405)
@@ -313,6 +323,7 @@ def inmunohematologia_detalle1_guardar_ajax(request, laboratorio_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_detalle1_eliminar_ajax(request, detalle_id):
     if request.method != "POST":
         return JsonResponse({"ok": False, "error": "Método no permitido."}, status=405)
@@ -324,6 +335,7 @@ def inmunohematologia_detalle1_eliminar_ajax(request, detalle_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_detalle2_guardar_ajax(request, laboratorio_id):
     if request.method != "POST":
         return JsonResponse({"ok": False, "error": "Método no permitido."}, status=405)
@@ -355,6 +367,7 @@ def inmunohematologia_detalle2_guardar_ajax(request, laboratorio_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_detalle2_eliminar_ajax(request, detalle_id):
     if request.method != "POST":
         return JsonResponse({"ok": False, "error": "Método no permitido."}, status=405)
@@ -366,6 +379,7 @@ def inmunohematologia_detalle2_eliminar_ajax(request, detalle_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_finalizar(request, laboratorio_id):
     if request.method != "POST":
         return JsonResponse({
@@ -388,6 +402,16 @@ def inmunohematologia_finalizar(request, laboratorio_id):
         guardar_inmunohematologia(donacion)
 
     except Exception as e:
+        from procesos.models import DonacionEtapaControl
+        ctrl = DonacionEtapaControl.objects.filter(
+            donacion_fk=donacion,
+            etapa_fk__nombre="LABORATORIO INMUNOHEMATOLOGIA"
+        ).first()
+        if ctrl and ctrl.estado == "COMPLETADA":
+            return JsonResponse({
+                "ok": True,
+                "redirect_url": f"/procesos/donaciones/{donacion.id}/dashboard/"
+            })
         return JsonResponse({
             "ok": False,
             "error": str(e)
@@ -400,6 +424,7 @@ def inmunohematologia_finalizar(request, laboratorio_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_listar')
 def inmunohematologia_listar(request):
     fecha_inicio = request.GET.get("fecha_inicio")
     fecha_fin = request.GET.get("fecha_fin")
@@ -431,6 +456,7 @@ def inmunohematologia_listar(request):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_editar(request, laboratorio_id):
     laboratorio = get_object_or_404(
         LaboratorioInmunohematologia.objects.select_related(
@@ -497,6 +523,7 @@ def inmunohematologia_editar(request, laboratorio_id):
     )
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_detalle1_editar(request, detalle_id):
     detalle = get_object_or_404(
         LaboratorioInmunohematologiaDetalle1.objects.select_related(
@@ -545,6 +572,7 @@ def inmunohematologia_detalle1_editar(request, detalle_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunohematologia_panel')
 def inmunohematologia_detalle2_editar(request, detalle_id):
     detalle = get_object_or_404(
         LaboratorioInmunohematologiaDetalle2.objects.select_related(
@@ -626,6 +654,7 @@ def _parsear_detalles_inmunoserologia(request, patologias):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunoserologia_panel')
 def inmunoserologia_panel(request):
     nombre_etapa = "LABORATORIO INMUNOSEROLOGIA"
     limite = _obtener_limite_pendientes(request)
@@ -721,6 +750,7 @@ def inmunoserologia_buscar_codigo(request):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunoserologia_panel')
 def inmunoserologia_crear(request, donacion_id):
     from procesos.models import Donacion, TamizajePreLaboratorio, Extraccion
     from base.models import Patologia
@@ -790,7 +820,7 @@ def inmunoserologia_crear(request, donacion_id):
                     "Laboratorio de Inmunoserología registrado correctamente."
                 )
 
-                return redirect("laboratorio:inmunoserologia_listar")
+                return redirect('procesos:donacion_dashboard', donacion_id=donacion.id)
 
             except Exception as e:
                 messages.error(request, str(e))
@@ -815,6 +845,7 @@ def inmunoserologia_crear(request, donacion_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunoserologia_panel')
 def inmunoserologia_editar(request, laboratorio_id):
     from procesos.models import TamizajePreLaboratorio, Extraccion
     from base.models import Patologia
@@ -903,6 +934,7 @@ def inmunoserologia_editar(request, laboratorio_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunoserologia_listar')
 def inmunoserologia_detalle(request, laboratorio_id):
     laboratorio = get_object_or_404(
         LaboratorioInmunoserologia.objects.select_related(
@@ -930,6 +962,7 @@ def inmunoserologia_detalle(request, laboratorio_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunoserologia_listar')
 def inmunoserologia_listar(request):
     fecha_inicio = request.GET.get("fecha_inicio")
     fecha_fin = request.GET.get("fecha_fin")
@@ -960,6 +993,7 @@ def inmunoserologia_listar(request):
 
 
 @login_required
+@requiere_permiso('laboratorio:inmunoserologia_listar')
 def inmunoserologia_pdf(request, laboratorio_id):
     from reportlab.lib.pagesizes import letter
     from reportlab.lib import colors
@@ -1082,6 +1116,7 @@ def inmunoserologia_pdf(request, laboratorio_id):
 # ---------------------------------------------------------------------------
 
 @login_required
+@requiere_permiso('laboratorio:tamizaje_serologico_panel')
 def tamizaje_serologico_panel(request):
     nombre_etapa = "TAMIZAJE SEROLOGICO"
     limite = _obtener_limite_pendientes(request)
@@ -1089,6 +1124,8 @@ def tamizaje_serologico_panel(request):
     pendientes = DonacionEtapaControl.objects.filter(
         etapa_fk__nombre=nombre_etapa,
         estado="HABILITADA"
+    ).filter(
+        donacion_fk__tamizajeserologico__isnull=True
     ).select_related(
         "donacion_fk",
         "donacion_fk__donante_fk",
@@ -1171,6 +1208,7 @@ def tamizaje_serologico_buscar_codigo(request):
 
 
 @login_required
+@requiere_permiso('laboratorio:tamizaje_serologico_panel')
 def tamizaje_serologico_crear(request, donacion_id):
     from base.models import Etapa
     from procesos.models import Donacion, Extraccion, TamizajePreLaboratorio
@@ -1249,13 +1287,7 @@ def tamizaje_serologico_crear(request, donacion_id):
 
                     resultado = evaluar_y_aplicar_resultado_tamizaje_serologico(donacion)
 
-                if resultado["accion"] == "aceptado":
-                    messages.success(
-                        request,
-                        "Tamizaje Serológico registrado correctamente. "
-                        "Resultados negativos aceptados."
-                    )
-                elif resultado["accion"] == "requiere_rechazo_manual":
+                if resultado["accion"] == "requiere_rechazo_manual":
                     messages.warning(
                         request,
                         "Tamizaje Serológico registrado. Existen resultados "
@@ -1263,11 +1295,17 @@ def tamizaje_serologico_crear(request, donacion_id):
                         "botón 'Rechazo' para registrar el rechazo de la "
                         "donación."
                     )
+                    return redirect(
+                        "laboratorio:tamizaje_serologico_editar",
+                        tamizaje_id=tamizaje.id
+                    )
 
-                return redirect(
-                    "laboratorio:tamizaje_serologico_editar",
-                    tamizaje_id=tamizaje.id
+                messages.success(
+                    request,
+                    "Tamizaje Serológico registrado correctamente. "
+                    "Resultados negativos aceptados."
                 )
+                return redirect('procesos:donacion_dashboard', donacion_id=donacion.id)
 
             except Exception as e:
                 messages.error(request, str(e))
@@ -1295,6 +1333,7 @@ def tamizaje_serologico_crear(request, donacion_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:tamizaje_serologico_panel')
 def tamizaje_serologico_editar(request, tamizaje_id):
     from base.models import Etapa
     from procesos.models import TamizajePreLaboratorio
@@ -1424,6 +1463,7 @@ def tamizaje_serologico_editar(request, tamizaje_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:tamizaje_serologico_listar')
 def tamizaje_serologico_detalle(request, tamizaje_id):
     from laboratorio.services.laboratorio_service import evaluar_resultados_negativos
 
@@ -1472,6 +1512,7 @@ def tamizaje_serologico_detalle(request, tamizaje_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:tamizaje_serologico_listar')
 def tamizaje_serologico_listar(request):
     from procesos.models import TamizajePreLaboratorio
     from laboratorio.services.laboratorio_service import evaluar_resultados_negativos
@@ -1525,6 +1566,7 @@ def tamizaje_serologico_listar(request):
 
 
 @login_required
+@requiere_permiso('laboratorio:tamizaje_serologico_listar')
 def tamizaje_serologico_pdf(request, tamizaje_id):
     from reportlab.lib.pagesizes import letter
     from reportlab.lib import colors
@@ -1693,6 +1735,7 @@ def tamizaje_serologico_pdf(request, tamizaje_id):
 # ---------------------------------------------------------------------------
 
 @login_required
+@requiere_permiso('laboratorio:rectificacion_grupo_panel')
 def rectificacion_grupo_panel(request):
     from laboratorio.services.laboratorio_service import obtener_rectificaciones_pendientes
 
@@ -1755,6 +1798,7 @@ def rectificacion_grupo_buscar_codigo(request):
 
 
 @login_required
+@requiere_permiso('laboratorio:rectificacion_grupo_panel')
 def rectificacion_grupo_crear(request, donacion_id):
     from procesos.models import Donacion
     from personal.models import PersonalResponsable
@@ -1806,7 +1850,7 @@ def rectificacion_grupo_crear(request, donacion_id):
                 "Rectificación de grupo sanguíneo realizada correctamente."
             )
 
-            return redirect("laboratorio:rectificacion_grupo_listar")
+            return redirect('procesos:donacion_dashboard', donacion_id=donacion.id)
 
         except Exception as e:
             messages.error(request, str(e))
@@ -1823,6 +1867,7 @@ def rectificacion_grupo_crear(request, donacion_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:rectificacion_grupo_panel')
 def rectificacion_grupo_editar(request, rectificacion_id):
     rectificacion = get_object_or_404(
         RectificarGrupoSanguineo.objects.select_related(
@@ -1868,6 +1913,7 @@ def rectificacion_grupo_editar(request, rectificacion_id):
 
 
 @login_required
+@requiere_permiso('laboratorio:rectificacion_grupo_listar')
 def rectificacion_grupo_listar(request):
     fecha_inicio = request.GET.get("fecha_inicio")
     fecha_fin = request.GET.get("fecha_fin")
@@ -1898,6 +1944,7 @@ def rectificacion_grupo_listar(request):
 
 
 @login_required
+@requiere_permiso('laboratorio:rectificacion_grupo_listar')
 def rectificacion_grupo_pdf(request):
     from reportlab.lib.pagesizes import letter
     from reportlab.lib import colors

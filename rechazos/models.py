@@ -1,5 +1,6 @@
 from django.db import models
 from django.core.exceptions import ValidationError
+from simple_history.models import HistoricalRecords
 
 class ClaseRechazo(models.Model):
     nombre = models.CharField(max_length=50)
@@ -152,6 +153,8 @@ class BajaHemocomponente(models.Model):
     inventario_lavado_fk = models.ForeignKey('procesamiento.InventarioLavado', on_delete=models.CASCADE, null=True, blank=True, db_column='inventario_lavado_FK')
     inventario_str_fk = models.ForeignKey('procesamiento.InventarioStr', on_delete=models.CASCADE, null=True, blank=True, db_column='inventario_str_FK')
 
+    history = HistoricalRecords()
+
     class Meta:
         db_table = 'baja_hemocomponente'
         verbose_name = 'Baja de Hemocomponente'
@@ -257,8 +260,15 @@ class BajaHemocomponente(models.Model):
                 )
 
             if inventario:
-                inventario.validar_disponible_para_salida()
-        
+                estado_nombre = inventario.estado_inventario_fk.nombre_estado
+                estados_bloqueantes = {
+                    "DISTRIBUIDO", "ENTREGADO A PACIENTE", "DADO DE BAJA", "RECHAZADO"
+                }
+                if estado_nombre in estados_bloqueantes:
+                    raise ValidationError(
+                        f"No se puede dar de baja una unidad en estado {estado_nombre}."
+                    )
+
     def save(self, *args, **kwargs):
         self.full_clean()
 

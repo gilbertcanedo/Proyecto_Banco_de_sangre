@@ -1,0 +1,30 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'procesamiento:almacenamiento_panel' as p_alm %}
+{% tiene_permiso request 'procesamiento:almacenamiento_listar' as p_alm_l %}
+{% if p_alm or p_alm_l %}
+<li>
+  <a>
+    <i class="fa fa-archive"></i>
+    Almacenamiento
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_alm %}
+    <li>
+      <a href="{% url 'procesamiento:almacenamiento_panel' %}">
+        <i class="fa fa-inbox"></i>
+        En Espera de Ubicación
+      </a>
+    </li>
+    {% endif %}
+    {% if p_alm_l %}
+    <li>
+      <a href="{% url 'procesamiento:almacenamiento_listar' %}">
+        <i class="fa fa-list"></i>
+        Listado de Almacenamiento
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}

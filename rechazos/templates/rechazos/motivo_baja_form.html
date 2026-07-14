@@ -1,0 +1,42 @@
+{% extends 'panel/index_master.html' %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-8 col-md-offset-2 col-sm-12">
+    <div class="x_panel">
+      <div class="x_title">
+        <h2><i class="fa fa-ban"></i> {{ titulo }}</h2>
+        <div class="clearfix"></div>
+      </div>
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <form method="post">
+          {% csrf_token %}
+
+          {% for field in form %}
+            <div class="form-group">
+              <label>{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}
+                <div class="text-danger">{{ field.errors }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+
+          <div style="margin-top:20px;">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i> {{ boton }}
+            </button>
+            <a href="{% url 'rechazos:motivo_baja_listar' %}" class="btn btn-secondary ml-2">
+              <i class="fa fa-times"></i> Cancelar
+            </a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

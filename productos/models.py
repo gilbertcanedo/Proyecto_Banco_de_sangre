@@ -86,3 +86,24 @@ class HemocomponenteCosto(models.Model):
 
     def __str__(self):
         return f"{self.tipo_hemocomponente_fk} - {self.volumen_fk} - {self.tipo_tarifa_fk} (${self.precio})"
+
+
+class StockHemocomponente(models.Model):
+    tipo_hemocomponente_fk = models.ForeignKey(
+        TipoHemocomponente, on_delete=models.CASCADE, related_name='stocks'
+    )
+    grupo_sanguineo_fk = models.ForeignKey(
+        'base.GrupoSanguineo', on_delete=models.CASCADE
+    )
+    codigo_libro = models.CharField(max_length=20, blank=True, null=True)
+    minimo = models.IntegerField(default=0)
+    maximo = models.IntegerField(default=0)
+
+    class Meta:
+        db_table = 'stock_hemocomponente'
+        verbose_name = 'Stock por Grupo Sanguíneo'
+        verbose_name_plural = 'Stocks por Grupo Sanguíneo'
+        unique_together = [['tipo_hemocomponente_fk', 'grupo_sanguineo_fk']]
+
+    def __str__(self):
+        return f"{self.tipo_hemocomponente_fk.codigo} — {self.grupo_sanguineo_fk}"

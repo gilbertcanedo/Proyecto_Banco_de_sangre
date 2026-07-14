@@ -1,0 +1,65 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-list{% endblock %}
+{% block titulo_listado %}Motivos de Baja{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'rechazos:motivo_baja_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i> Nuevo Motivo
+</a>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+{% endblock %}
+
+{% block tabla_listado %}
+<table id="tabla-motivos" class="table table-bordered table-striped" style="width:100%;">
+  <thead>
+    <tr class="bg-danger text-white">
+      <th>Nro.</th>
+      <th>Nombre</th>
+      <th>Descripción</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for m in motivos %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td><strong>{{ m.nombre }}</strong></td>
+        <td>{{ m.descripcion|default:"-" }}</td>
+        <td>
+          <a href="{% url 'rechazos:motivo_baja_editar' m.id %}" class="btn btn-warning btn-sm">
+            <i class="fa fa-edit"></i> Editar
+          </a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="4" class="text-center">No existen motivos de baja registrados.</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('#tabla-motivos').DataTable({
+    pageLength: 25,
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+});
+</script>
+{% endblock %}

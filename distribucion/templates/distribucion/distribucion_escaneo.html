@@ -1,0 +1,501 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .escaneo-card {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    background: #fff;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .tarifa-radio label {
+    cursor: pointer;
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    display: inline-block;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    transition: all .15s;
+  }
+  .tarifa-radio input[type=radio]:checked + label {
+    background: #26B99A;
+    color: #fff;
+    border-color: #26B99A;
+  }
+  .tarifa-radio input[type=radio] { display: none; }
+  #resultado-busqueda { display: none; }
+  .scan-table td, .scan-table th { vertical-align: middle !important; font-size: 13px; }
+  .sugerencia-btn { font-size: 11px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-barcode"></i>
+          Escaneo de Unidades — Distribución N° {{ dist.numero_solicitud }}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+
+        {# ── Info del detalle ── #}
+        <div class="alert alert-info" style="font-size:13px;">
+          <strong>Producto solicitado:</strong>
+          {{ detalle.tipo_hemocomponente_fk }} |
+          <strong>Grupo:</strong> {{ detalle.grupo_sanguineo_fk }} |
+          <strong>Solicitado:</strong> {{ detalle.cantidad_solicitada }} |
+          <strong>Entregado:</strong>
+          <span id="lbl-entregado">{{ detalle.cantidad_entregada }}</span>
+          &nbsp;|&nbsp;
+          <strong>Unidad:</strong> {{ dist.unidad_transfusional_fk }}
+          &nbsp;|&nbsp;
+          <strong>TC:</strong> 1 USD = {{ tipo_cambio }} Bs
+        </div>
+
+        <div class="row">
+
+          {# ── Panel izquierdo: escaneo ── #}
+          <div class="col-md-6 col-sm-12">
+
+            <div class="escaneo-card">
+              <h5><i class="fa fa-search"></i> Buscar Unidad por Código</h5>
+              <hr>
+              <div class="input-group">
+                <input type="text"
+                       id="input-codigo"
+                       class="form-control"
+                       placeholder="Escanee o ingrese el código de barras..."
+                       autofocus
+                       autocomplete="off">
+                <div class="input-group-append">
+                  <button class="btn btn-primary" id="btn-buscar" type="button">
+                    <i class="fa fa-search"></i> Buscar
+                  </button>
+                </div>
+              </div>
+              <small class="text-muted">
+                Presione Enter o el botón para buscar.
+                Solo se aceptan unidades en estado EN ALMACEN.
+              </small>
+
+              {# Alerta de error de búsqueda — fuera del card de resultado #}
+              <div id="alerta-no-encontrado" class="alert alert-danger mt-2" style="display:none;">
+                <i class="fa fa-times-circle"></i>
+                <span id="msg-no-encontrado"></span>
+              </div>
+            </div>
+
+            {# ── Resultado de búsqueda ── #}
+            <div class="escaneo-card" id="resultado-busqueda">
+              <h5><i class="fa fa-check-circle text-success"></i> Unidad Encontrada</h5>
+              <hr>
+              <table class="table table-sm table-borderless">
+                <tr><th>Código:</th><td id="res-codigo">—</td></tr>
+                <tr><th>Estado:</th><td id="res-estado">—</td></tr>
+                <tr><th>Hemocomponente:</th><td id="res-hemo">—</td></tr>
+                <tr><th>Grupo:</th><td id="res-grupo">—</td></tr>
+                <tr><th>Volumen:</th><td id="res-volumen">—</td></tr>
+                <tr><th>Vencimiento:</th><td id="res-venc">—</td></tr>
+              </table>
+
+              <h6 class="mt-2"><strong>Seleccione la Tarifa:</strong></h6>
+              <div class="tarifa-radio" id="tarifas-container"></div>
+              <div id="precio-preview" class="alert alert-warning" style="display:none; margin-top:8px; font-size:13px;">
+                <strong>Precio estimado:</strong>
+                <span id="precio-usd">$0.00</span> USD |
+                <span id="precio-bs">Bs 0.00</span>
+              </div>
+
+              <form method="post"
+                    action="{% url 'distribucion:distribucion_escanear_unidad' dist.pk detalle.pk %}"
+                    id="form-registrar">
+                {% csrf_token %}
+                <input type="hidden" name="codigo" id="hidden-codigo">
+                <input type="hidden" name="tipo_tarifa_id" id="hidden-tarifa-id">
+                <button type="button"
+                        class="btn btn-default btn-block mt-2"
+                        id="btn-registrar"
+                        onclick="registrarEscaneo()"
+                        disabled>
+                  <i class="fa fa-hand-o-up"></i> Seleccione una tarifa para continuar
+                </button>
+              </form>
+
+              <div id="alerta-escaneo" class="alert alert-danger mt-2" style="display:none;"></div>
+            </div>
+
+          </div>
+
+          {# ── Panel derecho: sugerencias ── #}
+          <div class="col-md-6 col-sm-12">
+            <div class="escaneo-card">
+              <h5><i class="fa fa-lightbulb-o text-warning"></i>
+                Unidades Disponibles (EN ALMACEN) para este producto
+              </h5>
+              <hr>
+
+              {% with all_sugs=sugerencias %}
+                {% if all_sugs.bolsas or all_sugs.pediatricos or all_sugs.lavados or all_sugs.strs %}
+
+                  {% if all_sugs.bolsas %}
+                  <p class="text-muted mb-1" style="font-size:12px;"><strong>Fraccionamiento:</strong></p>
+                  {% for b in all_sugs.bolsas %}
+                  <button type="button"
+                          class="btn btn-outline-secondary btn-sm sugerencia-btn mb-1"
+                          onclick="usarSugerencia('{{ b.codigo_hijo }}')">
+                    <i class="fa fa-barcode"></i>
+                    {{ b.codigo_hijo }}
+                    <span class="badge badge-secondary">{{ b.fecha_vencimiento|date:"d/m/Y" }}</span>
+                  </button>
+                  {% endfor %}
+                  {% endif %}
+
+                  {% if all_sugs.pediatricos %}
+                  <p class="text-muted mt-2 mb-1" style="font-size:12px;"><strong>Pediátrico:</strong></p>
+                  {% for p in all_sugs.pediatricos %}
+                  <button type="button"
+                          class="btn btn-outline-primary btn-sm sugerencia-btn mb-1"
+                          onclick="usarSugerencia('{{ p.codigo_barras_pediatrico }}')">
+                    <i class="fa fa-barcode"></i>
+                    {{ p.codigo_barras_pediatrico }}
+                    <span class="badge badge-primary">{{ p.fecha_vencimiento|date:"d/m/Y" }}</span>
+                  </button>
+                  {% endfor %}
+                  {% endif %}
+
+                  {% if all_sugs.lavados %}
+                  <p class="text-muted mt-2 mb-1" style="font-size:12px;"><strong>Lavado:</strong></p>
+                  {% for l in all_sugs.lavados %}
+                  <button type="button"
+                          class="btn btn-outline-info btn-sm sugerencia-btn mb-1"
+                          onclick="usarSugerencia('{{ l.codigo_barras_lavado }}')">
+                    <i class="fa fa-barcode"></i>
+                    {{ l.codigo_barras_lavado }}
+                    <span class="badge badge-info">{{ l.fecha_vencimiento|date:"d/m/Y" }}</span>
+                  </button>
+                  {% endfor %}
+                  {% endif %}
+
+                  {% if all_sugs.strs %}
+                  <p class="text-muted mt-2 mb-1" style="font-size:12px;"><strong>STR:</strong></p>
+                  {% for s in all_sugs.strs %}
+                  <button type="button"
+                          class="btn btn-outline-success btn-sm sugerencia-btn mb-1"
+                          onclick="usarSugerencia('{{ s.codigo_barras_str }}')">
+                    <i class="fa fa-barcode"></i>
+                    {{ s.codigo_barras_str }}
+                    <span class="badge badge-success">{{ s.fecha_vencimiento|date:"d/m/Y" }}</span>
+                  </button>
+                  {% endfor %}
+                  {% endif %}
+
+                {% else %}
+                  <p class="text-muted">
+                    <i class="fa fa-info-circle"></i>
+                    No hay unidades disponibles en almacén que coincidan con este producto.
+                  </p>
+                {% endif %}
+              {% endwith %}
+            </div>
+          </div>
+
+        </div>
+
+        {# ── Tabla de unidades escaneadas ── #}
+        <h5 class="mt-2">
+          <i class="fa fa-list-ul"></i> Unidades Escaneadas
+        </h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped scan-table">
+            <thead>
+              <tr class="bg-primary text-white">
+                <th>#</th>
+                <th>Código Unidad</th>
+                <th>Tarifa</th>
+                <th>Precio USD</th>
+                <th>Precio Bs</th>
+                <th>Fecha/Hora</th>
+                <th>Estado</th>
+                <th>Anular</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for esc in escaneadas %}
+              <tr {% if esc.anulado %}class="text-muted"{% endif %}>
+                <td>{{ forloop.counter }}</td>
+                <td>
+                  {% if esc.bolsa_hija_fk %}
+                    <code>{{ esc.bolsa_hija_fk.codigo_hijo }}</code>
+                    <br><small class="text-muted">Fraccionamiento</small>
+                  {% elif esc.inventario_pediatrico_fk %}
+                    <code>{{ esc.inventario_pediatrico_fk.codigo_barras_pediatrico }}</code>
+                    <br><small class="text-muted">Pediátrico</small>
+                  {% elif esc.inventario_lavado_fk %}
+                    <code>{{ esc.inventario_lavado_fk.codigo_barras_lavado }}</code>
+                    <br><small class="text-muted">Lavado</small>
+                  {% elif esc.inventario_str_fk %}
+                    <code>{{ esc.inventario_str_fk.codigo_barras_str }}</code>
+                    <br><small class="text-muted">STR</small>
+                  {% else %}—{% endif %}
+                </td>
+                <td>{{ esc.tipo_tarifa_fk }}</td>
+                <td class="text-right">${{ esc.precio_unitario_aplicado|floatformat:2 }}</td>
+                <td class="text-right precio-bs-cell"
+                    data-usd="{{ esc.precio_unitario_aplicado }}">
+                  Bs —
+                </td>
+                <td>{{ esc.escaneado_en|date:"d/m/Y H:i" }}</td>
+                <td>
+                  {% if esc.anulado %}
+                    <span class="badge badge-danger">ANULADO</span>
+                    {% if esc.motivo_anulacion %}
+                      <br><small>{{ esc.motivo_anulacion|truncatechars:40 }}</small>
+                    {% endif %}
+                  {% else %}
+                    <span class="badge badge-success">ACTIVO</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if not esc.anulado %}
+                  <button type="button"
+                          class="btn btn-warning btn-xs"
+                          data-toggle="modal"
+                          data-target="#modalAnular{{ esc.pk }}">
+                    <i class="fa fa-times"></i> Anular
+                  </button>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="8" class="text-center text-muted">
+                  No se han escaneado unidades aún.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="banco-actions mt-3">
+          <a href="{% url 'distribucion:distribucion_detalle' dist.pk %}"
+             class="btn btn-secondary">
+            <i class="fa fa-check-circle"></i> Registro terminado — Volver a la distribución
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% for esc in escaneadas %}
+{% if not esc.anulado %}
+<div class="modal fade" id="modalAnular{{ esc.pk }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form method="post"
+            action="{% url 'distribucion:distribucion_anular_escaneo' dist.pk detalle.pk esc.pk %}">
+        {% csrf_token %}
+        <div class="modal-header bg-warning text-white">
+          <h5 class="modal-title">Anular Escaneo</h5>
+          <button type="button" class="close text-white" data-dismiss="modal">
+            <span>&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p>
+            Está por anular la unidad:
+            <strong>
+              {% if esc.bolsa_hija_fk %}Cód. Fraccionamiento: {{ esc.bolsa_hija_fk.codigo_hijo }}
+              {% elif esc.inventario_pediatrico_fk %}{{ esc.inventario_pediatrico_fk.codigo_barras_pediatrico }}
+              {% elif esc.inventario_lavado_fk %}{{ esc.inventario_lavado_fk.codigo_barras_lavado }}
+              {% elif esc.inventario_str_fk %}{{ esc.inventario_str_fk.codigo_barras_str }}
+              {% endif %}
+            </strong>
+          </p>
+          <p class="text-danger">
+            <i class="fa fa-exclamation-triangle"></i>
+            La unidad volverá a estado EN ALMACEN pero sin posición física asignada.
+          </p>
+          <div class="form-group">
+            <label>Motivo de anulación <span class="text-danger">*</span></label>
+            <textarea name="motivo_anulacion"
+                      class="form-control"
+                      rows="3"
+                      placeholder="Ingrese el motivo..."
+                      required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-warning">
+            <i class="fa fa-times"></i> Confirmar Anulación
+          </button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var DETALLE_ID  = {{ detalle.pk }};
+var TIPO_CAMBIO = parseFloat("{{ tipo_cambio }}") || 1;
+var BUSCAR_URL  = "{% url 'distribucion:distribucion_buscar_codigo' %}";
+var CSRF_TOKEN  = "{{ csrf_token }}";
+
+var tarifasData = {};
+
+function buscarCodigo() {
+  var codigo = $('#input-codigo').val().trim();
+  if (!codigo) return;
+
+  $('#btn-buscar').prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+  $('#alerta-no-encontrado').hide();
+  $('#alerta-escaneo').hide();
+  $('#resultado-busqueda').hide();
+  $('#btn-registrar').prop('disabled', true);
+
+  $.ajax({
+    url: BUSCAR_URL,
+    data: { codigo: codigo, detalle_id: DETALLE_ID },
+    success: function(data) {
+      if (!data.ok) {
+        $('#msg-no-encontrado').text(data.error || 'Código no encontrado en inventario.');
+        $('#alerta-no-encontrado').show();
+        return;
+      }
+      mostrarResultado(data);
+    },
+    error: function(xhr) {
+      var msg = 'Error al buscar.';
+      try { msg = JSON.parse(xhr.responseText).error; } catch(e) {}
+      $('#msg-no-encontrado').text(msg);
+      $('#alerta-no-encontrado').show();
+    },
+    complete: function() {
+      $('#btn-buscar').prop('disabled', false).html('<i class="fa fa-search"></i> Buscar');
+    }
+  });
+}
+
+function mostrarResultado(data) {
+  $('#res-codigo').text(data.codigo);
+  $('#res-hemo').text(data.hemocomponente);
+  $('#res-grupo').text(data.grupo);
+  $('#res-volumen').text(data.volumen);
+  $('#res-venc').text(data.vencimiento);
+
+  var estadoColor;
+  if (data.estado === 'EN ALMACEN') {
+    estadoColor = 'success';
+  } else if (data.estado === 'SIN INVENTARIO') {
+    estadoColor = 'warning';
+  } else {
+    estadoColor = 'danger';
+  }
+  $('#res-estado').html('<span class="badge badge-' + estadoColor + '">' + data.estado + '</span>');
+
+  tarifasData = {};
+  var htmlTarifas = '';
+  if (data.puede_registrar && data.tarifas && data.tarifas.length > 0) {
+    $.each(data.tarifas, function(i, t) {
+      tarifasData[t.tarifa_id] = parseFloat(t.precio_usd) || 0;
+      htmlTarifas += '<input type="radio" id="tar' + t.tarifa_id + '" name="tarifa_sel" value="' + t.tarifa_id + '">';
+      htmlTarifas += '<label for="tar' + t.tarifa_id + '">';
+      htmlTarifas += t.tarifa_nombre + ' — $' + parseFloat(t.precio_usd).toFixed(2) + ' USD';
+      htmlTarifas += '</label> ';
+    });
+  }
+  $('#tarifas-container').html(htmlTarifas);
+
+  $('#btn-registrar')
+    .prop('disabled', true)
+    .removeClass('btn-success btn-danger')
+    .addClass('btn-default')
+    .html('<i class="fa fa-hand-o-up"></i> Seleccione una tarifa para continuar');
+
+  $('input[name=tarifa_sel]').off('change').on('change', function() {
+    var tid = $(this).val();
+    var precioUsd = tarifasData[tid] || 0;
+    var precioBs  = precioUsd * TIPO_CAMBIO;
+    $('#precio-usd').text('$' + precioUsd.toFixed(2));
+    $('#precio-bs').text('Bs ' + precioBs.toFixed(2));
+    $('#precio-preview').show();
+    $('#hidden-tarifa-id').val(tid);
+    $('#btn-registrar')
+      .prop('disabled', false)
+      .removeClass('btn-default btn-danger')
+      .addClass('btn-success')
+      .html('<i class="fa fa-check"></i> Registrar Escaneo');
+  });
+
+  $('#hidden-codigo').val(data.codigo);
+  $('#resultado-busqueda').show();
+  $('#precio-preview').hide();
+
+  var $alerta = $('#alerta-escaneo');
+  if (data.error_bloqueo) {
+    $alerta.removeClass('alert-warning').addClass('alert-danger')
+           .html('<i class="fa fa-ban"></i> ' + data.error_bloqueo).show();
+  } else if (data.advertencias && data.advertencias.length > 0) {
+    $alerta.removeClass('alert-danger').addClass('alert-warning')
+           .html('<i class="fa fa-exclamation-triangle"></i> <strong>Diferencia con lo solicitado:</strong> ' + data.advertencias.join(' | ')).show();
+  } else {
+    $alerta.hide();
+  }
+}
+
+function registrarEscaneo() {
+  var tarifa = $('input[name=tarifa_sel]:checked').val();
+  if (!tarifa) {
+    $('#alerta-escaneo').removeClass('alert-warning').addClass('alert-danger')
+                        .html('<i class="fa fa-exclamation-circle"></i> Debe seleccionar una tarifa antes de registrar.')
+                        .show();
+    return;
+  }
+  $('#hidden-tarifa-id').val(tarifa);
+  $('#btn-registrar')
+    .prop('disabled', true)
+    .html('<i class="fa fa-spinner fa-spin"></i> Registrando...');
+  $('#form-registrar').submit();
+}
+
+function usarSugerencia(codigo) {
+  $('#input-codigo').val(codigo);
+  buscarCodigo();
+}
+
+$(document).ready(function() {
+  $('#input-codigo').on('keypress', function(e) {
+    if (e.which === 13) { e.preventDefault(); buscarCodigo(); }
+  }).on('input', function() {
+    $('#alerta-no-encontrado').hide();
+  });
+  $('#btn-buscar').on('click', buscarCodigo);
+
+  $('.precio-bs-cell').each(function() {
+    var usd = parseFloat($(this).data('usd')) || 0;
+    $(this).text('Bs ' + (usd * TIPO_CAMBIO).toFixed(2));
+  });
+});
+</script>
+{% endblock %}

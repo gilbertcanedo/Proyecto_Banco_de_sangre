@@ -1,6 +1,5 @@
 from django.db import models
-
-# Create your models here.
+from django.contrib.auth.models import User
 
 class TipoCentroDonacion(models.Model):
     descripcion = models.TextField(blank=True, null=True)
@@ -20,8 +19,9 @@ class CentroDonacion(models.Model):
     direccion = models.TextField(blank=True, null=True)
     telefono = models.CharField(max_length=20, blank=True, null=True)
     tipo_centro_donacion_fk = models.ForeignKey(TipoCentroDonacion, on_delete=models.CASCADE, blank=True, null=True)
+    es_intramural = models.BooleanField(default=False)
 
-    class Meta:        
+    class Meta:
         db_table = 'centro_donacion'
         verbose_name = 'Centro de Donación'
         verbose_name_plural = 'Centros de Donación'
@@ -76,6 +76,10 @@ class UnidadTransfusional(models.Model):
     telefono = models.CharField(max_length=20, blank=True, null=True)
     tipo_unidad_transfusional_fk = models.ForeignKey(TipoUnidadTransfusional, on_delete=models.CASCADE, blank=True, null=True)
     numero_cuenta_transfusional_fk = models.ForeignKey(NumeroCuentaTransfusional, on_delete=models.CASCADE, blank=True, null=True)
+    usuario_fk = models.OneToOneField(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='unidad_transfusional', verbose_name='Usuario de acceso al portal'
+    )
 
     class Meta:        
         db_table = 'unidad_transfusional'

@@ -1,0 +1,57 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'despachos_pacientes:entrega_paciente_panel'  as p_panel %}
+{% tiene_permiso request 'despachos_pacientes:entrega_paciente_listar' as p_listar %}
+{% tiene_permiso request 'despachos_pacientes:reserva_listar'          as p_res %}
+{% tiene_permiso request 'despachos_pacientes:hospital_listar'         as p_hosp %}
+{% tiene_permiso request 'despachos_pacientes:tipo_paciente_listar'    as p_tipo %}
+{% if p_panel or p_listar or p_res or p_hosp or p_tipo %}
+<li>
+  <a>
+    <i class="fa fa-user-md"></i>
+    Entrega a Paciente
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_panel %}
+    <li>
+      <a href="{% url 'despachos_pacientes:entrega_paciente_panel' %}">
+        <i class="fa fa-hospital-o"></i>
+        Nueva Entrega a Paciente
+      </a>
+    </li>
+    {% endif %}
+    {% if p_listar %}
+    <li>
+      <a href="{% url 'despachos_pacientes:entrega_paciente_listar' %}">
+        <i class="fa fa-list"></i>
+        Listado de Entregas
+      </a>
+    </li>
+    {% endif %}
+    {% if p_res %}
+    <li>
+      <a href="{% url 'despachos_pacientes:reserva_listar' %}">
+        <i class="fa fa-bookmark"></i>
+        Reservas
+      </a>
+    </li>
+    {% endif %}
+    {% if p_hosp %}
+    <li>
+      <a href="{% url 'despachos_pacientes:hospital_listar' %}">
+        <i class="fa fa-building"></i>
+        Hospitales
+      </a>
+    </li>
+    {% endif %}
+    {% if p_tipo %}
+    <li>
+      <a href="{% url 'despachos_pacientes:tipo_paciente_listar' %}">
+        <i class="fa fa-user"></i>
+        Tipos de Paciente
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}

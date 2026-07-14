@@ -1,0 +1,134 @@
+{% extends 'panel/layouts/listado.html' %}
+
+{% block icono_listado %}fa fa-flask{% endblock %}
+{% block titulo_listado %}Productos Hemocomponentes{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'productos:producto_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i> Nuevo Producto
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+<div class="table-responsive">
+  <table class="table table-bordered table-striped" id="tabla-productos">
+    <thead>
+      <tr class="bg-primary text-white">
+        <th>Código</th>
+        <th>Descripción</th>
+        <th>Características</th>
+        <th class="text-center">Vence (días)</th>
+        <th class="text-center">Cada</th>
+        <th class="text-center">Temp. (°C)</th>
+        <th class="text-center">Precios</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in productos %}
+      <tr data-pk="{{ p.pk }}">
+        <td><strong>{{ p.codigo }}</strong></td>
+        <td>{{ p.descripcion|default:"—" }}</td>
+        <td>{{ p.caracteristica|default:"—"|truncatechars:50 }}</td>
+        <td class="text-center">{{ p.vence|default:"—" }}</td>
+        <td class="text-center">{{ p.tipo_tiempo_fk|default:"—" }}</td>
+        <td class="text-center">{{ p.temperatura|default:"—" }}</td>
+        <td class="text-center">
+          <span class="badge badge-info">{{ p.hemocomponentecosto_set.count }}</span>
+        </td>
+        <td style="white-space:nowrap;">
+          <a href="{% url 'productos:producto_detalle' p.pk %}"
+             class="btn btn-warning btn-sm" title="Editar">
+            <i class="fa fa-edit"></i>
+          </a>
+          <button type="button"
+                  class="btn btn-danger btn-sm"
+                  data-toggle="modal"
+                  data-target="#modalElim{{ p.pk }}"
+                  title="Eliminar">
+            <i class="fa fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="8" class="text-center text-muted">
+          No hay productos registrados.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# Modales eliminar #}
+{% for p in productos %}
+<div class="modal fade" id="modalElim{{ p.pk }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">Eliminar Producto</h5>
+        <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        ¿Eliminar el producto <strong>{{ p.codigo }} — {{ p.descripcion }}</strong>?<br>
+        <small class="text-danger">Se eliminarán también sus precios y stocks asociados.</small>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger btn-confirm-del" data-pk="{{ p.pk }}">
+          <i class="fa fa-trash"></i> Sí, eliminar
+        </button>
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var CSRF_LIST = '{{ csrf_token }}';
+var dtProductos;
+
+$(document).ready(function() {
+  dtProductos = $('#tabla-productos').DataTable({
+    pageLength: 25,
+    order: [[0, 'asc']],
+    language: {
+      search: "Buscar:", lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+});
+
+$(document).on('click', '.btn-confirm-del', function() {
+  var pk   = $(this).data('pk');
+  var $btn = $(this).prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Eliminando...');
+  var fd   = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF_LIST);
+  fetch('/productos/' + pk + '/eliminar/', {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    body: fd,
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.ok) {
+      $('#modalElim' + pk).modal('hide');
+      var $tr = $('tr[data-pk="' + pk + '"]');
+      dtProductos.row($tr).remove().draw();
+    } else {
+      $btn.prop('disabled', false).html('<i class="fa fa-trash"></i> Sí, eliminar');
+      alert(d.error || 'No se pudo eliminar.');
+    }
+  })
+  .catch(function() {
+    $btn.prop('disabled', false).html('<i class="fa fa-trash"></i> Sí, eliminar');
+    alert('Error de conexión.');
+  });
+});
+</script>
+{% endblock %}

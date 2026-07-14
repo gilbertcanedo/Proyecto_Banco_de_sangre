@@ -156,6 +156,7 @@
                   <th>Resultado</th>
                   <th>Reacción</th>
                   <th>Observación</th>
+                  <th class="no-print">Acciones</th>
                 </tr>
               </thead>
 
@@ -194,10 +195,23 @@
                     </td>
 
                     <td>{{ r.observacion|default:"-" }}</td>
+                    <td class="no-print" style="white-space:nowrap;">
+                      <a href="{% url 'procesos:extraccion_editar' r.id %}"
+                         class="btn btn-warning btn-sm" title="Editar">
+                        <i class="fa fa-edit"></i>
+                      </a>
+                      <button type="button"
+                              class="btn btn-danger btn-sm"
+                              data-toggle="modal"
+                              data-target="#modalElimExtraccion{{ r.id }}"
+                              title="Eliminar">
+                        <i class="fa fa-trash"></i>
+                      </button>
+                    </td>
                   </tr>
                 {% empty %}
                   <tr>
-                    <td colspan="14" class="text-center">
+                    <td colspan="15" class="text-center">
                       No existen extracciones registradas.
                     </td>
                   </tr>
@@ -219,5 +233,37 @@
     </div>
   </div>
 </div>
+
+{# Modales de eliminación — solo permite si la extracción no tiene registros posteriores #}
+{% for r in registros %}
+<div class="modal fade" id="modalElimExtraccion{{ r.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form method="post" action="{% url 'procesos:extraccion_eliminar' r.id %}">
+        {% csrf_token %}
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Eliminar Extracción</h5>
+          <button type="button" class="close text-white" data-dismiss="modal">
+            <span>&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          ¿Eliminar la extracción <strong>{{ r.codigo_unico }}</strong>?<br>
+          <small class="text-danger">
+            Solo puede eliminarse si todavía no tiene laboratorio, tamizaje
+            serológico ni producción registrados.
+          </small>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
 
 {% endblock %}

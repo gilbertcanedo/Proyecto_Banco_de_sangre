@@ -1,0 +1,124 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .grilla-posiciones {
+    display: grid;
+    grid-template-columns: repeat({{ num_columnas }}, minmax(60px, 1fr));
+    gap: 8px;
+    margin-top: 15px;
+  }
+  .celda-posicion {
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: none;
+    cursor: default;
+  }
+  .celda-libre {
+    background: #26B99A;
+  }
+  .celda-ocupada {
+    background: #dc3545;
+    cursor: pointer;
+  }
+  .celda-ocupada:hover {
+    color: #fff;
+    text-decoration: none;
+    opacity: .85;
+  }
+  .celda-posicion small {
+    font-size: 10px;
+    font-weight: 400;
+    opacity: .9;
+  }
+
+  @media (max-width: 576px) {
+    .grilla-wrapper {
+      overflow-x: auto;
+    }
+    .grilla-posiciones {
+      grid-template-columns: repeat({{ num_columnas }}, 56px);
+      width: max-content;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-th"></i> Posiciones — {{ equipo }}</h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          <span class="badge" style="background:#26B99A;">&nbsp;&nbsp;</span> Libre
+          &nbsp;&nbsp;
+          <span class="badge" style="background:#dc3545;">&nbsp;&nbsp;</span> Ocupada (clic para ver trazabilidad)
+        </div>
+
+        <div class="grilla-wrapper">
+          <div class="grilla-posiciones">
+            {% for celda in grilla %}
+              {% if celda.ocupada %}
+                <a href="{% url 'inventario:inventario_trazabilidad_unidad' celda.codigo %}"
+                   class="celda-posicion celda-ocupada"
+                   data-toggle="tooltip"
+                   title="{{ celda.codigo }} — {{ celda.hemocomponente|default:'' }}">
+                  F{{ celda.posicion.fila }}C{{ celda.posicion.columna }}
+                </a>
+              {% else %}
+                <div class="celda-posicion celda-libre"
+                     data-toggle="tooltip"
+                     title="Posición libre">
+                  F{{ celda.posicion.fila }}C{{ celda.posicion.columna }}
+                  <small>Libre</small>
+                </div>
+              {% endif %}
+            {% empty %}
+              <div class="text-center text-muted">
+                Este equipo no tiene posiciones generadas todavía.
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="banco-actions" style="margin-top:20px;">
+          <a href="{% url 'inventario:inventario_equipos_listar' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i> Volver a Equipos
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $('[data-toggle="tooltip"]').tooltip();
+});
+</script>
+{% endblock %}

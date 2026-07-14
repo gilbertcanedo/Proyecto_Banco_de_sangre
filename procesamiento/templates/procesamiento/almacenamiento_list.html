@@ -1,0 +1,169 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-archive{% endblock %}
+{% block titulo_listado %}Almacenamiento — Unidades Ubicadas{% endblock %}
+
+{% block filtros_listado %}
+<div class="row" style="margin-bottom:10px;">
+  <div class="col-sm-12">
+    <a href="{% url 'procesamiento:almacenamiento_panel' %}" class="btn btn-warning btn-sm">
+      <i class="fa fa-inbox"></i> Ver Pendientes de Ubicación
+    </a>
+    &nbsp;
+    <span class="badge badge-secondary" style="font-size:12px; padding:6px 10px;">
+      <i class="fa fa-barcode"></i> Fraccionamiento
+    </span>
+    <span class="badge badge-primary" style="font-size:12px; padding:6px 10px; margin-left:4px;">
+      <i class="fa fa-child"></i> Pediátrico
+    </span>
+    <span class="badge badge-info" style="font-size:12px; padding:6px 10px; margin-left:4px;">
+      <i class="fa fa-tint"></i> Lavado
+    </span>
+    <span class="badge badge-danger" style="font-size:12px; padding:6px 10px; margin-left:4px;">
+      <i class="fa fa-flask"></i> STR
+    </span>
+  </div>
+</div>
+{% endblock %}
+
+{% block tabla_listado %}
+
+{% include "panel/componentes/mensajes.html" %}
+
+{% if registros %}
+<div class="table-responsive">
+  <table id="tabla_alm_listar" class="table table-bordered table-striped table-sm" style="width:100%;">
+    <thead>
+      <tr style="background:#2A3F54; color:#fff;">
+        <th style="width:110px;">Tipo</th>
+        <th>Código</th>
+        <th>Hemocomponente</th>
+        <th style="width:70px;">Grupo</th>
+        <th style="width:80px;">Volumen</th>
+        <th style="width:100px;">Vencimiento</th>
+        <th>Equipo</th>
+        <th style="width:140px;">Posición</th>
+        <th style="width:130px; text-align:center;">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in registros %}
+      <tr>
+        <td>
+          {% if r.tipo == 'bolsa_hija' %}
+            <span class="badge badge-secondary" style="font-size:11px;">
+              <i class="fa fa-barcode"></i> Frac.
+            </span>
+          {% elif r.tipo == 'pediatrico' %}
+            <span class="badge badge-primary" style="font-size:11px;">
+              <i class="fa fa-child"></i> Ped.
+            </span>
+          {% elif r.tipo == 'lavado' %}
+            <span class="badge badge-info" style="font-size:11px;">
+              <i class="fa fa-tint"></i> Lavado
+            </span>
+          {% else %}
+            <span class="badge badge-danger" style="font-size:11px;">
+              <i class="fa fa-flask"></i> STR
+            </span>
+          {% endif %}
+        </td>
+        <td><strong>{{ r.codigo }}</strong></td>
+        <td>{{ r.hemocomponente }}</td>
+        <td>{{ r.grupo }}</td>
+        <td>{{ r.volumen }}</td>
+        <td>{{ r.vencimiento|date:"d/m/Y" }}</td>
+        <td>{{ r.equipo }}</td>
+        <td>{{ r.posicion }}</td>
+        <td style="text-align:center; white-space:nowrap;">
+          <a href="{% url 'procesamiento:almacenamiento_editar' r.alm_id %}"
+             class="btn btn-primary btn-xs" title="Cambiar ubicación">
+            <i class="fa fa-edit"></i>
+          </a>
+          <button type="button" class="btn btn-danger btn-xs"
+                  title="Liberar — devuelve a pendientes"
+                  data-toggle="modal"
+                  data-target="#modal_liberar_{{ r.alm_id }}">
+            <i class="fa fa-times"></i>
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# ── Modales de confirmación de liberación ── #}
+{% for r in registros %}
+<div class="modal fade" id="modal_liberar_{{ r.alm_id }}" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-sm" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">
+          <i class="fa fa-exclamation-triangle"></i> Liberar Ubicación
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal">
+          <span>&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>¿Liberar la ubicación de la unidad:</p>
+        <p><strong>{{ r.codigo }}</strong></p>
+        <p class="text-muted" style="font-size:12px;">
+          {{ r.equipo }} — {{ r.posicion }}
+        </p>
+        <p class="text-warning" style="font-size:12px;">
+          <i class="fa fa-info-circle"></i>
+          La unidad volverá al listado de pendientes y deberá asignársele una nueva ubicación.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <form method="post" action="{% url 'procesamiento:almacenamiento_liberar' r.alm_id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger btn-sm">
+            <i class="fa fa-times"></i> Sí, liberar
+          </button>
+        </form>
+        <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="alert alert-info">
+  <i class="fa fa-info-circle"></i>
+  No hay unidades almacenadas actualmente.
+  <a href="{% url 'procesamiento:almacenamiento_panel' %}">Ver pendientes de ubicación</a>.
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  {% if registros %}
+  $('#tabla_alm_listar').DataTable({
+    pageLength: 20,
+    lengthMenu: [[20, 50, 100, -1], [20, 50, 100, 'Todos']],
+    order: [[0, 'asc']],
+    columnDefs: [{ orderable: false, targets: 8 }],
+    language: {
+      search: 'Buscar:',
+      lengthMenu: 'Mostrar _MENU_ registros',
+      info: 'Mostrando _START_ a _END_ de _TOTAL_ unidades',
+      infoEmpty: 'Sin unidades almacenadas',
+      infoFiltered: '(filtrado de _MAX_ total)',
+      zeroRecords: 'No se encontraron resultados',
+      paginate: { next: 'Siguiente', previous: 'Anterior' },
+    },
+  });
+  {% endif %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-10 col-sm-12 form-box-centrado">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-id-badge"></i> {{ titulo }}</h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="row">
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>{{ form.nombre.label }}</label>
+                {{ form.nombre }}
+              </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+              <div class="form-group">
+                <label>{{ form.iniciales.label }}</label>
+                {{ form.iniciales }}
+              </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+              <div class="form-group">
+                <label>{{ form.cargo.label }}</label>
+                {{ form.cargo }}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>{{ form.tipo_documento_fk.label }}</label>
+                {{ form.tipo_documento_fk }}
+              </div>
+            </div>
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>{{ form.numero_documento.label }}</label>
+                {{ form.numero_documento }}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-6">
+              <div class="form-group">
+                <label>{{ form.telefono.label }}</label>
+                {{ form.telefono }}
+              </div>
+            </div>
+            <div class="col-md-6 col-sm-6">
+              <div class="form-group">
+                <label>{{ form.celular.label }}</label>
+                {{ form.celular }}
+              </div>
+            </div>
+
+            <div class="col-md-12 col-sm-12">
+              <div class="form-group">
+                <label>{{ form.direccion.label }}</label>
+                {{ form.direccion }}
+              </div>
+            </div>
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>{{ form.foto.label }}</label>
+                {{ form.foto }}
+              </div>
+            </div>
+            <div class="col-md-3 col-sm-6" style="margin-top:32px;">
+              <div class="form-group">
+                <label>
+                  {{ form.activo }}
+                  {{ form.activo.label }}
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <hr>
+          <h5><i class="fa fa-user-circle"></i> Usuario del Sistema</h5>
+
+          {% if modo_edicion %}
+            <div class="row">
+              <div class="col-md-12 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form.usuario_fk.label }}</label>
+                  {{ form.usuario_fk }}
+                  <small class="form-text text-muted">
+                    Para cambiar el email/nombre/roles del usuario asociado, use
+                    "Asignar roles" desde el listado.
+                  </small>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <div class="form-group">
+              <label>
+                <input type="checkbox" name="crear_usuario" id="id_crear_usuario" class="flat">
+                Crear un usuario del sistema para esta persona
+              </label>
+            </div>
+
+            <div id="datos-usuario-nuevo" style="display:none;">
+              <div class="alert alert-info" style="font-size:13px;">
+                La contraseña inicial se generará automáticamente y se mostrará
+                <strong>una sola vez</strong> en la siguiente pantalla.
+              </div>
+              <div class="row">
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label>{{ form_usuario.username.label }}</label>
+                    {{ form_usuario.username }}
+                  </div>
+                </div>
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label>{{ form_usuario.email.label }}</label>
+                    {{ form_usuario.email }}
+                  </div>
+                </div>
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label>{{ form_usuario.first_name.label }}</label>
+                    {{ form_usuario.first_name }}
+                  </div>
+                </div>
+                <div class="col-md-6 col-sm-12">
+                  <div class="form-group">
+                    <label>{{ form_usuario.last_name.label }}</label>
+                    {{ form_usuario.last_name }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="banco-form-actions" style="margin-top:20px;">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i> {{ boton }}
+            </button>
+            <a href="{% url 'personal:personal_listar' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i> Cancelar
+            </a>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  // iCheck reemplaza el checkbox nativo con un <div> propio;
+  // los eventos 'ifChecked'/'ifUnchecked' son los correctos para iCheck.
+  $('#id_crear_usuario').on('ifChecked', function() {
+    $('#datos-usuario-nuevo').show();
+  }).on('ifUnchecked', function() {
+    $('#datos-usuario-nuevo').hide();
+  });
+
+  // Restaurar visibilidad si el form volvió por error de validación
+  // con el checkbox ya marcado (el <input> conserva el atributo checked).
+  if ($('#id_crear_usuario').is(':checked')) {
+    $('#datos-usuario-nuevo').show();
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-flask{% endblock %}
+{% block titulo_listado %}Tipos de Anticoagulante{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'configuracion:anticoagulante_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i>
+  Nuevo Anticoagulante
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+<table id="tabla-anticoagulantes" class="table table-bordered table-striped">
+  <thead>
+    <tr>
+      <th>Nro.</th>
+      <th>Nombre</th>
+      <th>Estado</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for a in anticoagulantes %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ a.nombre }}</td>
+        <td>
+          {% if a.activo %}
+            <span class="badge badge-success">ACTIVO</span>
+          {% else %}
+            <span class="badge badge-secondary">INACTIVO</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{% url 'configuracion:anticoagulante_editar' a.id %}" class="btn btn-warning btn-sm">
+            <i class="fa fa-edit"></i>
+          </a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="4" class="text-center">
+          No existen tipos de anticoagulante registrados.
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $('#tabla-anticoagulantes').DataTable({
+    pageLength: 10,
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: {
+        next: "Siguiente",
+        previous: "Anterior"
+      },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+});
+</script>
+{% endblock %}

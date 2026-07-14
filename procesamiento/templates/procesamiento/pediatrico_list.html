@@ -1,0 +1,347 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-child{% endblock %}
+{% block titulo_listado %}Listado de Fraccionamientos Pediátricos{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'procesamiento:pediatrico_panel' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i>
+  Nuevo Proceso Pediátrico
+</a>
+{% endblock %}
+
+{% block filtros_listado %}
+<form method="get" class="form-inline" style="margin-bottom:15px;">
+  <label>Desde:</label>
+  <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default:'' }}" class="form-control mx-2">
+  <label>Hasta:</label>
+  <input type="date" name="fecha_fin" value="{{ fecha_fin|default:'' }}" class="form-control mx-2">
+  <button type="submit" class="btn btn-primary">
+    <i class="fa fa-search"></i> Buscar
+  </button>
+</form>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .fila-proceso { background: #e8f4f8 !important; font-weight: bold; }
+  .fila-detalle { background: #ffffff; }
+  .tabla-fracciones { margin-bottom: 0; font-size: 13px; }
+  .tabla-fracciones th { background: #f4f4f4; }
+  .btn-toggle-detalle { font-size: 11px; }
+</style>
+{% endblock %}
+
+{% block tabla_listado %}
+
+<table class="table table-bordered" id="tabla-pediatrico">
+  <thead>
+    <tr class="bg-primary text-white">
+      <th style="width:40px;"></th>
+      <th>Nro.</th>
+      <th>Bolsa Origen</th>
+      <th>Hemocomponente</th>
+      <th>Grupo</th>
+      <th>Fecha Proceso</th>
+      <th>Total Fracciones</th>
+      <th>Responsable</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for p in procesos %}
+
+      {# ── Fila del proceso ── #}
+      <tr class="fila-proceso">
+        <td class="text-center">
+          <button class="btn btn-sm btn-info btn-toggle-detalle"
+                  data-toggle="collapse"
+                  data-target="#detalle-{{ p.id }}"
+                  title="Ver / ocultar fracciones">
+            <i class="fa fa-chevron-down"></i>
+          </button>
+        </td>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ p.bolsa_madre_origen.codigo_hijo }}</td>
+        <td>{{ p.bolsa_madre_origen.tipo_hemocomponente_fk }}</td>
+        <td>{{ p.bolsa_madre_origen.id_grupo_sanguineo }}</td>
+        <td>{{ p.fecha_proceso|date:"d/m/Y H:i" }}</td>
+        <td>{{ p.inventariopediatrico_set.count }}</td>
+        <td>{{ p.usuario_responsable|default:"-" }}</td>
+        <td>
+          <button type="button"
+                  class="btn btn-danger btn-sm"
+                  data-toggle="modal"
+                  data-target="#modalEliminarProceso{{ p.id }}"
+                  title="Eliminar proceso">
+            <i class="fa fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+
+      {# ── Fila de detalle (fracciones) — siempre visible al cargar ── #}
+      <tr class="fila-detalle">
+        <td colspan="9" style="padding:0; border-top:none;">
+          <div id="detalle-{{ p.id }}" class="collapse">
+            <div style="padding: 8px 16px 12px 32px;">
+              <div class="table-responsive">
+              <table class="table table-sm table-bordered tabla-fracciones">
+                <thead>
+                  <tr>
+                    <th>Nro.</th>
+                    <th>Código Pediátrico</th>
+                    <th>Variante</th>
+                    <th>Tipo</th>
+                    <th>Grupo</th>
+                    <th>Volumen</th>
+                    <th>Fraccionamiento</th>
+                    <th>Vencimiento</th>
+                    <th>Estado</th>
+                    <th>Almacenamiento</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for i in p.inventariopediatrico_set.all %}
+                    <tr>
+                      <td>{{ forloop.counter }}</td>
+                      <td>{{ i.codigo_barras_pediatrico }}</td>
+                      <td>{{ i.variante_hemocomponente|default:"-" }}</td>
+                      <td>{{ i.tipo_hemocomponente }}</td>
+                      <td>{{ i.id_grupo_sanguineo }}</td>
+                      <td>{{ i.volumen }}</td>
+                      <td>
+                        {{ i.fecha_fraccionamiento|date:"d/m/Y" }}
+                        {{ i.hora_fraccionamiento|time:"H:i"|default:"" }}
+                      </td>
+                      <td>
+                        {{ i.fecha_vencimiento|date:"d/m/Y" }}
+                        {{ i.hora_vencimiento|time:"H:i"|default:"" }}
+                      </td>
+                      <td>
+                        <span class="badge badge-success">{{ i.estado }}</span>
+                      </td>
+                      <td>
+                        {% with alm=i.almacenamiento_set.first %}
+                          {% if alm and not alm.fecha_liberacion %}
+                            <span class="badge badge-danger">OCUPADO</span><br>
+                            <small>
+                              {{ alm.tipo_posicion_fk.equipo_almacenamiento_fk }}<br>
+                              Fila {{ alm.tipo_posicion_fk.fila }} -
+                              Col {{ alm.tipo_posicion_fk.columna }}
+                            </small>
+                          {% else %}
+                            <span class="badge badge-secondary">Sin ubicación</span>
+                          {% endif %}
+                        {% endwith %}
+                      </td>
+                      <td style="white-space:nowrap;">
+                        {# Dar de baja #}
+                        {% with inv=i.inventariounidad_set.first %}
+                        {% if inv and inv.estado_inventario_fk.nombre_estado != 'DISTRIBUIDO' and inv.estado_inventario_fk.nombre_estado != 'ENTREGADO A PACIENTE' and inv.estado_inventario_fk.nombre_estado != 'DADO DE BAJA' and inv.estado_inventario_fk.nombre_estado != 'RECHAZADO' %}
+                        <a href="{% url 'rechazos:baja_panel' %}?codigo={{ i.codigo_barras_pediatrico }}"
+                           class="btn btn-danger btn-sm"
+                           title="Rechazar Hemocomponente">
+                          <i class="fa fa-ban"></i> Rechazar Hemocomponente
+                        </a>
+                        {% endif %}
+                        {% endwith %}
+
+                        {# Imprimir etiqueta PDF #}
+                        <a href="{% url 'procesamiento:pediatrico_etiqueta_pdf' i.id %}"
+                           target="_blank"
+                           class="btn btn-danger btn-sm"
+                           title="Etiqueta PDF">
+                          <i class="fa fa-file-pdf-o"></i>
+                        </a>
+
+                        {# Imprimir código de barra individual #}
+                        <a href="{% url 'procesamiento:pediatrico_codigo_barra_imprimir' i.id %}"
+                           target="_blank"
+                           class="btn btn-primary btn-sm"
+                           title="Código de barra">
+                          <i class="fa fa-barcode"></i>
+                        </a>
+
+                        {# Editar fracción #}
+                        <button type="button"
+                                class="btn btn-warning btn-sm"
+                                data-toggle="modal"
+                                data-target="#modalEditarInv{{ i.id }}"
+                                title="Editar">
+                          <i class="fa fa-edit"></i>
+                        </button>
+
+                        {# Imprimir todas las etiquetas del proceso #}
+                        <a href="{% url 'procesamiento:pediatrico_etiquetas_multiples' p.id %}"
+                           class="btn btn-primary btn-sm"
+                           target="_blank"
+                           title="Imprimir todas las etiquetas">
+                          <i class="fa fa-barcode"></i>
+                        </a>
+
+                        {# Eliminar fracción #}
+                        <button type="button"
+                                class="btn btn-danger btn-sm"
+                                data-toggle="modal"
+                                data-target="#modalEliminarInv{{ i.id }}"
+                                title="Eliminar fracción">
+                          <i class="fa fa-trash"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td colspan="11" class="text-center text-muted">
+                        Sin fracciones pediátricas registradas.
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+
+    {% empty %}
+      <tr>
+        <td colspan="9" class="text-center">No existen procesos pediátricos registrados.</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% for p in procesos %}
+
+  {# Modal eliminar proceso #}
+  <div class="modal fade" id="modalEliminarProceso{{ p.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <form method="post" action="{% url 'procesamiento:pediatrico_eliminar' p.id %}">
+          {% csrf_token %}
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title">Confirmar eliminación</h5>
+            <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+          </div>
+          <div class="modal-body">
+            ¿Está seguro de eliminar este proceso pediátrico completo?<br>
+            <strong>Bolsa origen:</strong> {{ p.bolsa_madre_origen.codigo_hijo }}
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {# Modales de editar / eliminar fracción #}
+  {% for i in p.inventariopediatrico_set.all %}
+
+    {# Modal editar fracción #}
+    <div class="modal fade" id="modalEditarInv{{ i.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+      <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+          <form method="post" action="{% url 'procesamiento:pediatrico_inventario_editar' i.id %}">
+            {% csrf_token %}
+            <div class="modal-header bg-warning">
+              <h5 class="modal-title">Editar Fracción Pediátrica</h5>
+              <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+              <div class="row">
+                <div class="col-md-6">
+                  <label>Variante</label>
+                  <select name="variante_id" class="form-control" required>
+                    {% for v in variantes %}
+                      <option value="{{ v.id }}"
+                        {% if i.variante_hemocomponente_id == v.id %}selected{% endif %}>
+                        {{ v.tipo_hemocomponente_fk }} - {{ v.sufijo }} {{ v.descripcion|default:"" }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label>Cantidad / Volumen</label>
+                  <input type="number" name="cantidad" class="form-control"
+                         value="{{ i.volumen.cantidad }}" required>
+                </div>
+                <div class="col-md-6">
+                  <label>Fecha Fraccionamiento</label>
+                  <input type="date" name="fecha_fraccionamiento" class="form-control"
+                         value="{{ i.fecha_fraccionamiento|date:'Y-m-d' }}" required>
+                </div>
+                <div class="col-md-6">
+                  <label>Hora Fraccionamiento</label>
+                  <input type="time" name="hora_fraccionamiento" class="form-control"
+                         value="{{ i.hora_fraccionamiento|time:'H:i' }}">
+                </div>
+                <div class="col-md-6">
+                  <label>Fecha Vencimiento</label>
+                  <input type="date" name="fecha_vencimiento" class="form-control"
+                         value="{{ i.fecha_vencimiento|date:'Y-m-d' }}" required>
+                </div>
+                <div class="col-md-6">
+                  <label>Hora Vencimiento</label>
+                  <input type="time" name="hora_vencimiento" class="form-control"
+                         value="{{ i.hora_vencimiento|time:'H:i' }}">
+                </div>
+              </div>
+              <div class="alert alert-warning mt-3">
+                Si cambia la variante, el sistema recalculará automáticamente el código pediátrico.
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-warning">
+                <i class="fa fa-save"></i> Guardar cambios
+              </button>
+              <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    {# Modal eliminar fracción #}
+    <div class="modal fade" id="modalEliminarInv{{ i.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+      <div class="modal-dialog" role="document">
+        <div class="modal-content">
+          <form method="post" action="{% url 'procesamiento:pediatrico_inventario_eliminar' i.id %}">
+            {% csrf_token %}
+            <div class="modal-header bg-danger text-white">
+              <h5 class="modal-title">Confirmar eliminación</h5>
+              <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+              ¿Está seguro de eliminar esta fracción pediátrica?<br>
+              <strong>Código:</strong> {{ i.codigo_barras_pediatrico }}
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+              <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  {% endfor %}
+{% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  // Rotar el chevron al colapsar/expandir
+  $('[data-toggle="collapse"]').on('click', function() {
+    $(this).find('i').toggleClass('fa-chevron-down fa-chevron-up');
+  });
+});
+</script>
+{% endblock %}

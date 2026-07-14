@@ -1,0 +1,121 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'produccion:fraccionamiento_panel'  as p_frac %}
+{% tiene_permiso request 'produccion:fraccionamiento_listar' as p_frac_l %}
+{% tiene_permiso request 'procesamiento:pediatrico_panel'    as p_ped %}
+{% tiene_permiso request 'procesamiento:pediatrico_listar'   as p_ped_l %}
+{% tiene_permiso request 'procesamiento:lavado_panel'        as p_lav %}
+{% tiene_permiso request 'procesamiento:lavado_listar'       as p_lav_l %}
+{% tiene_permiso request 'procesamiento:str_panel'           as p_str %}
+{% tiene_permiso request 'procesamiento:str_listar'          as p_str_l %}
+
+{% if p_frac or p_frac_l %}
+<li>
+  <a>
+    <i class="fa fa-barcode"></i>
+    Fraccionamiento
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_frac %}
+    <li>
+      <a href="{% url 'produccion:fraccionamiento_panel' %}">
+        <i class="fa fa-tint"></i>
+        Fraccionamiento
+      </a>
+    </li>
+    {% endif %}
+    {% if p_frac_l %}
+    <li>
+      <a href="{% url 'produccion:fraccionamiento_listar' %}">
+        <i class="fa fa-list"></i>
+        Listado Producción
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}
+
+{% if p_ped or p_ped_l %}
+<li>
+  <a>
+    <i class="fa fa-child"></i>
+    Fraccionamiento Pediátrico
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_ped %}
+    <li>
+      <a href="{% url 'procesamiento:pediatrico_panel' %}">
+        <i class="fa fa-child"></i>
+        Fraccionamiento Pediátrico
+      </a>
+    </li>
+    {% endif %}
+    {% if p_ped_l %}
+    <li>
+      <a href="{% url 'procesamiento:pediatrico_listar' %}">
+        <i class="fa fa-list-alt"></i>
+        Listado Pediátrico
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}
+
+{% if p_lav or p_lav_l %}
+<li>
+  <a>
+    <i class="fa fa-tint"></i>
+    Lavado Hemocomponente
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_lav %}
+    <li>
+      <a href="{% url 'procesamiento:lavado_panel' %}">
+        <i class="fa fa-tint"></i>
+        Lavado de Hemocomponente
+      </a>
+    </li>
+    {% endif %}
+    {% if p_lav_l %}
+    <li>
+      <a href="{% url 'procesamiento:lavado_listar' %}">
+        <i class="fa fa-list-alt"></i>
+        Listado de Lavados
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}
+
+{% if p_str or p_str_l %}
+<li>
+  <a>
+    <i class="fa fa-flask"></i>
+    Sangre Reconstituida
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_str %}
+    <li>
+      <a href="{% url 'procesamiento:str_panel' %}">
+        <i class="fa fa-tint"></i>
+        Sangre Total Reconstituida
+      </a>
+    </li>
+    {% endif %}
+    {% if p_str_l %}
+    <li>
+      <a href="{% url 'procesamiento:str_listar' %}">
+        <i class="fa fa-list-alt"></i>
+        Listado STR
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}

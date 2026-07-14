@@ -6,7 +6,6 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
 {% endblock %}
 
 {% block acciones_listado %}
@@ -15,8 +14,30 @@
 </a>
 {% endblock %}
 
+{% block filtros_listado %}
+<form method="get" class="form-inline mb-3 mt-2">
+  <div class="input-group" style="max-width:480px;">
+    <input type="text"
+           name="q"
+           class="form-control"
+           placeholder="Nombre, código donante, cód. barra padre o hijo…"
+           value="{{ q|default:'' }}">
+    <div class="input-group-append">
+      <button class="btn btn-primary" type="submit">
+        <i class="fa fa-search"></i> Buscar
+      </button>
+      {% if q %}
+      <a href="{% url 'procesos:donacion_listar' %}" class="btn btn-secondary">
+        <i class="fa fa-times"></i> Limpiar
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</form>
+{% endblock %}
+
 {% block tabla_listado %}
-<table id="tabla-donaciones" class="table table-bordered table-striped dt-responsive nowrap" style="width:100%;">
+<table id="tabla-donaciones" class="table table-bordered table-striped nowrap" style="width:100%;">
   <thead>
     <tr>
       <th>ID</th>
@@ -67,22 +88,34 @@
           </span>
         </td>
 
-        <td>
-          <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-sm btn-primary">
+        <td style="white-space:nowrap;">
+          <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-sm btn-primary" title="Ver seguimiento">
             <i class="fa fa-eye"></i>
           </a>
 
           {% if donacion.citacion %}
-            <a href="{% url 'procesos:citacion_crear' donacion.id %}" class="btn btn-sm btn-warning">
+            <a href="{% url 'procesos:citacion_crear' donacion.id %}" class="btn btn-sm btn-warning" title="Citación">
               <i class="fa fa-calendar"></i>
             </a>
           {% endif %}
 
           {% if not donacion.citacion %}
-            <a href="{% url 'produccion:codigo_barra_padre_crear' donacion.id %}" class="btn btn-sm btn-success">
+            <a href="{% url 'produccion:codigo_barra_padre_crear' donacion.id %}" class="btn btn-sm btn-success" title="Código de barra padre">
               <i class="fa fa-barcode"></i>
             </a>
           {% endif %}
+
+          <a href="{% url 'procesos:donacion_editar' donacion.id %}" class="btn btn-sm btn-warning" title="Editar">
+            <i class="fa fa-edit"></i>
+          </a>
+
+          <button type="button"
+                  class="btn btn-sm btn-danger"
+                  data-toggle="modal"
+                  data-target="#modalElimDonacion{{ donacion.id }}"
+                  title="Eliminar">
+            <i class="fa fa-trash"></i>
+          </button>
         </td>
       </tr>
     {% empty %}
@@ -94,18 +127,48 @@
     {% endfor %}
   </tbody>
 </table>
+
+{# Modales de eliminación — solo permite si la donación no tiene registros aguas abajo #}
+{% for donacion in donaciones %}
+<div class="modal fade" id="modalElimDonacion{{ donacion.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form method="post" action="{% url 'procesos:donacion_eliminar' donacion.id %}">
+        {% csrf_token %}
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Eliminar Donación</h5>
+          <button type="button" class="close text-white" data-dismiss="modal">
+            <span>&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          ¿Eliminar la donación N° <strong>{{ donacion.id }}</strong> del donante
+          <strong>{{ donacion.donante_fk }}</strong>?<br>
+          <small class="text-danger">
+            Solo puede eliminarse si todavía no tiene código de barra padre, citación,
+            tamizajes, extracción ni laboratorio registrados.
+          </small>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
 {% endblock %}
 
 {% block extra_js %}
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
-<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
-<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
-
 <script>
 $(document).ready(function() {
   $('#tabla-donaciones').DataTable({
-    responsive: true,
     pageLength: 10,
     order: [[0, 'desc']],
     language: {

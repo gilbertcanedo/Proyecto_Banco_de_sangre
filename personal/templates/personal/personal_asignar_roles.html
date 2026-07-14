@@ -1,0 +1,47 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-8 col-sm-12 form-box-centrado">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-users"></i> Asignar Roles — {{ personal }}</h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          Usuario del sistema: <strong>{{ usuario.username }}</strong>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="form-group">
+            <label>{{ form.grupos.label }}</label>
+            {{ form.grupos }}
+          </div>
+
+          <div class="banco-form-actions" style="margin-top:20px;">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i> Guardar Roles
+            </button>
+            <a href="{% url 'personal:personal_listar' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i> Cancelar
+            </a>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

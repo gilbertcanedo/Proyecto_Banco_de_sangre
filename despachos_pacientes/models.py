@@ -7,6 +7,7 @@ from django.apps import apps
 from django.utils import timezone
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from simple_history.models import HistoricalRecords
 
 
 
@@ -47,10 +48,18 @@ class EntregaPaciente(models.Model):
     documento = models.CharField(max_length=50, verbose_name="Documento de Identidad")
     hospital_fk = models.ForeignKey('Hospital', on_delete=models.CASCADE, verbose_name="Hospital de Origen")
     tipo_paciente_fk = models.ForeignKey('TipoPaciente', on_delete=models.CASCADE, verbose_name="Tipo de Paciente")
+
+    history = HistoricalRecords()
+
     class Meta:
         db_table = 'entrega_paciente'
         verbose_name = 'Entrega a Paciente'
         verbose_name_plural = 'Entregas a Pacientes'
+        indexes = [
+            models.Index(fields=['fecha_entrega'], name='idx_entrega_fecha'),
+            models.Index(fields=['numero_solicitud'], name='idx_entrega_solicitud'),
+            models.Index(fields=['documento'], name='idx_entrega_documento'),
+        ]
 
     def __str__(self):
         return f"Entrega {self.id} - Paciente: {self.nombre_paciente}"
@@ -100,8 +109,10 @@ class EntregaPacienteUnidades(models.Model):
     precio_unitario_aplicado = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
     escaneado_en = models.DateTimeField(auto_now_add=True)
     usuario_registro_fk = models.ForeignKey(
-        'personal.PersonalResponsable', 
-        on_delete=models.CASCADE,
+        'personal.PersonalResponsable',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         verbose_name="Usuario de Registro"
     )
 
@@ -116,6 +127,8 @@ class EntregaPacienteUnidades(models.Model):
     inventario_pediatrico_fk = models.ForeignKey('procesamiento.InventarioPediatrico', on_delete=models.CASCADE, null=True, blank=True)
     inventario_lavado_fk = models.ForeignKey('procesamiento.InventarioLavado', on_delete=models.CASCADE, null=True, blank=True)
     inventario_str_fk = models.ForeignKey('procesamiento.InventarioStr', on_delete=models.CASCADE, null=True, blank=True)
+
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'entrega_paciente_unidades'
@@ -157,6 +170,16 @@ class EntregaPacienteUnidades(models.Model):
                     anulado=False
                 ),
                 name='unique_lavado_entrega_activa'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    models.Q(bolsa_hija_fk__isnull=False, inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=False, inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=False, inventario_lavado_fk__isnull=True) |
+                    models.Q(bolsa_hija_fk__isnull=True,  inventario_pediatrico_fk__isnull=True,  inventario_str_fk__isnull=True,  inventario_lavado_fk__isnull=False)
+                ),
+                name='check_entrega_paciente_exactamente_una_unidad',
             ),
         ]
     def __str__(self):

@@ -6,7 +6,6 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
 
 <style>
   .solo-impresion {
@@ -97,7 +96,7 @@
 {% block tabla_listado %}
 
 <div class="solo-pantalla">
-  <table id="tabla-tamizaje-clinico" class="table table-bordered table-striped dt-responsive nowrap" style="width:100%;">
+  <table id="tabla-tamizaje-clinico" class="table table-bordered table-striped nowrap" style="width:100%;">
     <thead>
       <tr>
         <th>Donación</th>
@@ -110,6 +109,7 @@
         <th>Peso</th>
         <th>Temperatura</th>
         <th>Pulso</th>
+        <th class="no-print" style="text-align:center;">Acciones</th>
       </tr>
     </thead>
 
@@ -136,10 +136,20 @@
           <td>{{ r.peso|default:"-" }}</td>
           <td>{{ r.temperatura_donante|default:"-" }}</td>
           <td>{{ r.pulso|default:"-" }}</td>
+          <td class="no-print" style="text-align:center; white-space:nowrap;">
+            <a href="{% url 'procesos:tamizaje_clinico_editar' r.id %}"
+               class="btn btn-primary btn-xs" title="Modificar">
+              <i class="fa fa-edit"></i>
+            </a>
+            <button type="button" class="btn btn-danger btn-xs" title="Eliminar"
+                    data-toggle="modal" data-target="#modal_del_clin_{{ r.id }}">
+              <i class="fa fa-trash"></i>
+            </button>
+          </td>
         </tr>
       {% empty %}
         <tr>
-          <td colspan="10" class="text-center">
+          <td colspan="11" class="text-center">
             No existen registros de Tamizaje Clínico.
           </td>
         </tr>
@@ -147,6 +157,37 @@
     </tbody>
   </table>
 </div>
+
+{# ── Modales de confirmación de eliminación ── #}
+{% for r in registros %}
+<div class="modal fade no-print" id="modal_del_clin_{{ r.id }}" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-sm" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="fa fa-exclamation-triangle"></i> Eliminar Tamizaje</h5>
+        <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <p>¿Eliminar el tamizaje clínico de la donación <strong>#{{ r.donacion_fk.id }}</strong>?</p>
+        <p class="text-warning" style="font-size:12px;">
+          <i class="fa fa-info-circle"></i>
+          La donación volverá al listado de pendientes de Tamizaje Clínico.
+          Solo es posible si la etapa de Extracción aún no ha sido completada.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <form method="post" action="{% url 'procesos:tamizaje_clinico_eliminar' r.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger btn-sm">
+            <i class="fa fa-trash"></i> Sí, eliminar
+          </button>
+        </form>
+        <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
 
 <div id="area_reporte" class="solo-impresion">
 
@@ -224,13 +265,9 @@
 {% block extra_js %}
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
-<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
-<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
-
 <script>
 $(document).ready(function() {
   $('#tabla-tamizaje-clinico').DataTable({
-    responsive: true,
     pageLength: 10,
     order: [[0, 'desc']],
     language: {

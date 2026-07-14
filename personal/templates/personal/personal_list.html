@@ -1,0 +1,147 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-id-badge{% endblock %}
+{% block titulo_listado %}Personal Responsable{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'personal:personal_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i> Nuevo Personal
+</a>
+{% if request.user.is_superuser %}
+<a href="{% url 'personal:grupo_listar' %}" class="btn btn-secondary">
+  <i class="fa fa-users"></i> Gestión de Roles
+</a>
+<a href="{% url 'personal:personal_auditoria' %}" class="btn btn-secondary">
+  <i class="fa fa-history"></i> Auditoría
+</a>
+{% endif %}
+{% endblock %}
+
+{% block tabla_listado %}
+<table id="tabla-personal" class="table table-bordered table-striped nowrap" style="width:100%;">
+  <thead>
+    <tr class="bg-primary text-white">
+      <th>Nombre</th>
+      <th>Iniciales</th>
+      <th>Cargo</th>
+      <th>Usuario</th>
+      <th>Roles</th>
+      <th>Activo</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in personal %}
+      <tr>
+        <td>{{ p.nombre|default:"-" }}</td>
+        <td>{{ p.iniciales|default:"-" }}</td>
+        <td>{{ p.cargo|default:"-" }}</td>
+        <td>
+          {% if p.usuario_fk %}
+            <code>{{ p.usuario_fk.username }}</code>
+          {% else %}
+            <span class="text-muted">Sin usuario</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if p.usuario_fk %}
+            {% for g in p.usuario_fk.groups.all %}
+              <span class="badge badge-info">{{ g.name }}</span>
+            {% empty %}
+              <span class="text-muted">—</span>
+            {% endfor %}
+          {% else %}
+            —
+          {% endif %}
+        </td>
+        <td>
+          {% if p.activo %}
+            <span class="badge badge-success">SÍ</span>
+          {% else %}
+            <span class="badge badge-secondary">NO</span>
+          {% endif %}
+        </td>
+        <td style="white-space:nowrap;">
+          <a href="{% url 'personal:personal_editar' p.pk %}" class="btn btn-warning btn-sm" title="Editar">
+            <i class="fa fa-edit"></i>
+          </a>
+          {% if p.usuario_fk %}
+            <a href="{% url 'personal:personal_asignar_permisos' p.pk %}" class="btn btn-primary btn-sm" title="Asignar permisos">
+              <i class="fa fa-key"></i>
+            </a>
+            <a href="{% url 'personal:personal_asignar_roles' p.pk %}" class="btn btn-info btn-sm" title="Asignar roles (legacy)">
+              <i class="fa fa-users"></i>
+            </a>
+          {% endif %}
+          {% if p.activo %}
+            <button type="button" class="btn btn-danger btn-sm" data-toggle="modal"
+                    data-target="#modalDesactivar{{ p.pk }}" title="Desactivar">
+              <i class="fa fa-ban"></i>
+            </button>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="7" class="text-center text-muted">No existe personal responsable registrado.</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% for p in personal %}
+{% if p.activo %}
+<div class="modal fade" id="modalDesactivar{{ p.pk }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form method="post" action="{% url 'personal:personal_desactivar' p.pk %}">
+        {% csrf_token %}
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Desactivar Personal</h5>
+          <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        </div>
+        <div class="modal-body">
+          ¿Desactivar a <strong>{{ p }}</strong>?
+          {% if p.usuario_fk %}
+            <br><small class="text-danger">
+              También se desactivará su usuario del sistema ('{{ p.usuario_fk.username }}'):
+              no podrá iniciar sesión.
+            </small>
+          {% endif %}
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger">Sí, desactivar</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('#tabla-personal').DataTable({
+    pageLength: 25,
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+});
+</script>
+{% endblock %}

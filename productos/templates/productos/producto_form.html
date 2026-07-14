@@ -1,0 +1,87 @@
+{% extends 'panel/index_master.html' %}
+
+{% block extra_css %}
+<style>
+  .form-box { background:#f5f7fa; border:1px solid #e0e0e0; border-radius:6px; padding:22px 24px 14px; }
+  .no-spinner::-webkit-outer-spin-button,
+  .no-spinner::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .no-spinner { -moz-appearance: textfield; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-10 col-sm-12 mx-auto">
+    <div class="x_panel">
+      <div class="x_title">
+        <h2><i class="fa fa-flask"></i> {{ titulo }}</h2>
+        <div class="clearfix"></div>
+      </div>
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="form-box">
+          <form method="post">
+            {% csrf_token %}
+            <div class="row">
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>Código <span class="text-danger">*</span></label>
+                  {{ form.codigo }}
+                  {% if form.codigo.errors %}
+                    <small class="text-danger">{{ form.codigo.errors.0 }}</small>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="col-md-9 col-sm-12">
+                <div class="form-group">
+                  <label>Descripción</label>
+                  {{ form.descripcion }}
+                </div>
+              </div>
+              <div class="col-md-12">
+                <div class="form-group">
+                  <label>Características</label>
+                  {{ form.caracteristica }}
+                </div>
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>Vence</label>
+                  {{ form.vence }}
+                </div>
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>Cada</label>
+                  {{ form.tipo_tiempo_fk }}
+                </div>
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>Temperatura Almacenamiento (°C)</label>
+                  {{ form.temperatura }}
+                </div>
+              </div>
+            </div>
+            <div class="banco-form-actions">
+              <button type="submit" class="btn btn-success btn-sm">
+                <i class="fa fa-save"></i> Guardar y Continuar
+              </button>
+              <a href="{% url 'productos:producto_listar' %}" class="btn btn-default btn-sm">
+                <i class="fa fa-arrow-left"></i> Cancelar
+              </a>
+            </div>
+          </form>
+        </div>
+
+        <div class="alert alert-info mt-3" style="font-size:13px;">
+          <i class="fa fa-info-circle"></i>
+          Una vez guardado podrá agregar precios y configurar el stock por grupo sanguíneo.
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

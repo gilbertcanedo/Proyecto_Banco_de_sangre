@@ -1,0 +1,75 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-th"></i>
+          Posiciones del Equipo
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          <strong>Equipo:</strong> {{ equipo }} <br>
+          <strong>Filas:</strong> {{ equipo.numero_filas|default:"-" }} <br>
+          <strong>Columnas:</strong> {{ equipo.numero_columnas|default:"-" }}
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped">
+            <thead>
+              <tr>
+                <th>Nro.</th>
+                <th>Fila</th>
+                <th>Columna</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for p in posiciones %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td>{{ p.fila }}</td>
+                  <td>{{ p.columna }}</td>
+                  <td>
+                    {% if p.ocupada %}
+                      <span class="badge badge-danger">Ocupada</span>
+                    {% else %}
+                      <span class="badge badge-success">Libre</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="text-center">
+                    Este equipo no tiene posiciones generadas.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <a href="{% url 'centros:equipo_almacenamiento_listar' %}" class="btn btn-secondary">
+          <i class="fa fa-arrow-left"></i>
+          Volver
+        </a>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -35,6 +35,8 @@
 
   .info-value {
     font-size: 14px;
+    font-weight: 600;
+    color: #1a2b3c;
   }
 
   .tab-content {
@@ -42,13 +44,6 @@
     border-top: none;
     padding: 20px;
     background: #fff;
-  }
-
-  @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
   }
 </style>
 {% endblock %}
@@ -261,15 +256,17 @@
                 </div>
               {% endif %}
 
-              <button type="submit" class="btn btn-success">
-                <i class="fa fa-check"></i>
-                Confirmar Grupo Sanguíneo
-              </button>
+              <div class="banco-form-actions">
+                <button type="submit" class="btn btn-success">
+                  <i class="fa fa-check"></i>
+                  Confirmar Grupo Sanguíneo
+                </button>
 
-              <a href="{% url 'laboratorio:inmunohematologia_panel' %}" class="btn btn-secondary">
-                <i class="fa fa-arrow-left"></i>
-                Volver
-              </a>
+                <a href="{% url 'laboratorio:inmunohematologia_panel' %}" class="btn btn-secondary">
+                  <i class="fa fa-arrow-left"></i>
+                  Volver
+                </a>
+              </div>
 
             </div>
 

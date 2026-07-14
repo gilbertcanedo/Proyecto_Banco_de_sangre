@@ -1,0 +1,380 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-tint{% endblock %}
+{% block titulo_listado %}Listado de Sangre Total Reconstituida (STR){% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'procesamiento:str_panel' %}" class="btn btn-danger">
+  <i class="fa fa-plus"></i>
+  Nueva STR
+</a>
+{% endblock %}
+
+{% block filtros_listado %}
+<form method="get" class="form-inline" style="margin-bottom:15px;">
+  <label>Desde:</label>
+  <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default:'' }}" class="form-control mx-2">
+  <label>Hasta:</label>
+  <input type="date" name="fecha_fin" value="{{ fecha_fin|default:'' }}" class="form-control mx-2">
+  <button type="submit" class="btn btn-primary">
+    <i class="fa fa-search"></i> Buscar
+  </button>
+</form>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .fila-str { background: #fef9f0 !important; }
+  .fila-detalle-str { background: #fff; }
+  .tabla-str-detalle { margin-bottom:0; font-size:12px; }
+  .tabla-str-detalle th { background: #f4f4f4; }
+  .bolsa-tag {
+    display: inline-block;
+    background: #3c8dbc;
+    color: #fff;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-right: 2px;
+  }
+  .bolsa-tag.plasma { background: #00a65a; }
+</style>
+{% endblock %}
+
+{% block tabla_listado %}
+
+<table class="table table-bordered" id="tabla-str">
+  <thead>
+    <tr class="bg-danger text-white">
+      <th style="width:32px;"></th>
+      <th>Nro.</th>
+      <th>Código STR</th>
+      <th>Bolsa GR</th>
+      <th>Bolsa PFC</th>
+      <th>Tipo / Variante</th>
+      <th>Grupo</th>
+      <th>Volumen</th>
+      <th>F. Reconst.</th>
+      <th>Vencimiento</th>
+      <th>Estado</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for i in inventarios %}
+
+      {# ── Fila principal STR ── #}
+      <tr class="fila-str">
+        <td class="text-center">
+          <button class="btn btn-xs btn-info"
+                  data-toggle="collapse"
+                  data-target="#det-str-{{ i.id }}"
+                  title="Ver bolsas componentes">
+            <i class="fa fa-chevron-down"></i>
+          </button>
+        </td>
+        <td>{{ forloop.counter }}</td>
+        <td><strong>{{ i.codigo_barras_str }}</strong></td>
+        <td>
+          <small class="bolsa-tag">GR</small>
+          {{ i.bolsa_globulos.codigo_hijo }}
+        </td>
+        <td>
+          <small class="bolsa-tag plasma">PFC</small>
+          {{ i.bolsa_plasma.codigo_hijo }}
+        </td>
+        <td>
+          {{ i.tipo_hemocomponente }}<br>
+          <small class="text-muted">{{ i.variante_hemocomponente|default:"-" }}</small>
+        </td>
+        <td>{{ i.id_grupo_sanguineo }}</td>
+        <td>{{ i.volumen }}</td>
+        <td>
+          {{ i.fecha_reconstitucion|date:"d/m/Y" }}
+          {% if i.hora_reconstitucion %}
+            <br><small>{{ i.hora_reconstitucion|time:"H:i" }}</small>
+          {% endif %}
+        </td>
+        <td>
+          {{ i.fecha_vencimiento|date:"d/m/Y" }}
+          <br><small>{{ i.hora_vencimiento|time:"H:i" }}</small>
+        </td>
+        <td>
+          <span class="badge badge-success">{{ i.estado }}</span>
+          {# InventarioUnidad creado automáticamente por save() del modelo #}
+          {% with unidad=i.inventariounidad_set.first %}
+            {% if unidad %}
+              <br>
+              <span class="badge badge-info" style="font-size:9px;">
+                {{ unidad.estado_inventario_fk }}
+              </span>
+            {% endif %}
+          {% endwith %}
+        </td>
+        <td style="white-space:nowrap;">
+          {# Dar de baja #}
+          {% with inv=i.inventariounidad_set.first %}
+          {% if inv and inv.estado_inventario_fk.nombre_estado != 'DISTRIBUIDO' and inv.estado_inventario_fk.nombre_estado != 'ENTREGADO A PACIENTE' and inv.estado_inventario_fk.nombre_estado != 'DADO DE BAJA' and inv.estado_inventario_fk.nombre_estado != 'RECHAZADO' %}
+          <a href="{% url 'rechazos:baja_panel' %}?codigo={{ i.codigo_barras_str }}"
+             class="btn btn-danger btn-sm"
+             title="Rechazar Hemocomponente">
+            <i class="fa fa-ban"></i> Rechazar Hemocomponente
+          </a>
+          {% endif %}
+          {% endwith %}
+
+          {# Etiqueta PDF (datos del donante de bolsa_globulos) #}
+          <a href="{% url 'procesamiento:str_etiqueta_pdf' i.id %}"
+             target="_blank"
+             class="btn btn-danger btn-sm"
+             title="Etiqueta PDF">
+            <i class="fa fa-file-pdf-o"></i>
+          </a>
+
+          {# Código de barra STR #}
+          <a href="{% url 'procesamiento:str_codigo_barra_imprimir' i.id %}"
+             target="_blank"
+             class="btn btn-primary btn-sm"
+             title="Imprimir código de barra">
+            <i class="fa fa-barcode"></i>
+          </a>
+
+          {# Editar #}
+          <button type="button"
+                  class="btn btn-warning btn-sm"
+                  data-toggle="modal"
+                  data-target="#modalEditar{{ i.id }}"
+                  title="Editar">
+            <i class="fa fa-edit"></i>
+          </button>
+
+          {# Eliminar #}
+          <button type="button"
+                  class="btn btn-danger btn-sm"
+                  data-toggle="modal"
+                  data-target="#modalEliminar{{ i.id }}"
+                  title="Eliminar">
+            <i class="fa fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+
+      {# ── Fila detalle expandible: bolsas componentes + almacenamiento ── #}
+      <tr class="fila-detalle-str">
+        <td colspan="12" style="padding:0; border-top:none;">
+          <div id="det-str-{{ i.id }}" class="collapse">
+            <div style="padding:8px 16px 12px 32px;">
+              <div class="table-responsive">
+              <table class="table table-sm table-bordered tabla-str-detalle">
+                <thead>
+                  <tr>
+                    <th>Componente</th>
+                    <th>Código Bolsa</th>
+                    <th>Hemocomponente</th>
+                    <th>Grupo</th>
+                    <th>Volumen</th>
+                    <th>Lote (STR)</th>
+                    <th>Tubuladura (STR)</th>
+                    <th>Almacenamiento</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="bolsa-tag">GR</span> Glóbulos Rojos</td>
+                    <td>{{ i.bolsa_globulos.codigo_hijo }}</td>
+                    <td>{{ i.bolsa_globulos.tipo_hemocomponente_fk }}</td>
+                    <td>{{ i.bolsa_globulos.id_grupo_sanguineo }}</td>
+                    <td>{{ i.bolsa_globulos.volumen_fk }}</td>
+                    <td rowspan="2" class="text-center" style="vertical-align:middle;">
+                      {{ i.lote|default:"-" }}
+                    </td>
+                    <td rowspan="2" class="text-center" style="vertical-align:middle;">
+                      {{ i.tubuladura|default:"-" }}
+                    </td>
+                    <td rowspan="2" class="text-center" style="vertical-align:middle;">
+                      {% with alm=i.almacenamiento_set.first %}
+                        {% if alm and not alm.fecha_liberacion %}
+                          <span class="badge badge-danger">OCUPADO</span><br>
+                          <small>
+                            {{ alm.tipo_posicion_fk.equipo_almacenamiento_fk }}<br>
+                            Fila {{ alm.tipo_posicion_fk.fila }} -
+                            Col {{ alm.tipo_posicion_fk.columna }}
+                          </small>
+                        {% else %}
+                          <span class="badge badge-secondary">Sin ubicación</span>
+                        {% endif %}
+                      {% endwith %}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><span class="bolsa-tag plasma">PFC</span> Plasma</td>
+                    <td>{{ i.bolsa_plasma.codigo_hijo }}</td>
+                    <td>{{ i.bolsa_plasma.tipo_hemocomponente_fk }}</td>
+                    <td>{{ i.bolsa_plasma.id_grupo_sanguineo }}</td>
+                    <td>{{ i.bolsa_plasma.volumen_fk }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+
+    {% empty %}
+      <tr>
+        <td colspan="12" class="text-center">No existen registros STR.</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{# ══════════════════════════════════════════════════════
+   MODALES — fuera de la tabla
+══════════════════════════════════════════════════════ #}
+{% for i in inventarios %}
+
+  {# Modal editar STR #}
+  <div class="modal fade" id="modalEditar{{ i.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+      <div class="modal-content">
+        <form method="post" action="{% url 'procesamiento:str_editar' i.id %}">
+          {% csrf_token %}
+          <div class="modal-header bg-warning">
+            <h5 class="modal-title">
+              Editar STR — {{ i.codigo_barras_str }}
+            </h5>
+            <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+          </div>
+          <div class="modal-body">
+
+            <div class="row">
+              <div class="col-md-12 mb-2">
+                <small class="text-muted">
+                  <strong>GR:</strong> {{ i.bolsa_globulos.codigo_hijo }}
+                  &nbsp;|&nbsp;
+                  <strong>PFC:</strong> {{ i.bolsa_plasma.codigo_hijo }}
+                  &nbsp;|&nbsp;
+                  <strong>Grupo:</strong> {{ i.id_grupo_sanguineo }}
+                </small>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6">
+                <label>Variante</label>
+                <select name="variante_id" class="form-control" required>
+                  {% for v in variantes %}
+                    <option value="{{ v.id }}"
+                      {% if i.variante_hemocomponente_id == v.id %}selected{% endif %}>
+                      {{ v.tipo_hemocomponente_fk }} — {{ v.sufijo }}{% if v.descripcion %} ({{ v.descripcion }}){% endif %}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <label>Volumen (ml)</label>
+                <input type="number" name="cantidad" class="form-control"
+                       value="{{ i.volumen.cantidad }}" required>
+              </div>
+
+              <div class="col-md-3">
+                <label>Estado</label>
+                <input type="text" class="form-control" value="{{ i.estado }}" readonly>
+              </div>
+
+              <div class="col-md-4 mt-2">
+                <label>Lote</label>
+                <input type="text" name="lote" class="form-control"
+                       value="{{ i.lote|default:'' }}">
+              </div>
+
+              <div class="col-md-4 mt-2">
+                <label>Tubuladura</label>
+                <input type="text" name="tubuladura" class="form-control"
+                       value="{{ i.tubuladura|default:'' }}">
+              </div>
+
+              <div class="col-md-4 mt-2">
+                <label>Fecha Reconstitución</label>
+                <input type="date" name="fecha_reconstitucion" class="form-control"
+                       value="{{ i.fecha_reconstitucion|date:'Y-m-d' }}" required>
+              </div>
+
+              <div class="col-md-3 mt-2">
+                <label>Hora Reconstitución</label>
+                <input type="time" name="hora_reconstitucion" class="form-control"
+                       value="{{ i.hora_reconstitucion|time:'H:i'|default:'' }}">
+              </div>
+
+              <div class="col-md-3 mt-2">
+                <label>Fecha Vencimiento</label>
+                <input type="date" name="fecha_vencimiento" class="form-control"
+                       value="{{ i.fecha_vencimiento|date:'Y-m-d' }}" required>
+              </div>
+
+              <div class="col-md-3 mt-2">
+                <label>Hora Vencimiento</label>
+                <input type="time" name="hora_vencimiento" class="form-control"
+                       value="{{ i.hora_vencimiento|time:'H:i' }}" required>
+              </div>
+            </div>
+
+            <div class="alert alert-warning mt-3 mb-0">
+              Si cambia la variante, el sistema recalculará el código STR automáticamente.
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-warning">
+              <i class="fa fa-save"></i> Guardar cambios
+            </button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {# Modal eliminar STR #}
+  <div class="modal fade" id="modalEliminar{{ i.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <form method="post" action="{% url 'procesamiento:str_eliminar' i.id %}">
+          {% csrf_token %}
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title">Confirmar eliminación</h5>
+            <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+          </div>
+          <div class="modal-body">
+            ¿Está seguro de eliminar este registro STR?<br>
+            <strong>Código STR:</strong> {{ i.codigo_barras_str }}<br>
+            <strong>GR:</strong> {{ i.bolsa_globulos.codigo_hijo }}<br>
+            <strong>PFC:</strong> {{ i.bolsa_plasma.codigo_hijo }}
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+{% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  // Chevron toggle
+  $('[data-toggle="collapse"]').on('click', function() {
+    $(this).find('i').toggleClass('fa-chevron-down fa-chevron-up');
+  });
+});
+</script>
+{% endblock %}

@@ -22,10 +22,13 @@ class Donacion(models.Model):
     etapa_fk = models.ForeignKey('base.Etapa', on_delete=models.CASCADE)
     estado_donacion_fk = models.ForeignKey('base.EstadoDonacion', on_delete=models.CASCADE)
 
-    class Meta:        
+    class Meta:
         db_table = 'donacion'
         verbose_name = 'Donación'
         verbose_name_plural = 'Donaciones'
+        indexes = [
+            models.Index(fields=['fecha'], name='idx_donacion_fecha'),
+        ]
 
     def __str__(self):
         return f"Donación {self.id} - Donante: {self.donante_fk}"

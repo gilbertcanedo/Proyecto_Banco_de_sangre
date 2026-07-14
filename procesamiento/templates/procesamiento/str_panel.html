@@ -1,0 +1,547 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .panel-bolsa {
+    border: 2px solid #3c8dbc;
+    border-radius: 6px;
+    padding: 14px;
+    background: #f8fbfd;
+    min-height: 340px;
+  }
+  .panel-bolsa.encontrado {
+    border-color: #00a65a;
+    background: #f0faf5;
+  }
+  .panel-bolsa .titulo-bolsa {
+    font-size: 14px;
+    font-weight: bold;
+    color: #fff;
+    background: #3c8dbc;
+    margin: -14px -14px 12px -14px;
+    padding: 8px 14px;
+    border-radius: 4px 4px 0 0;
+  }
+  .panel-bolsa.encontrado .titulo-bolsa { background: #00a65a; }
+  .campo-display {
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .campo-display label {
+    font-weight: bold;
+    color: #555;
+    font-size: 11px;
+    margin: 0;
+  }
+  .campo-display .valor {
+    border-bottom: 1px solid #ccc;
+    min-height: 22px;
+    padding: 2px 4px;
+    font-size: 12px;
+    color: #222;
+  }
+  .panel-resultado {
+    border: 2px solid #dd4b39;
+    border-radius: 6px;
+    padding: 14px;
+    background: #fffbfb;
+  }
+  .panel-resultado .titulo-resultado {
+    font-size: 14px;
+    font-weight: bold;
+    color: #fff;
+    background: #dd4b39;
+    margin: -14px -14px 14px -14px;
+    padding: 8px 14px;
+    border-radius: 4px 4px 0 0;
+  }
+  .codigo-preview {
+    background: #f8f9fa;
+    font-weight: bold;
+    letter-spacing: 1px;
+    font-size: 13px;
+    border: 1px dashed #aaa;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-tint"></i>
+          Sangre Total Reconstituida (STR)
+        </h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          <i class="fa fa-info-circle"></i>
+          <strong>Indicación:</strong>
+          Escanee o ingrese el código de la bolsa de <strong>Glóbulos Rojos (GR)</strong>
+          y el código de la bolsa de <strong>Plasma (PFC/CPQ)</strong>.
+          Los datos del grupo sanguíneo y serología se tomarán de la bolsa de GR.
+        </div>
+
+        <form method="post" id="form_str">
+          {% csrf_token %}
+          <input type="hidden" name="bolsa_globulos_id" id="bolsa_globulos_id">
+          <input type="hidden" name="bolsa_plasma_id"   id="bolsa_plasma_id">
+
+          {# ══════ DOS PANELES LATERALES ══════ #}
+          <div class="row">
+
+            {# ── Panel GR ── #}
+            <div class="col-md-6 col-sm-12" style="margin-bottom:15px;">
+              <div class="panel-bolsa" id="panel-gr">
+                <div class="titulo-bolsa">
+                  <i class="fa fa-barcode"></i> GR — Glóbulos Rojos
+                </div>
+
+                <div class="row" style="margin-bottom:10px;">
+                  <div class="col-xs-9">
+                    <input type="text"
+                           id="codigo_gr"
+                           class="form-control input-sm"
+                           placeholder="Escanee código GR...">
+                  </div>
+                  <div class="col-xs-3">
+                    <button type="button"
+                            id="btn_buscar_gr"
+                            class="btn btn-primary btn-sm btn-block">
+                      <i class="fa fa-search"></i> Buscar
+                    </button>
+                  </div>
+                </div>
+
+                <div class="campo-display">
+                  <label>Nro. Etiqueta / Código</label>
+                  <div class="valor" id="gr_codigo">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Código Hemocomponente</label>
+                  <div class="valor" id="gr_tipo">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Donante</label>
+                  <div class="valor">***************************</div>
+                </div>
+                <div class="campo-display">
+                  <label>Código Donante</label>
+                  <div class="valor" id="gr_cod_donante">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Grupo Sanguíneo</label>
+                  <div class="valor" id="gr_grupo">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Lote (referencia)</label>
+                  <div class="valor" id="gr_lote">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Tubuladura (referencia)</label>
+                  <div class="valor" id="gr_tubuladura">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Volumen</label>
+                  <div class="valor" id="gr_volumen">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Vencimiento</label>
+                  <div class="valor" id="gr_vencimiento">—</div>
+                </div>
+              </div>
+            </div>
+
+            {# ── Panel PFC ── #}
+            <div class="col-md-6 col-sm-12" style="margin-bottom:15px;">
+              <div class="panel-bolsa" id="panel-pfc">
+                <div class="titulo-bolsa">
+                  <i class="fa fa-barcode"></i> PFC/CPQ — Plasma
+                </div>
+
+                <div class="row" style="margin-bottom:10px;">
+                  <div class="col-xs-9">
+                    <input type="text"
+                           id="codigo_pfc"
+                           class="form-control input-sm"
+                           placeholder="Escanee código PFC...">
+                  </div>
+                  <div class="col-xs-3">
+                    <button type="button"
+                            id="btn_buscar_pfc"
+                            class="btn btn-primary btn-sm btn-block">
+                      <i class="fa fa-search"></i> Buscar
+                    </button>
+                  </div>
+                </div>
+
+                <div class="campo-display">
+                  <label>Nro. Etiqueta / Código</label>
+                  <div class="valor" id="pfc_codigo">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Código Hemocomponente</label>
+                  <div class="valor" id="pfc_tipo">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Donante</label>
+                  <div class="valor">***************************</div>
+                </div>
+                <div class="campo-display">
+                  <label>Código Donante</label>
+                  <div class="valor" id="pfc_cod_donante">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Grupo Sanguíneo</label>
+                  <div class="valor" id="pfc_grupo">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Lote (referencia)</label>
+                  <div class="valor" id="pfc_lote">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Tubuladura (referencia)</label>
+                  <div class="valor" id="pfc_tubuladura">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Volumen</label>
+                  <div class="valor" id="pfc_volumen">—</div>
+                </div>
+                <div class="campo-display">
+                  <label>Vencimiento</label>
+                  <div class="valor" id="pfc_vencimiento">—</div>
+                </div>
+              </div>
+            </div>
+
+          </div>{# /row dos paneles #}
+
+          {# ══════ HEMOCOMPONENTE OBTENIDO ══════ #}
+          <div class="panel-resultado">
+            <div class="titulo-resultado">
+              <i class="fa fa-flask"></i>
+              Hemocomponente Obtenido — Sangre Total Reconstituida
+            </div>
+
+            <div class="row">
+
+              <div class="col-md-5 col-sm-12">
+                <div class="form-group">
+                  <label>Variante de Hemocomponente <span class="text-danger">*</span></label>
+                  <select name="variante_id" id="select_variante" class="form-control" required>
+                    <option value="">-- Seleccione variante --</option>
+                    {% for v in variantes %}
+                      <option value="{{ v.id }}">
+                        {{ v.tipo_hemocomponente_fk }} — {{ v.sufijo }}{% if v.descripcion %} ({{ v.descripcion }}){% endif %}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <div class="col-md-4 col-sm-12">
+                <div class="form-group">
+                  <label>Código STR generado</label>
+                  <input type="text" id="preview_codigo" class="form-control codigo-preview" readonly
+                         placeholder="Se generará al seleccionar variante">
+                </div>
+              </div>
+
+              <div class="col-md-3 col-sm-12">
+                <div class="form-group">
+                  <label>Volumen (ml) <span class="text-danger">*</span></label>
+                  <input type="number" name="cantidad" class="form-control"
+                         min="1" max="9999" required placeholder="ml">
+                </div>
+              </div>
+
+              <div class="col-md-3 col-sm-12">
+                <div class="form-group">
+                  <label>Lote</label>
+                  <input type="text" name="lote" class="form-control"
+                         placeholder="Número de lote">
+                </div>
+              </div>
+
+              <div class="col-md-3 col-sm-12">
+                <div class="form-group">
+                  <label>Tubuladura</label>
+                  <input type="text" name="tubuladura" class="form-control"
+                         placeholder="Número de tubuladura">
+                </div>
+              </div>
+
+              <div class="col-md-3 col-sm-12">
+                <div class="form-group">
+                  <label>Fecha de Reconstitución <span class="text-danger">*</span></label>
+                  <input type="date" name="fecha_reconstitucion" class="form-control" required>
+                </div>
+              </div>
+
+              <div class="col-md-3 col-sm-12">
+                <div class="form-group">
+                  <label>Hora de Reconstitución</label>
+                  <input type="time" name="hora_reconstitucion" class="form-control">
+                </div>
+              </div>
+
+              <div class="col-md-3 col-sm-12">
+                <div class="form-group">
+                  <label>Fecha de Vencimiento <span class="text-danger">*</span></label>
+                  <input type="date" name="fecha_vencimiento" class="form-control" required>
+                </div>
+              </div>
+
+              <div class="col-md-3 col-sm-12">
+                <div class="form-group">
+                  <label>Hora de Vencimiento <span class="text-danger">*</span></label>
+                  <input type="time" name="hora_vencimiento" class="form-control" required>
+                </div>
+              </div>
+
+            </div>
+
+            <hr>
+            <div class="row">
+              <div class="col-md-12">
+                <a href="{% url 'procesamiento:str_listar' %}" class="btn btn-secondary">
+                  <i class="fa fa-list"></i> Ver Listado STR
+                </a>
+                <button type="submit" id="btn_guardar" class="btn btn-danger btn-lg" disabled>
+                  <i class="fa fa-save"></i> Registrar Sangre Total Reconstituida
+                </button>
+              </div>
+            </div>
+
+          </div>{# /panel-resultado #}
+
+        </form>
+
+        {# ══════ TABLA DE BOLSAS DISPONIBLES ══════ #}
+        <div style="margin-top:25px;">
+          <h4>
+            <i class="fa fa-list"></i>
+            Bolsas Hijas Habilitadas (últimas 200)
+          </h4>
+          <div class="table-responsive">
+            <table id="tabla-bolsas" class="table table-bordered table-striped table-sm">
+              <thead>
+                <tr class="bg-info text-white">
+                  <th>Código</th>
+                  <th>Hemocomponente</th>
+                  <th>Grupo</th>
+                  <th>Volumen</th>
+                  <th>Vencimiento</th>
+                  <th>Usar como GR</th>
+                  <th>Usar como PFC</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for b in bolsas_habilitadas %}
+                  <tr>
+                    <td><strong>{{ b.codigo_hijo }}</strong></td>
+                    <td>{{ b.tipo_hemocomponente_fk }}</td>
+                    <td>{{ b.id_grupo_sanguineo }}</td>
+                    <td>{{ b.volumen_fk }}</td>
+                    <td>{{ b.fecha_vencimiento|date:"d/m/Y" }}</td>
+                    <td>
+                      <button type="button"
+                              class="btn btn-primary btn-xs btn-sel-gr"
+                              data-codigo="{{ b.codigo_hijo }}">
+                        <i class="fa fa-plus"></i> GR
+                      </button>
+                    </td>
+                    <td>
+                      <button type="button"
+                              class="btn btn-warning btn-xs btn-sel-pfc"
+                              data-codigo="{{ b.codigo_hijo }}">
+                        <i class="fa fa-plus"></i> PFC
+                      </button>
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="7" class="text-center">No existen bolsas habilitadas.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>{# /x_content #}
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  const URL_BUSCAR = "{% url 'procesamiento:str_buscar_bolsa' %}";
+  const URL_POSICIONES = "{% url 'procesamiento:posiciones_libres_pediatrico' %}";
+
+  // ── Estado de las dos bolsas ──────────────────────────────────────
+  let grCodigo  = "";
+  let pfcCodigo = "";
+
+  function actualizarBotonGuardar() {
+    if (grCodigo && pfcCodigo) {
+      $("#btn_guardar").prop("disabled", false);
+    } else {
+      $("#btn_guardar").prop("disabled", true);
+    }
+    actualizarPreviewCodigo();
+  }
+
+  // ── Vista previa del código STR ───────────────────────────────────
+  function actualizarPreviewCodigo() {
+    let sufijo = obtenerSufijoSeleccionado();
+    if (grCodigo.length >= 13 && sufijo) {
+      let base = grCodigo.substring(0, 13);
+      $("#preview_codigo").val(base + sufijo);
+    } else {
+      $("#preview_codigo").val("");
+    }
+  }
+
+  function obtenerSufijoSeleccionado() {
+    let txt = $("#select_variante option:selected").text();
+    let m = txt.match(/—\s*([^\s(]+)/);
+    return m ? m[1].trim() : "";
+  }
+
+  $("#select_variante").on("change", actualizarPreviewCodigo);
+
+  // ── Llenar panel con datos de la bolsa ───────────────────────────
+  function llenarPanel(tipo, data) {
+    let pfx  = tipo === "gr" ? "gr"  : "pfc";
+    let id_f = tipo === "gr" ? "bolsa_globulos_id" : "bolsa_plasma_id";
+    let panel = tipo === "gr" ? "#panel-gr" : "#panel-pfc";
+
+    $(`#${pfx}_codigo`).text(data.codigo_hijo);
+    $(`#${pfx}_tipo`).text(data.tipo_hemocomponente);
+    $(`#${pfx}_cod_donante`).text("—");   // enmascarado
+    $(`#${pfx}_grupo`).text(data.grupo_sanguineo);
+    $(`#${pfx}_lote`).text(data.lote);
+    $(`#${pfx}_tubuladura`).text(data.tubuladura);
+    $(`#${pfx}_volumen`).text(data.volumen);
+    $(`#${pfx}_vencimiento`).text(data.vencimiento);
+
+    $(`#${id_f}`).val(data.id);
+    $(panel).addClass("encontrado");
+
+    if (tipo === "gr") {
+      grCodigo = data.codigo_hijo;
+    } else {
+      pfcCodigo = data.codigo_hijo;
+    }
+
+    actualizarBotonGuardar();
+  }
+
+  // ── Buscar bolsa via AJAX ─────────────────────────────────────────
+  function buscarBolsa(codigo, tipo) {
+    if (!codigo) {
+      alert("Ingrese un código de barras.");
+      return;
+    }
+
+    $.ajax({
+      url: URL_BUSCAR,
+      method: "GET",
+      data: { codigo: codigo },
+      success: function(data) {
+        if (data.ok) {
+          llenarPanel(tipo, data.bolsa);
+        } else {
+          alert(data.error || "No se encontró la bolsa.");
+        }
+      },
+      error: function(xhr) {
+        let msg = "No se encontró una bolsa habilitada.";
+        if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+        alert(msg);
+      }
+    });
+  }
+
+  // ── Botones Buscar ────────────────────────────────────────────────
+  $("#btn_buscar_gr").on("click", function() {
+    buscarBolsa($("#codigo_gr").val().trim(), "gr");
+  });
+
+  $("#btn_buscar_pfc").on("click", function() {
+    buscarBolsa($("#codigo_pfc").val().trim(), "pfc");
+  });
+
+  $("#codigo_gr").on("keypress", function(e) {
+    if (e.which === 13) { e.preventDefault(); buscarBolsa($(this).val().trim(), "gr"); }
+  });
+
+  $("#codigo_pfc").on("keypress", function(e) {
+    if (e.which === 13) { e.preventDefault(); buscarBolsa($(this).val().trim(), "pfc"); }
+  });
+
+  // ── Seleccionar desde tabla ───────────────────────────────────────
+  $(document).on("click", ".btn-sel-gr", function() {
+    let codigo = $(this).data("codigo");
+    $("#codigo_gr").val(codigo);
+    buscarBolsa(codigo, "gr");
+  });
+
+  $(document).on("click", ".btn-sel-pfc", function() {
+    let codigo = $(this).data("codigo");
+    $("#codigo_pfc").val(codigo);
+    buscarBolsa(codigo, "pfc");
+  });
+
+  // ── DataTable bolsas disponibles ──────────────────────────────────
+  $('#tabla-bolsas').DataTable({
+    pageLength: 10,
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+
+  // ── Validación antes de submit ────────────────────────────────────
+  $("#form_str").on("submit", function(e) {
+    if (!$("#bolsa_globulos_id").val()) {
+      e.preventDefault();
+      alert("Debe buscar y seleccionar la bolsa de Glóbulos Rojos (GR).");
+      return;
+    }
+    if (!$("#bolsa_plasma_id").val()) {
+      e.preventDefault();
+      alert("Debe buscar y seleccionar la bolsa de Plasma (PFC).");
+      return;
+    }
+    if ($("#bolsa_globulos_id").val() === $("#bolsa_plasma_id").val()) {
+      e.preventDefault();
+      alert("La bolsa GR y la bolsa PFC deben ser diferentes.");
+      return;
+    }
+  });
+
+});
+</script>
+{% endblock %}

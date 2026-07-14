@@ -1,0 +1,62 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-8 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-flask"></i>
+          {{ titulo }}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <form method="post">
+          {% csrf_token %}
+
+          {% if form.errors %}
+            <div class="alert alert-danger">
+              Revise los campos marcados.
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="form-group">
+            <label>Nombre</label>
+            {{ form.nombre }}
+            {{ form.nombre.errors }}
+          </div>
+
+          <div class="form-group">
+            <label>Activo</label><br>
+            {{ form.activo }}
+            {{ form.activo.errors }}
+          </div>
+
+          <button type="submit" class="btn btn-success">
+            <i class="fa fa-save"></i>
+            {{ boton }}
+          </button>
+
+          <a href="{% url 'configuracion:anticoagulante_listar' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Volver
+          </a>
+
+        </form>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

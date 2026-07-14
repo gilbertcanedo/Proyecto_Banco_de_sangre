@@ -1,65 +1,305 @@
 {% extends 'core/base.html' %}
-
 {% load static %}
-
 {% block title %}Historia{% endblock %}
 
+{% block extra_css %}
+<style>
+  .tl-track {
+    position: absolute;
+    left: 50%;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, transparent 0%, #CC0000 8%, #CC0000 92%, transparent 100%);
+    transform: translateX(-50%);
+  }
+  @media (max-width: 767px) { .tl-track { left: 28px; } }
+
+  .pull-quote { border-left: 4px solid #CC0000; }
+
+  .year-glyph {
+    font-family: 'Poppins', system-ui, sans-serif;
+    font-weight: 900;
+    line-height: 1;
+    color: #CC0000;
+    opacity: 0.12;
+    position: absolute;
+    right: 0; top: -10px;
+    font-size: clamp(60px, 10vw, 96px);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .fade-up {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity .55s ease, transform .55s ease;
+  }
+  .fade-up.visible { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .fade-up { opacity:1; transform:none; } }
+</style>
+{% endblock %}
+
 {% block content %}
-<section class="page-section about-heading">
-  <div class="container">
-    <img class="img-fluid rounded about-heading-img mb-3 mb-lg-0" src="{% static 'core/img/imagen_medicina.png' %}" alt="">
-    <div class="about-heading-content">
-      <div class="row">
-        <div class="col-xl-9 col-lg-10 mx-auto">
-          <div class="bg-faded rounded p-5">
-              <style>
-                  .historia-texto {
-                      font-family: 'Georgia', 'Times New Roman', serif;
-                      font-size: 16px;
-                      line-height: 1.8;
-                      color: #2c3e50;
-                  }
-                  .historia-texto p {
-                      text-align: justify;
-                      margin-bottom: 20px;
-                  }
-                  .historia-texto h4 {
-                      font-family: 'Georgia', 'Times New Roman', serif;
-                      font-size: 20px;
-                      font-weight: bold;
-                      margin-bottom: 25px;
-                      color: #1a3e4c;
-                  }
-              </style>
 
-              <h3 class="section-heading mb-4">
-                  <span class="section-heading-upper">Sangre es vida</span>
-                  <span class="section-heading-lower">Nuestra historia</span>
-              </h3>
-              
-              <div class="historia-texto">
-                  <h4>RESEÑA HISTÓRICA DEL SERVICIO TRANSFUSIONAL Y EL HOSPITAL DE CLÍNICAS DE LA PAZ</h4>
+<!-- ═══ HERO ═══ -->
+<section class="relative min-h-[60vh] flex items-end overflow-hidden"
+         style="background: linear-gradient(160deg, #06101c 0%, #1a0505 60%, #06101c 100%);">
 
-                  <p>El Hemocentro de La Paz evolucionó desde el primer Servicio de Hematología y Hemoterapia del país en el Hospital General de Miraflores creado el año 1941, por el entonces estudiante de la carrera de medicina Prof. Dr. Jorge Ergueta Collao, como consecuencia de la muerte de un varón causada por anemia post-hemorrágica de herida de cuello.</p>
+  <div class="absolute inset-0 opacity-[0.04]"
+       style="background-image: repeating-linear-gradient(0deg,#fff 0,#fff 1px,transparent 1px,transparent 60px),
+                                repeating-linear-gradient(90deg,#fff 0,#fff 1px,transparent 1px,transparent 60px);"></div>
 
-                  <p>Por ese tiempo los Drs. Bruno Boehme y José Valle formados en la República de Chile realizaban transfusiones a pacientes del Hospital Militar y privados; como relata Ergueta Collao no existía un servicio dedicado exclusivamente a la Hemoterapia, corroborando ello en la nota escrita por él sobre "Historia de los bancos de sangre en Bolivia", donde desnudaba la realidad de ese entonces al manifestar: "no encontré en el seno del Hospital de Miraflores ningún médico que conociera la forma de realizar transfusiones".</p>
+  <div class="absolute right-8 top-1/2 -translate-y-1/2 hidden lg:block"
+       style="font-family:'Poppins',sans-serif; font-weight:900; font-size:220px; line-height:1;
+              color:#CC0000; opacity:.06; pointer-events:none; user-select:none;">1996</div>
 
-                  <p>Ergueta Collao a quien la Medicina Boliviana e internacional le debe grandes avances logrados en materia de hematología y hemoterapia por su carácter nato de investigador, logro el reconocimiento que ese Servicio de Transfusión desarrollara y se fortaleciera siendo nombrado director del mismo el 4 de mayo de 1942 siendo aún alumno de séptimo año de Medicina, el cual se transformó en Banco de Sangre en 1948 para el Centenario de la República.</p>
+  <div class="relative z-10 max-w-5xl mx-auto px-6 lg:px-8 pb-20 pt-40 w-full">
 
-                  <p>En ese escenario, aparecen otros estudiantes interesados en la especialidad el Dr. Carlos Ascarrunz Valdivia (+), quien empieza su formación al lado de Ergueta y el Dr. Carlos Aguilar Peñarrieta, Rolando Fisher, Filiberto Oviedo Rojas, Emilio Salgueiro, Mario Ergueta Solares, Ángel Quiroga y otros, quienes comienzan a transformar el servicio incursionando en la investigación y producción de derivados. Difunden la especialidad a lo largo del territorio nacional creando servicios de transfusión en Cochabamba, Santa Cruz, Sucre, Potosí, Oruro. Nace la revista "Cuadernos del Servicio de Hematología del Hospital General de Miraflores" de distribución gratuita que posteriormente sería "Cuadernos del Hospital" y actualmente "Cuadernos" como órgano oficial de la Universidad Mayor de San Andrés-Hospital de Clínicas, la cual se ha convertido en la única revista científica que a lo largo de los años ha logrado mantener una continuidad regular en el país por más de 50 años. En el primer número se leen artículos de Ergueta Collao como "Organización del Banco de Sangre" y "Normas de incompatibilidad y uso racional de la sangre", así como un artículo de gran visión escrito por Rolando Fisher, sobre la imperiosa necesidad de convertir al servicio en un Instituto de Hematología y Hemoterapia, dada la demanda y los avances científicos vertiginosos de la especialidad en el medio.</p>
+    <div class="flex items-center gap-3 mb-6">
+      <div class="w-8 h-px bg-blood-500"></div>
+      <span class="text-blood-400 text-xs font-bold uppercase tracking-[.2em]">Desde 1996</span>
+    </div>
 
-                  <p>Ante el nombramiento de Ergueta Collao como Director del Instituto Boliviano de Biología de Altura en 1974, se hizo cargo del Banco de Sangre del Hospital de Clínicas el Prof. Dr. Oscar Eguía y Eguía, quien fundó la cátedra de Hematología en la Universidad Mayor de San Andrés el año 1968, con estudios de postgrado en la Universidad de Ohio y en el Hospital de Baltimore, USA. Desarrolla un nuevo modelo de gestión tanto en lo organizativo, tecnológico como científico. Elimina la donación remunerada de sangre y promueve la voluntaria altruista instaurando el intercambio y cesión y con ello trascendiendo los límites departamentales. A partir de 1982 con la aparición del SIDA, se amplía en forma obligatoria el descarte técnico laboratorial de donantes, se profundizan los procesos de organización y es a partir de ello nace la primera norma legal a nivel Nacional inserta en el Código de Salud D.L. 15629 del 18 de julio de 1978;161-238.</p>
+    <h1 class="text-white leading-[.95] mb-6" style="font-family:'Poppins',sans-serif;">
+      <span class="block text-5xl sm:text-6xl lg:text-7xl font-black">Nuestra</span>
+      <span class="block text-5xl sm:text-6xl lg:text-7xl font-black text-blood-400">Historia</span>
+    </h1>
 
-                  <p>Estos hechos fueron motivo para que el Banco de Sangre del Hospital de Clínicas de La Paz, sea reconocido como Centro de Referencia Nacional por el Ministerio de Salud a instancias de organismos internacionales. R.M. N° 0599 del 23 junio 1981. MSD. Con la llegada de otros hematólogos hemoterapéutas al país Drs. Eduardo Aranda Torrelio y Dra. María del Carmen García a partir de 1978 el servicio fue creciendo y nace una Unidad de Hematología, Hemoterapia y Banco de Sangre.</p>
+    <p class="text-gray-400 max-w-xl text-base leading-relaxed">
+      El <strong class="text-gray-200">Hemocentro — Banco de Sangre de Referencia Departamental de La Paz</strong> es la institución central de la medicina transfusional en la región. Nacido legalmente en 1996, hoy procesa miles de unidades anuales para todo el departamento.
+    </p>
+  </div>
+</section>
 
-                  <p>En 1993 se presenta el primer Anteproyecto de Ley: "Uso Correcto de la sangre humana, sus componentes y derivados", por la Dra. Maria del Carmen García, el cual se promulga el 24 de Marzo de 1996 como Ley de la República N° 1687 de Medicina Transfusional y Bancos de Sangre de 1996 y un año después el 30 de marzo de 1997 se emite el Decreto Supremo N° 24547 reglamentario de la Ley. Estas normas legales reconocen el histórico papel en el desarrollo de la especialidad del país a la Unidad de Hematología, Hemoterapia y Banco de Sangre del Hospital de Clínicas y ratifican su calidad y condición de Centro de Referencia Nacional.</p>
+<!-- ═══ INTRO ═══ -->
+<section class="bg-white py-20">
+  <div class="max-w-3xl mx-auto px-6 lg:px-8">
+    <div class="pull-quote pl-6 py-1 fade-up">
+      <p class="text-gray-700 text-xl leading-relaxed italic" style="font-family: Georgia, 'Times New Roman', serif;">
+        "La Ley N° 1687 prohibió el comercio de sangre en Bolivia y sentó las bases para el sistema público de donación voluntaria y altruista."
+      </p>
+      <p class="text-sm text-gray-400 mt-3 not-italic">— Ley de Medicina Transfusional y Bancos de Sangre, 26 de marzo de 1996</p>
+    </div>
 
-                  <p>En cumplimiento a las estipulaciones legales y la corriente de centralización operativa de los Bancos de Sangre para asegurar la manufacturación de hemocomponentes el Banco de Sangre del Hospital de Clínicas se institucionaliza como Banco de Sangre de Referencia Departamental de La Paz mediante R.A. SEDES 028/02 del 20 de Junio de 2002, bajo la conducción de la Dra. Maria del Carmen García. Por el liderazgo y desarrollo técnico administrativo alcanzado a nivel nacional, la automatización de sus procesos, la calidad del servicio y por su carácter histórico el 7 de noviembre de 2006 mediante R.M. N° 0795 se lo reconoce como HEMOCENTRO.</p>
-              </div>
+    <p class="text-gray-600 mt-10 leading-relaxed fade-up" style="font-family: Georgia, 'Times New Roman', serif; font-size:17px;">
+      La trayectoria institucional del Hemocentro de La Paz se divide en tres grandes etapas: el establecimiento del marco legal (1996–1997), la modernización tecnológica y certificación de calidad, y la expansión de la red departamental desde 2004 hasta el presente.
+    </p>
+  </div>
+</section>
+
+<!-- ═══ TIMELINE ═══ -->
+<section class="bg-gray-50 py-24">
+  <div class="max-w-5xl mx-auto px-6 lg:px-8">
+
+    <div class="text-center mb-20 fade-up">
+      <span class="inline-block text-blood-500 text-xs font-bold uppercase tracking-[.2em] mb-3">Línea del tiempo</span>
+      <h2 class="text-3xl lg:text-4xl font-black text-gray-900" style="font-family:'Poppins',sans-serif;">
+        Hitos que marcaron la institución
+      </h2>
+    </div>
+
+    <div class="relative">
+      <div class="tl-track hidden md:block"></div>
+
+      <!-- ── 26 marzo 1996 ── -->
+      <div class="relative mb-16 md:grid md:grid-cols-2 md:gap-12 fade-up">
+        <div class="md:text-right md:pr-12">
+          <div class="relative inline-block">
+            <span class="year-glyph">1996</span>
+            <span class="relative z-10 text-blood-500 text-xs font-bold uppercase tracking-widest">26 marzo 1996</span>
           </div>
+          <h3 class="text-xl font-black text-gray-900 mt-1 mb-3" style="font-family:'Poppins',sans-serif;">Ley N° 1687 — Nace el marco legal</h3>
+          <p class="text-gray-500 text-sm leading-relaxed" style="font-family:Georgia,serif;">
+            Se promulga la <strong class="text-gray-700">Ley de Medicina Transfusional y Bancos de Sangre</strong>. Esta normativa histórica <strong class="text-gray-700">prohibió el comercio de sangre en Bolivia</strong> y sentó las bases para un sistema público de donación voluntaria y altruista, que hoy sostiene la red transfusional del país.
+          </p>
+        </div>
+        <div class="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 w-5 h-5 rounded-full bg-blood-500 border-4 border-white shadow-md z-10"></div>
+        <div class="md:pl-12"></div>
+      </div>
+
+      <!-- ── 30 marzo 1997 ── -->
+      <div class="relative mb-16 md:grid md:grid-cols-2 md:gap-12 fade-up">
+        <div class="md:pr-12"></div>
+        <div class="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 w-5 h-5 rounded-full bg-blood-500 border-4 border-white shadow-md z-10"></div>
+        <div class="md:pl-12">
+          <div class="relative inline-block">
+            <span class="year-glyph">1997</span>
+            <span class="relative z-10 text-blood-500 text-xs font-bold uppercase tracking-widest">30 marzo 1997</span>
+          </div>
+          <h3 class="text-xl font-black text-gray-900 mt-1 mb-3" style="font-family:'Poppins',sans-serif;">D.S. N° 24547 — Centro de Referencia Nacional</h3>
+          <p class="text-gray-500 text-sm leading-relaxed" style="font-family:Georgia,serif;">
+            El gobierno emite el Decreto Supremo reglamentario. Con él se consolida la estructura del Banco de Sangre de La Paz y se lo acredita como <strong class="text-gray-700">Centro de Referencia Normativo Nacional</strong>, encargado de formular las directrices de hemoterapia en todo Bolivia.
+          </p>
         </div>
       </div>
+
+      <!-- ── Modernización (sin fecha exacta) ── -->
+      <div class="relative mb-16 md:grid md:grid-cols-2 md:gap-12 fade-up">
+        <div class="md:text-right md:pr-12">
+          <div class="relative inline-block">
+            <span class="relative z-10 text-blood-500 text-xs font-bold uppercase tracking-widest">Modernización</span>
+          </div>
+          <h3 class="text-xl font-black text-gray-900 mt-1 mb-3" style="font-family:'Poppins',sans-serif;">Infraestructura, Tecnología e ISO 9001</h3>
+          <p class="text-gray-500 text-sm leading-relaxed" style="font-family:Georgia,serif;">
+            El Hemocentro se establece en el <strong class="text-gray-700">Complejo Hospitalario de Miraflores</strong> (calle Claudio Sanjinés), frente al Instituto Nacional del Tórax. Se convierte en el <strong class="text-gray-700">único Hemocentro de Bolivia</strong> con capacidad para procesar hemocomponentes <em>irradiados y filtrados</em>, reduciendo drásticamente las reacciones adversas en pacientes oncológicos y críticos. Obtiene la <strong class="text-gray-700">certificación internacional ISO 9001</strong> en sus procesos de captación, tamizaje, fraccionamiento y distribución.
+          </p>
+        </div>
+        <div class="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 w-5 h-5 rounded-full bg-gray-400 border-4 border-white shadow-md z-10"></div>
+        <div class="md:pl-12"></div>
+      </div>
+
+      <!-- ── 24 junio 2004 ── -->
+      <div class="relative mb-16 md:grid md:grid-cols-2 md:gap-12 fade-up">
+        <div class="md:pr-12"></div>
+        <div class="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 w-5 h-5 rounded-full bg-blood-500 border-4 border-white shadow-md z-10"></div>
+        <div class="md:pl-12">
+          <div class="relative inline-block">
+            <span class="year-glyph">2004</span>
+            <span class="relative z-10 text-blood-500 text-xs font-bold uppercase tracking-widest">24 junio 2004</span>
+          </div>
+          <h3 class="text-xl font-black text-gray-900 mt-1 mb-3" style="font-family:'Poppins',sans-serif;">Expansión — Banco de Sangre de El Alto</h3>
+          <p class="text-gray-500 text-sm leading-relaxed" style="font-family:Georgia,serif;">
+            Ante el crecimiento demográfico de la región altiplánica, SEDES La Paz abre el <strong class="text-gray-700">primer Banco de Sangre de El Alto</strong> en el Centro de Referencia Ambulatoria, acercando el servicio a miles de nuevos pacientes y donantes.
+          </p>
+        </div>
+      </div>
+
+      <!-- ── Hoy ── -->
+      <div class="relative md:grid md:grid-cols-2 md:gap-12 fade-up">
+        <div class="md:text-right md:pr-12">
+          <div class="relative inline-block">
+            <span class="relative z-10 text-blood-500 text-xs font-bold uppercase tracking-widest">Hoy</span>
+          </div>
+          <h3 class="text-xl font-black text-gray-900 mt-1 mb-3" style="font-family:'Poppins',sans-serif;">Campañas móviles y miles de unidades anuales</h3>
+          <p class="text-gray-500 text-sm leading-relaxed" style="font-family:Georgia,serif;">
+            Para superar la donación por reposición familiar, el Hemocentro incorporó <strong class="text-gray-700">unidades móviles (buses de colecta)</strong> que captan donantes voluntarios en plazas, universidades y empresas. Coordinado por SEDES La Paz, hoy procesa <strong class="text-gray-700">miles de unidades anuales</strong> para emergencias, cirugías y tratamientos crónicos en todo el departamento.
+          </p>
+        </div>
+        <div class="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 w-7 h-7 rounded-full border-4 border-white shadow-lg z-10"
+             style="background:#CC0000; box-shadow:0 0 0 4px rgba(204,0,0,.25);"></div>
+        <div class="md:pl-12"></div>
+      </div>
+
     </div>
   </div>
 </section>
+
+<!-- ═══ TRES PILARES ═══ -->
+<section class="bg-white py-20">
+  <div class="max-w-5xl mx-auto px-6 lg:px-8">
+
+    <div class="text-center mb-14 fade-up">
+      <span class="inline-block text-blood-500 text-xs font-bold uppercase tracking-[.2em] mb-3">Lo que nos distingue</span>
+      <h2 class="text-3xl lg:text-4xl font-black text-gray-900" style="font-family:'Poppins',sans-serif;">Pilares institucionales</h2>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+
+      <div class="fade-up rounded-2xl border border-gray-100 p-7 bg-gray-50 hover:bg-white hover:shadow-lg transition-all">
+        <div class="w-12 h-12 rounded-full bg-blood-500/10 flex items-center justify-center mb-4">
+          <i class="fa fa-balance-scale text-blood-500 text-xl"></i>
+        </div>
+        <p class="text-blood-500 text-xs font-bold uppercase tracking-wider mb-1">Ley N° 1687 · 1996</p>
+        <h4 class="text-gray-900 font-bold text-base mb-2" style="font-family:'Poppins',sans-serif;">Marco Legal Nacional</h4>
+        <p class="text-gray-500 text-sm leading-relaxed" style="font-family:Georgia,serif;">Primera ley boliviana que prohibió el comercio de sangre y estableció la donación voluntaria como único estándar aceptado.</p>
+      </div>
+
+      <div class="fade-up rounded-2xl border border-gray-100 p-7 bg-gray-50 hover:bg-white hover:shadow-lg transition-all">
+        <div class="w-12 h-12 rounded-full bg-blood-500/10 flex items-center justify-center mb-4">
+          <i class="fa fa-flask text-blood-500 text-xl"></i>
+        </div>
+        <p class="text-blood-500 text-xs font-bold uppercase tracking-wider mb-1">Certificación ISO 9001</p>
+        <h4 class="text-gray-900 font-bold text-base mb-2" style="font-family:'Poppins',sans-serif;">Tecnología Pionera</h4>
+        <p class="text-gray-500 text-sm leading-relaxed" style="font-family:Georgia,serif;">Único Hemocentro en Bolivia con capacidad para hemocomponentes irradiados y filtrados. Procesos certificados bajo estándar internacional ISO 9001.</p>
+      </div>
+
+      <div class="fade-up rounded-2xl border border-gray-100 p-7 bg-gray-50 hover:bg-white hover:shadow-lg transition-all">
+        <div class="w-12 h-12 rounded-full bg-blood-500/10 flex items-center justify-center mb-4">
+          <i class="fa fa-map-marker text-blood-500 text-xl"></i>
+        </div>
+        <p class="text-blood-500 text-xs font-bold uppercase tracking-wider mb-1">La Paz · El Alto · Móvil</p>
+        <h4 class="text-gray-900 font-bold text-base mb-2" style="font-family:'Poppins',sans-serif;">Red Departamental</h4>
+        <p class="text-gray-500 text-sm leading-relaxed" style="font-family:Georgia,serif;">Sede central en Miraflores, banco en El Alto (2004) y unidades móviles de colecta en plazas, universidades y empresas. Coordinado por SEDES La Paz.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══ MARCO LEGAL ═══ -->
+<section class="py-20" style="background:linear-gradient(135deg,#06101c 0%,#1a0505 100%);">
+  <div class="max-w-4xl mx-auto px-6 lg:px-8">
+
+    <div class="text-center mb-14 fade-up">
+      <span class="inline-block text-blood-400 text-xs font-bold uppercase tracking-[.2em] mb-3">Respaldo normativo</span>
+      <h2 class="text-3xl font-black text-white" style="font-family:'Poppins',sans-serif;">Marco legal e institucional</h2>
+    </div>
+
+    <div class="space-y-4">
+
+      <div class="fade-up flex items-start gap-5 bg-white/5 border border-white/10 rounded-xl p-5">
+        <div class="text-blood-400 font-black text-sm shrink-0 w-16 pt-1" style="font-family:'Poppins',sans-serif;">1996</div>
+        <div>
+          <p class="text-white font-semibold text-sm">Ley N° 1687 — Medicina Transfusional y Bancos de Sangre</p>
+          <p class="text-gray-400 text-xs mt-1">Prohíbe el comercio de sangre. Instaura la donación voluntaria y altruista. 26 de marzo de 1996.</p>
+        </div>
+      </div>
+
+      <div class="fade-up flex items-start gap-5 bg-white/5 border border-white/10 rounded-xl p-5">
+        <div class="text-blood-400 font-black text-sm shrink-0 w-16 pt-1" style="font-family:'Poppins',sans-serif;">1997</div>
+        <div>
+          <p class="text-white font-semibold text-sm">D.S. N° 24547 — Centro de Referencia Normativo Nacional</p>
+          <p class="text-gray-400 text-xs mt-1">Consolida la estructura del Banco de Sangre de La Paz. 30 de marzo de 1997.</p>
+        </div>
+      </div>
+
+      <div class="fade-up flex items-start gap-5 bg-white/5 border border-white/10 rounded-xl p-5">
+        <div class="text-blood-400 font-black text-sm shrink-0 w-16 pt-1" style="font-family:'Poppins',sans-serif;">2004</div>
+        <div>
+          <p class="text-white font-semibold text-sm">Expansión SEDES — Banco de Sangre de El Alto</p>
+          <p class="text-gray-400 text-xs mt-1">Primer banco de sangre en El Alto, Centro de Referencia Ambulatoria. 24 de junio de 2004.</p>
+        </div>
+      </div>
+
+      <div class="fade-up flex items-start gap-5 border border-blood-500/40 bg-blood-500/10 rounded-xl p-5">
+        <div class="text-blood-400 font-black text-sm shrink-0 w-16 pt-1" style="font-family:'Poppins',sans-serif;">Hoy</div>
+        <div>
+          <p class="text-white font-semibold text-sm">Certificación ISO 9001 · Hemocomponentes irradiados y filtrados</p>
+          <p class="text-gray-400 text-xs mt-1">Único Hemocentro en Bolivia con estas capacidades. Procesos validados bajo estándares internacionales.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="bg-white py-20 text-center">
+  <div class="max-w-2xl mx-auto px-6 fade-up">
+    <div class="w-14 h-14 bg-blood-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-red-900/30">
+      <i class="fa fa-tint text-white text-xl"></i>
+    </div>
+    <h2 class="text-3xl font-black text-gray-900 mb-4" style="font-family:'Poppins',sans-serif;">Sé parte de esta historia</h2>
+    <p class="text-gray-500 mb-8 leading-relaxed">Desde 1996 trabajamos para garantizar sangre segura a toda la región. Hoy, cada donante que llega suma su nombre a esta historia viva.</p>
+    <a href="{% url 'store' %}"
+       class="inline-flex items-center gap-2 bg-blood-500 hover:bg-blood-600 text-white font-bold px-9 py-4 rounded-full text-sm transition-all hover:shadow-xl hover:shadow-red-900/30 hover:-translate-y-1">
+      <i class="fa fa-heart"></i> Quiero donar sangre
+    </a>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const fadeEls = document.querySelectorAll('.fade-up');
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+    }, { threshold: 0.12 });
+    fadeEls.forEach(el => obs.observe(el));
+  } else {
+    fadeEls.forEach(el => el.classList.add('visible'));
+  }
+</script>
 {% endblock %}

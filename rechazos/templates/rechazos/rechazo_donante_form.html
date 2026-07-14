@@ -38,11 +38,6 @@
   }
 
   @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
-
     .rechazo-title {
       font-size: 22px;
     }
@@ -163,7 +158,7 @@
               Al grabar, la donación pasará a RECHAZO, la etapa actual quedará RECHAZADA y las demás etapas pendientes quedarán BLOQUEADAS.
             </div>
 
-            <div class="form-group text-center" style="margin-top:25px;">
+            <div class="form-group banco-form-actions text-center" style="margin-top:25px;">
               <button type="submit" class="btn btn-success">
                 <i class="fa fa-save"></i>
                 Grabar
@@ -329,7 +324,16 @@
 <script>
 $(document).ready(function() {
 
+  // Lista maestra de opciones de la etapa actual. Se actualiza ÚNICAMENTE
+  // agregando opciones nuevas (ver guardarNuevoRechazo); nunca se vuelve a
+  // capturar desde el <select>, porque cuando hay un filtro de nivel activo
+  // el <select> solo contiene un subconjunto y eso perdería las opciones
+  // de los demás niveles.
   let opcionesOriginales = $("#posible_rechazo_id option").clone();
+
+  function escapeHtml(texto) {
+    return $("<div>").text(texto == null ? "" : texto).html();
+  }
 
   function calcularFechaRetorno(dias) {
     if (!dias) {
@@ -347,10 +351,13 @@ $(document).ready(function() {
     $("#fecha_retorno_texto").val(`${anio}-${mes}-${dia}`);
   }
 
-  $("input[name='nivel_filtro']").on("change", function() {
-    let nivelId = $(this).val();
+  function aplicarFiltroNivel(nivelId) {
+    if (!nivelId) {
+      $("#posible_rechazo_id").html(opcionesOriginales.clone());
+      return;
+    }
 
-    $("#posible_rechazo_id").html(opcionesOriginales.filter(function() {
+    $("#posible_rechazo_id").html(opcionesOriginales.clone().filter(function() {
       let valor = $(this).val();
 
       if (!valor) {
@@ -359,6 +366,10 @@ $(document).ready(function() {
 
       return $(this).data("nivel").toString() === nivelId.toString();
     }));
+  }
+
+  $("input[name='nivel_filtro']").on("change", function() {
+    aplicarFiltroNivel($(this).val());
 
     $("#caracteristica_texto").val("");
     $("#fecha_retorno_texto").val("");
@@ -374,12 +385,10 @@ $(document).ready(function() {
     calcularFechaRetorno(tiempo);
   });
 
-});
-
-//----------------------------------------------------
-// Guardar nuevo Posible Rechazo desde modal
-//----------------------------------------------------
-$("#guardarNuevoRechazo").on("click", function () {
+  //----------------------------------------------------
+  // Guardar nuevo Posible Rechazo desde modal
+  //----------------------------------------------------
+  $("#guardarNuevoRechazo").on("click", function () {
 
     let clase = $("#modal_clase").val();
     let nivel = $("#modal_nivel").val();
@@ -388,62 +397,74 @@ $("#guardarNuevoRechazo").on("click", function () {
     let dias = $("#modal_dias").val();
 
     if (!clase || !nivel || !descripcion) {
-        alert("Debe llenar clase, nivel y descripción.");
-        return;
+      alert("Debe llenar clase, nivel y descripción.");
+      return;
     }
 
     $.ajax({
-        url: "{% url 'rechazos:posible_rechazo_crear_ajax' etapa.id %}",
-        method: "POST",
-        data: {
-            csrfmiddlewaretoken: "{{ csrf_token }}",
-            clase_rechazo_id: clase,
-            nivel_rechazo_id: nivel,
-            descripcion: descripcion,
-            caracteristica: caracteristica,
-            tiempo_retorno_dias: dias
-        },
-        success: function (data) {
+      url: "{% url 'rechazos:posible_rechazo_crear_ajax' etapa.id %}",
+      method: "POST",
+      data: {
+        csrfmiddlewaretoken: "{{ csrf_token }}",
+        clase_rechazo_id: clase,
+        nivel_rechazo_id: nivel,
+        descripcion: descripcion,
+        caracteristica: caracteristica,
+        tiempo_retorno_dias: dias
+      },
+      success: function (data) {
 
-            if (data.ok) {
-
-                let nuevaOpcion = `
-                    <option
-                        value="${data.id}"
-                        data-nivel="${data.nivel_id}"
-                        data-nivel-nombre="${data.nivel_nombre}"
-                        data-tiempo="${data.tiempo}"
-                        data-caracteristica="${data.caracteristica}"
-                    >
-                        ${data.descripcion}
-                    </option>
-                `;
-
-                $("#posible_rechazo_id").append(nuevaOpcion);
-
-                opcionesOriginales = $("#posible_rechazo_id option").clone();
-
-                $("#posible_rechazo_id").val(data.id).trigger("change");
-
-                $("#modal_clase").val("");
-                $("#modal_nivel").val("");
-                $("#modal_descripcion").val("");
-                $("#modal_caracteristica").val("");
-                $("#modal_dias").val("");
-
-                $("#modalNuevoRechazo").modal("hide");
-            }
-        },
-        error: function (xhr) {
-            let mensaje = "No se pudo crear el nuevo rechazo.";
-
-            if (xhr.responseJSON && xhr.responseJSON.error) {
-                mensaje = xhr.responseJSON.error;
-            }
-
-            alert(mensaje);
+        if (!data.ok) {
+          return;
         }
+
+        // El backend liga el nuevo PosibleRechazo a la etapa actual
+        // (mismo etapa.id usado en la URL del AJAX), así que esta opción
+        // nunca pertenece a otra etapa.
+        let $nuevaOpcion = $("<option>")
+          .val(data.id)
+          .attr("data-nivel", data.nivel_rechazo_id)
+          .attr("data-nivel-nombre", (data.nivel_rechazo_nombre || "").toUpperCase())
+          .attr("data-tiempo", data.tiempo_retorno_dias)
+          .attr("data-caracteristica", data.caracteristica)
+          .html(escapeHtml(data.descripcion));
+
+        // Se agrega a la lista maestra (no se reemplaza), preservando las
+        // opciones de los demás niveles aunque el select esté filtrado.
+        opcionesOriginales = opcionesOriginales.add($nuevaOpcion);
+
+        // Marca el radio del nivel con el que se creó el rechazo y aplica
+        // ese filtro, para que el select y el radio queden coherentes.
+        $(`input[name='nivel_filtro'][value='${data.nivel_rechazo_id}']`)
+          .prop("checked", true);
+
+        aplicarFiltroNivel(data.nivel_rechazo_id);
+
+        // Selecciona la opción recién creada; el evento "change" del select
+        // ya se encarga de llenar característica y recalcular la fecha de
+        // retorno según corresponda.
+        $("#posible_rechazo_id").val(data.id).trigger("change");
+
+        $("#modal_clase").val("");
+        $("#modal_nivel").val("");
+        $("#modal_descripcion").val("");
+        $("#modal_caracteristica").val("");
+        $("#modal_dias").val("");
+
+        $("#modalNuevoRechazo").modal("hide");
+      },
+      error: function (xhr) {
+        let mensaje = "No se pudo crear el nuevo rechazo.";
+
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+
+        alert(mensaje);
+      }
     });
+  });
+
 });
 </script>
 {% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-tags{% endblock %}
+{% block titulo_listado %}Plantillas de Etiqueta{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'configuracion:etiqueta_config_crear' %}" class="btn btn-success">
+  <i class="fa fa-plus"></i>
+  Nueva Plantilla
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+<table id="tabla-plantillas" class="table table-bordered table-striped">
+  <thead>
+    <tr>
+      <th>Nro.</th>
+      <th>Nombre</th>
+      <th>Título</th>
+      <th>Anticoagulante</th>
+      <th>Tamaño</th>
+      <th>Activa</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for p in plantillas %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ p.nombre }}</td>
+        <td>{{ p.titulo }}</td>
+        <td>{{ p.tipo_anticoagulante_fk|default:"-" }}</td>
+        <td>{{ p.ancho_mm }} mm × {{ p.alto_mm }} mm</td>
+        <td>
+          {% if p.activo %}
+            <span class="badge badge-success">ACTIVA</span>
+          {% else %}
+            <span class="badge badge-secondary">INACTIVA</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{% url 'configuracion:etiqueta_bloques_listar' p.id %}" class="btn btn-primary btn-sm">
+            <i class="fa fa-object-group"></i>
+            Bloques
+          </a>
+
+          {% if not p.activo %}
+            <a href="{% url 'configuracion:etiqueta_config_activar' p.id %}" class="btn btn-success btn-sm">
+              <i class="fa fa-check"></i>
+              Activar
+            </a>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="7" class="text-center">
+          No existen plantillas registradas.
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $('#tabla-plantillas').DataTable({
+    pageLength: 10,
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: {
+        next: "Siguiente",
+        previous: "Anterior"
+      },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+});
+</script>
+{% endblock %}

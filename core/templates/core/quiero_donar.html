@@ -1,0 +1,445 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block title %}¿Puedo donar sangre?{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Chat container ── */
+  .chat-wrap {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #06101c 0%, #1a0505 60%, #06101c 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 100px 16px 48px;
+  }
+
+  .chat-card {
+    width: 100%;
+    max-width: 600px;
+    background: #ffffff;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 32px 80px rgba(0,0,0,.45);
+  }
+
+  /* ── Header ── */
+  .chat-header {
+    background: linear-gradient(135deg, #8B0000 0%, #CC0000 100%);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .chat-avatar {
+    width: 46px; height: 46px;
+    background: rgba(255,255,255,.2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 20px;
+  }
+  .chat-title { color: #fff; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 15px; line-height: 1.2; }
+  .chat-sub   { color: rgba(255,255,255,.75); font-size: 12px; margin-top: 2px; }
+
+  /* ── Progress bar ── */
+  .prog-bar-wrap { height: 4px; background: #f0f0f0; }
+  .prog-bar      { height: 100%; background: #CC0000; transition: width .4s ease; }
+
+  /* ── Messages area ── */
+  .chat-body {
+    height: 380px;
+    overflow-y: auto;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-behavior: smooth;
+  }
+  .chat-body::-webkit-scrollbar { width: 4px; }
+  .chat-body::-webkit-scrollbar-thumb { background: #e0e0e0; border-radius: 4px; }
+
+  /* Bot bubble */
+  .bubble-bot {
+    display: flex; align-items: flex-end; gap: 10px;
+    animation: slideIn .35s ease both;
+  }
+  .bubble-bot .bicon {
+    width: 32px; height: 32px; background: #CC0000; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 14px; color: #fff;
+  }
+  .bubble-bot .btext {
+    background: #f3f4f6;
+    color: #1f2937;
+    padding: 12px 16px;
+    border-radius: 18px 18px 18px 4px;
+    font-size: 14px;
+    line-height: 1.55;
+    max-width: 85%;
+  }
+
+  /* User bubble */
+  .bubble-user {
+    display: flex; justify-content: flex-end;
+    animation: slideInR .3s ease both;
+  }
+  .bubble-user .btext {
+    background: #CC0000;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 18px 18px 4px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    max-width: 55%;
+  }
+
+  /* Typing indicator */
+  .typing { display: flex; align-items: flex-end; gap: 10px; }
+  .typing .dots { display: flex; gap: 4px; padding: 14px 16px; background: #f3f4f6; border-radius: 18px 18px 18px 4px; }
+  .typing .dots span {
+    width: 7px; height: 7px; background: #9ca3af; border-radius: 50%;
+    animation: bounce .9s infinite ease-in-out;
+  }
+  .typing .dots span:nth-child(2) { animation-delay: .18s; }
+  .typing .dots span:nth-child(3) { animation-delay: .36s; }
+
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-7px)} }
+  @keyframes slideIn  { from{opacity:0;transform:translateX(-14px)} to{opacity:1;transform:none} }
+  @keyframes slideInR { from{opacity:0;transform:translateX(14px)}  to{opacity:1;transform:none} }
+
+  /* ── Answer buttons ── */
+  .chat-foot {
+    padding: 16px 20px 20px;
+    border-top: 1px solid #f0f0f0;
+    background: #fafafa;
+  }
+  .btn-answers { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-ans {
+    flex: 1; min-width: 110px;
+    padding: 13px 10px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all .2s ease;
+  }
+  .btn-si  { background: #fff; border-color: #16a34a; color: #16a34a; }
+  .btn-si:hover  { background: #16a34a; color: #fff; }
+  .btn-no  { background: #fff; border-color: #CC0000; color: #CC0000; }
+  .btn-no:hover  { background: #CC0000; color: #fff; }
+
+  /* ── Result cards ── */
+  .result-card {
+    margin: 4px 0 0;
+    border-radius: 16px;
+    padding: 20px;
+    display: flex; align-items: flex-start; gap: 14px;
+    animation: fadeIn .5s ease both;
+  }
+  .result-ok   { background: #f0fdf4; border: 2px solid #16a34a; }
+  .result-warn { background: #fffbeb; border: 2px solid #d97706; }
+  .result-stop { background: #fff1f2; border: 2px solid #CC0000; }
+  .result-icon { font-size: 28px; line-height: 1; flex-shrink: 0; }
+  .result-title{ font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .result-ok   .result-title { color: #15803d; }
+  .result-warn .result-title { color: #92400e; }
+  .result-stop .result-title { color: #9B0000; }
+  .result-body { font-size: 13px; line-height: 1.55; color: #4b5563; }
+
+  .btn-restart {
+    margin-top: 14px; width: 100%;
+    padding: 12px;
+    background: #f3f4f6; border: none; border-radius: 10px;
+    font-size: 13px; font-weight: 600; color: #374151;
+    cursor: pointer; transition: background .2s;
+  }
+  .btn-restart:hover { background: #e5e7eb; }
+
+  .btn-cta {
+    margin-top: 10px; width: 100%;
+    padding: 13px;
+    background: #CC0000; border: none; border-radius: 10px;
+    font-size: 13px; font-weight: 700; color: #fff;
+    cursor: pointer; transition: background .2s;
+    text-decoration: none; display: block; text-align: center;
+  }
+  .btn-cta:hover { background: #AA0000; color: #fff; }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+
+  /* Step counter */
+  .step-info { font-size: 12px; color: #9ca3af; margin-bottom: 10px; text-align: right; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-wrap">
+  <div class="chat-card">
+
+    <!-- Header -->
+    <div class="chat-header">
+      <div class="chat-avatar">🩸</div>
+      <div>
+        <div class="chat-title">Asistente de Donación</div>
+        <div class="chat-sub">Banco de Sangre · La Paz</div>
+      </div>
+      <!-- Progress indicator + cerrar -->
+      <div style="margin-left:auto; text-align:right; display:flex; align-items:center; gap:14px;">
+        <div id="stepLabel" style="color:rgba(255,255,255,.8); font-size:11px;">Pregunta 1 de 7</div>
+        <a href="{% url 'home' %}" title="Cerrar"
+           style="width:30px;height:30px;background:rgba(255,255,255,.15);border-radius:50%;
+                  display:flex;align-items:center;justify-content:center;
+                  color:#fff;font-size:16px;text-decoration:none;
+                  transition:background .2s;"
+           onmouseover="this.style.background='rgba(255,255,255,.3)'"
+           onmouseout="this.style.background='rgba(255,255,255,.15)'">
+          ✕
+        </a>
+      </div>
+    </div>
+
+    <!-- Barra de progreso -->
+    <div class="prog-bar-wrap">
+      <div class="prog-bar" id="progBar" style="width:0%"></div>
+    </div>
+
+    <!-- Mensajes -->
+    <div class="chat-body" id="chatBody"></div>
+
+    <!-- Botones de respuesta -->
+    <div class="chat-foot" id="chatFoot">
+      <div class="btn-answers" id="btnAnswers">
+        <button class="btn-ans btn-si" onclick="responder(true)">✓ &nbsp;Sí</button>
+        <button class="btn-ans btn-no" onclick="responder(false)">✗ &nbsp;No</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PREGUNTAS = [
+  {
+    texto: "Hola 👋 Voy a hacerte 7 preguntas rápidas para saber si puedes donar sangre hoy. ¡Solo toma un minuto!\n\n¿Tienes entre <strong>18 y 65 años</strong>?",
+    esperaSi: true,   // true = respuesta correcta es "Sí"
+    blockeante: true, // si falla esta, resultado directo "no puede"
+    nivel: "stop",
+    msgFallo: "Lo sentimos, el rango de edad requerido para donar sangre es de <strong>18 a 65 años</strong>. Te invitamos a consultar con nuestro personal médico."
+  },
+  {
+    texto: "¿Pesas más de <strong>50 kg</strong>?",
+    esperaSi: true,
+    blockeante: true,
+    nivel: "stop",
+    msgFallo: "El peso mínimo para donar sangre es de <strong>50 kg</strong>. Esto es para tu seguridad y la del receptor."
+  },
+  {
+    texto: "¿Te sientes <strong>bien de salud</strong> hoy?",
+    esperaSi: true,
+    blockeante: true,
+    nivel: "stop",
+    msgFallo: "Es importante que estés en buen estado de salud el día de la donación. Vuelve cuando te sientas bien."
+  },
+  {
+    texto: "¿Has tenido <strong>fiebre</strong> en los últimos 7 días?",
+    esperaSi: false,  // false = respuesta correcta es "No"
+    blockeante: false,
+    nivel: "warn",
+    msgFallo: "La fiebre reciente requiere una <strong>evaluación médica previa</strong>. Te recomendamos consultar con nuestro personal antes de donar."
+  },
+  {
+    texto: "¿Estás tomando algún <strong>medicamento</strong> actualmente?",
+    esperaSi: false,
+    blockeante: false,
+    nivel: "warn",
+    msgFallo: "Algunos medicamentos pueden afectar la calidad de la sangre. Un médico del Hemocentro deberá <strong>evaluar tu caso</strong> antes de la donación."
+  },
+  {
+    texto: "¿Te hiciste <strong>tatuajes o piercings</strong> en los últimos 12 meses?",
+    esperaSi: false,
+    blockeante: false,
+    nivel: "warn",
+    msgFallo: "Los tatuajes y piercings recientes requieren un <strong>periodo de espera de 12 meses</strong>. Por favor consulta con nosotros."
+  },
+  {
+    texto: "¿Donaste sangre en los <strong>últimos 3 meses</strong>?",
+    esperaSi: false,
+    blockeante: false,
+    nivel: "warn",
+    msgFallo: "Es necesario esperar al menos <strong>3 meses entre donaciones</strong> para recuperar el volumen sanguíneo. ¡Gracias por tu compromiso!"
+  }
+];
+
+let paso = 0;
+let advertencias = [];
+let bloqueante = false;
+let msgBloqueo = "";
+
+const chatBody   = document.getElementById("chatBody");
+const btnAnswers = document.getElementById("btnAnswers");
+const chatFoot   = document.getElementById("chatFoot");
+const progBar    = document.getElementById("progBar");
+const stepLabel  = document.getElementById("stepLabel");
+
+function scrollBottom() {
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function addBubbleBot(html, delay = 0) {
+  return new Promise(resolve => {
+    // Typing indicator
+    const typing = document.createElement("div");
+    typing.className = "typing bubble-bot";
+    typing.innerHTML = `<div class="bicon">🩸</div><div class="dots"><span></span><span></span><span></span></div>`;
+    chatBody.appendChild(typing);
+    scrollBottom();
+
+    setTimeout(() => {
+      typing.remove();
+      const div = document.createElement("div");
+      div.className = "bubble-bot";
+      div.innerHTML = `<div class="bicon">🩸</div><div class="btext">${html.replace(/\n/g,'<br>')}</div>`;
+      chatBody.appendChild(div);
+      scrollBottom();
+      resolve();
+    }, delay + 700);
+  });
+}
+
+function addBubbleUser(texto) {
+  const div = document.createElement("div");
+  div.className = "bubble-user";
+  div.innerHTML = `<div class="btext">${texto}</div>`;
+  chatBody.appendChild(div);
+  scrollBottom();
+}
+
+function actualizarProgreso() {
+  const pct = Math.round((paso / PREGUNTAS.length) * 100);
+  progBar.style.width = pct + "%";
+  if (paso < PREGUNTAS.length) {
+    stepLabel.textContent = `Pregunta ${paso + 1} de ${PREGUNTAS.length}`;
+  } else {
+    stepLabel.textContent = "Evaluación completa";
+    progBar.style.width = "100%";
+    progBar.style.background = "#16a34a";
+  }
+}
+
+async function mostrarPregunta() {
+  if (paso >= PREGUNTAS.length) {
+    mostrarResultado();
+    return;
+  }
+  btnAnswers.style.display = "none";
+  actualizarProgreso();
+  await addBubbleBot(PREGUNTAS[paso].texto, paso === 0 ? 200 : 100);
+  btnAnswers.style.display = "flex";
+}
+
+function responder(respuestaSi) {
+  const q = PREGUNTAS[paso];
+  const textoRespuesta = respuestaSi ? "✓ Sí" : "✗ No";
+  addBubbleUser(textoRespuesta);
+  btnAnswers.style.display = "none";
+
+  const respuestaCorrecta = (respuestaSi === q.esperaSi);
+
+  if (!respuestaCorrecta) {
+    if (q.blockeante) {
+      bloqueante = true;
+      msgBloqueo = q.msgFallo;
+      paso = PREGUNTAS.length; // saltar al final
+    } else {
+      advertencias.push(q.msgFallo);
+    }
+  }
+
+  paso++;
+  setTimeout(() => mostrarPregunta(), 300);
+}
+
+async function mostrarResultado() {
+  actualizarProgreso();
+  btnAnswers.style.display = "none";
+  chatFoot.innerHTML = "";
+
+  await addBubbleBot("Gracias por responder. Aquí está mi evaluación:", 300);
+
+  const container = document.createElement("div");
+
+  if (bloqueante) {
+    // ROJO — no puede donar
+    container.innerHTML = `
+      <div class="result-card result-stop">
+        <div class="result-icon">🚫</div>
+        <div>
+          <div class="result-title">Por ahora no puedes donar</div>
+          <div class="result-body">${msgBloqueo}</div>
+        </div>
+      </div>
+      <button class="btn-restart" onclick="reiniciar()">↩ Volver a evaluar</button>
+    `;
+  } else if (advertencias.length > 0) {
+    // AMARILLO — debe consultar
+    const lista = advertencias.map(w => `<li style="margin-bottom:6px;">• ${w}</li>`).join("");
+    container.innerHTML = `
+      <div class="result-card result-warn">
+        <div class="result-icon">⚠️</div>
+        <div>
+          <div class="result-title">Debes consultar antes de donar</div>
+          <div class="result-body">
+            Encontramos algunos puntos que requieren evaluación médica:
+            <ul style="margin-top:8px; padding:0; list-style:none;">${lista}</ul>
+          </div>
+        </div>
+      </div>
+      <a href="{% url 'store' %}" class="btn-cta">📍 Ver puntos de atención</a>
+      <button class="btn-restart" onclick="reiniciar()">↩ Volver a evaluar</button>
+    `;
+  } else {
+    // VERDE — puede donar
+    container.innerHTML = `
+      <div class="result-card result-ok">
+        <div class="result-icon">✅</div>
+        <div>
+          <div class="result-title">¡Puedes continuar con el registro!</div>
+          <div class="result-body">
+            Cumples los requisitos básicos para donar sangre. Tu donación puede salvar hasta <strong>3 vidas</strong>. ¡Gracias por tu generosidad!
+          </div>
+        </div>
+      </div>
+      <a href="{% url 'store' %}" class="btn-cta">❤️ &nbsp;Ir al Hemocentro a donar</a>
+      <button class="btn-restart" onclick="reiniciar()">↩ Volver a evaluar</button>
+    `;
+  }
+
+  chatFoot.appendChild(container);
+  scrollBottom();
+}
+
+function reiniciar() {
+  paso = 0;
+  advertencias = [];
+  bloqueante = false;
+  msgBloqueo = "";
+  chatBody.innerHTML = "";
+  chatFoot.innerHTML = `
+    <div class="btn-answers" id="btnAnswers">
+      <button class="btn-ans btn-si" onclick="responder(true)">✓ &nbsp;Sí</button>
+      <button class="btn-ans btn-no" onclick="responder(false)">✗ &nbsp;No</button>
+    </div>`;
+  // Re-bind
+  window.btnAnswers = document.getElementById("btnAnswers");
+  progBar.style.width = "0%";
+  progBar.style.background = "#CC0000";
+  stepLabel.textContent = "Pregunta 1 de 7";
+  mostrarPregunta();
+}
+
+// Iniciar
+mostrarPregunta();
+</script>
+{% endblock %}

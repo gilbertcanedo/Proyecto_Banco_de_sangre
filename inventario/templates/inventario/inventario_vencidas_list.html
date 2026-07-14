@@ -1,0 +1,131 @@
+{% extends 'panel/layouts/listado.html' %}
+{% load static %}
+
+{% block icono_listado %}fa fa-exclamation-triangle{% endblock %}
+{% block titulo_listado %}Unidades Vencidas / Próximas a Vencer{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'inventario:inventario_dashboard' %}" class="btn btn-secondary">
+  <i class="fa fa-dashboard"></i> Dashboard
+</a>
+<a href="{% url 'inventario:inventario_stock_listar' %}" class="btn btn-secondary">
+  <i class="fa fa-list"></i> Ver Todo el Stock
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+
+<form method="get" class="form-inline mb-3" style="flex-wrap:wrap; gap:8px;">
+  <label style="margin-right:6px;">Ver unidades a vencer en:</label>
+  <select name="dias" class="form-control" onchange="this.form.submit()">
+    <option value="1" {% if dias == 1 %}selected{% endif %}>1 día</option>
+    <option value="3" {% if dias == 3 %}selected{% endif %}>3 días</option>
+    <option value="7" {% if dias == 7 %}selected{% endif %}>7 días</option>
+    <option value="30" {% if dias == 30 %}selected{% endif %}>30 días</option>
+  </select>
+
+  {% if request.user.is_staff %}
+    <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#modalMarcarVencidas">
+      <i class="fa fa-check-square-o"></i> Marcar todas como VENCIDO
+    </button>
+  {% endif %}
+</form>
+
+<div class="table-responsive">
+  <table id="tabla-vencidas" class="table table-bordered table-striped nowrap" style="width:100%;">
+    <thead>
+      <tr class="bg-primary text-white">
+        <th>Código</th>
+        <th>Tipo Unidad</th>
+        <th>Hemocomponente</th>
+        <th>Grupo</th>
+        <th>Vencimiento</th>
+        <th>Estado</th>
+        <th>Ubicación</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fila in filas %}
+        <tr>
+          <td>{{ fila.codigo }}</td>
+          <td><span class="badge {{ fila.tipo_badge }}">{{ fila.tipo_etiqueta }}</span></td>
+          <td>{{ fila.hemocomponente|default:"-" }}</td>
+          <td>{{ fila.grupo|default:"-" }}</td>
+          <td>{{ fila.fecha_vencimiento|date:"d/m/Y"|default:"-" }}</td>
+          <td>
+            {% if fila.vencida %}
+              <span class="badge badge-danger">VENCIDA</span>
+            {% else %}
+              <span class="badge" style="background-color:#e8a000; color:#fff;">PRÓXIMA A VENCER</span>
+            {% endif %}
+          </td>
+          <td>{{ fila.ubicacion }}</td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'inventario:inventario_trazabilidad_unidad' fila.codigo %}"
+               class="btn btn-info btn-sm" title="Ver trazabilidad">
+              <i class="fa fa-history"></i>
+            </a>
+            <a href="{% url 'rechazos:baja_panel' %}?codigo={{ fila.codigo }}"
+               class="btn btn-danger btn-sm" title="Dar de baja">
+              <i class="fa fa-ban"></i>
+            </a>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if request.user.is_staff %}
+<div class="modal fade" id="modalMarcarVencidas" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form method="post" action="{% url 'inventario:inventario_marcar_vencidas' %}">
+        {% csrf_token %}
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Marcar Unidades Vencidas</h5>
+          <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        </div>
+        <div class="modal-body">
+          Esto cambiará el estado a <strong>VENCIDO</strong> de todas las unidades
+          EN ALMACEN cuya fecha de vencimiento ya pasó (sin importar el filtro de
+          días seleccionado arriba). Las unidades próximas a vencer que aún no
+          cumplieron su fecha no se verán afectadas.
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger">Sí, marcar vencidas</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script>
+$(document).ready(function() {
+  $('#tabla-vencidas').DataTable({
+    pageLength: 25,
+    order: [[4, 'asc']],
+    language: {
+      search: "Buscar:",
+      lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros",
+      emptyTable: "No hay unidades vencidas ni próximas a vencer en el rango seleccionado."
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -9,13 +9,6 @@
     height: 38px !important;
     padding-top: 4px;
   }
-
-  @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
-  }
 </style>
 {% endblock %}
 
@@ -121,15 +114,17 @@
             </div>
           {% endif %}
 
-          <button type="submit" class="btn btn-success">
-            <i class="fa fa-save"></i>
-            {{ boton }}
-          </button>
+          <div class="banco-form-actions">
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i>
+              {{ boton }}
+            </button>
 
-          <a href="{% url 'rechazos:posible_rechazo_listar' %}" class="btn btn-secondary">
-            <i class="fa fa-arrow-left"></i>
-            Volver
-          </a>
+            <a href="{% url 'rechazos:posible_rechazo_listar' %}" class="btn btn-secondary">
+              <i class="fa fa-arrow-left"></i>
+              Volver
+            </a>
+          </div>
 
         </form>
 

@@ -36,6 +36,8 @@
 
   .info-value {
     font-size: 14px;
+    font-weight: 600;
+    color: #1a2b3c;
   }
 
   .tab-content {
@@ -43,13 +45,6 @@
     border-top: none;
     padding: 20px;
     background: #fff;
-  }
-
-  @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
   }
 </style>
 {% endblock %}
@@ -66,6 +61,9 @@
           <i class="fa fa-flask"></i>
           Laboratorio de Inmunohematología
         </h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
         <div class="clearfix"></div>
       </div>
 
@@ -342,31 +340,33 @@
 
         <hr>
 
-        <a href="{% url 'laboratorio:inmunohematologia_panel' %}" class="btn btn-secondary">
-          <i class="fa fa-arrow-left"></i>
-          Volver al Panel
-        </a>
+        <div class="banco-actions">
+          <a href="{% url 'laboratorio:inmunohematologia_panel' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Volver al Panel
+          </a>
 
-        <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-primary">
-          <i class="fa fa-eye"></i>
-          Ver Seguimiento
-        </a>
+          <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-primary">
+            <i class="fa fa-eye"></i>
+            Ver Seguimiento
+          </a>
 
-       {% if mostrar_finalizar %}
-          <button type="button" id="btn_finalizar_inmunohematologia" class="btn btn-success">
-            <i class="fa fa-check"></i>
-            Registrar Todo
+         {% if mostrar_finalizar %}
+            <button type="button" id="btn_finalizar_inmunohematologia" class="btn btn-success">
+              <i class="fa fa-check"></i>
+              Registrar Todo
+            </button>
+          {% else %}
+            <button type="button" id="btn_finalizar_modificacion" class="btn btn-success">
+              <i class="fa fa-save"></i>
+              Finalizar modificación
+            </button>
+          {% endif %}
+          <button type="button" class="btn btn-danger">
+            <i class="fa fa-times"></i>
+            Rechazo
           </button>
-        {% else %}
-          <button type="button" id="btn_finalizar_modificacion" class="btn btn-success">
-            <i class="fa fa-save"></i>
-            Finalizar modificación
-          </button>
-        {% endif %}
-        <button type="button" class="btn btn-danger">
-          <i class="fa fa-times"></i>
-          Rechazo
-        </button>
+        </div>
 
       </div>
     </div>

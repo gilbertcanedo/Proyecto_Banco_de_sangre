@@ -1,0 +1,25 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'estadisticas_pns:panel_pns' as p_stats %}
+{% if p_stats %}
+<li>
+  <a>
+    <i class="fa fa-bar-chart"></i>
+    Estadisticas PNS
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    <li>
+      <a href="{% url 'estadisticas_pns:vista_estadisticas' %}">
+        <i class="fa fa-table"></i>
+        Formulario PNS
+      </a>
+    </li>
+    <li>
+      <a href="{% url 'estadisticas_pns:configuracion_pns' %}">
+        <i class="fa fa-cog"></i>
+        Configuracion PNS
+      </a>
+    </li>
+  </ul>
+</li>
+{% endif %}

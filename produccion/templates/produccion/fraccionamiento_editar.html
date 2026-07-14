@@ -1,0 +1,810 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+  .select2-container .select2-selection--single {
+    height: 38px !important;
+    padding-top: 4px;
+  }
+
+  .lab-info-box {
+    border: 1px solid #d9dee4;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f8fbff;
+    margin-bottom: 20px;
+  }
+
+  .lab-info-title {
+    font-weight: bold;
+    color: #2A3F54;
+    border-bottom: 1px solid #d9dee4;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .info-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #2A3F54;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .info-value {
+    font-size: 14px;
+  }
+
+  #tabla_bolsas td {
+    vertical-align: middle;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-edit"></i>
+          Editar Producción
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="lab-info-box">
+          <div class="lab-info-title">
+            <i class="fa fa-info-circle"></i>
+            Datos de Identificación
+          </div>
+
+          <div class="row">
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Barra Padre</span>
+              <span class="info-value"><strong>{{ codigo_padre.codigo }}</strong></span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Nro. Extracción</span>
+              <span class="info-value">{% if extraccion %}{{ extraccion.codigo_unico }}{% else %}-{% endif %}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Código Donante</span>
+              <span class="info-value">{{ donacion.donante_fk.codigo_donante|default:"-" }}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-4 col-sm-12">
+              <span class="info-label">Donante</span>
+              <span class="info-value">***************************</span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Grupo Sanguíneo</span>
+              <span class="info-value">{% if grupo_sanguineo %}{{ grupo_sanguineo }}{% else %}-{% endif %}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Lote</span>
+              <span class="info-value">{% if extraccion and extraccion.lote %}{{ extraccion.lote }}{% else %}-{% endif %}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Tubuladura</span>
+              <span class="info-value">{% if extraccion and extraccion.numero_tubuladura %}{{ extraccion.numero_tubuladura }}{% else %}-{% endif %}</span>
+            </div>
+
+            <div class="col-lg-3 col-md-3 col-sm-12" style="margin-top:10px;">
+              <span class="info-label">Cantidad de Bolsas</span>
+              <span class="info-value">{{ bolsas|length }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="x_panel">
+          <div class="x_title">
+            <h2>
+              <i class="fa fa-list"></i>
+              Bolsas Hija de esta Producción
+            </h2>
+
+            <button type="button" id="btn_abrir_agregar" class="btn btn-success btn-sm float-right">
+              <i class="fa fa-plus"></i>
+              Agregar Bolsa Hija
+            </button>
+
+            <div class="clearfix"></div>
+          </div>
+
+          <div class="x_content table-responsive">
+            <table class="table table-bordered table-striped" id="tabla_bolsas">
+              <thead>
+                <tr>
+                  <th>Código Hijo</th>
+                  <th>Hemocomponente</th>
+                  <th>Variante</th>
+                  <th>Volumen</th>
+                  <th>Fec. Fraccionamiento</th>
+                  <th>Fec. Vencimiento</th>
+                  <th>Resultado</th>
+                  <th>Descarte</th>
+                  <th>Estado Inventario</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+
+              <tbody id="tabla_bolsas_body">
+                {% for fila in filas_bolsas %}
+                  {% with b=fila.bolsa %}
+                  <tr id="fila_bolsa_{{ b.id }}" data-id="{{ b.id }}">
+                    <td>{{ b.codigo_hijo }}</td>
+                    <td>{{ b.tipo_hemocomponente_fk }}</td>
+                    <td>{{ b.variante_hemocomponente_fk|default:"-" }}</td>
+                    <td>{{ b.volumen_fk }}</td>
+                    <td>{{ b.fecha_fraccionamiento|default:"-" }}</td>
+                    <td>{{ b.fecha_vencimiento|default:"-" }}</td>
+                    <td>
+                      {% if b.resultado == 'CONCLUIDO' %}
+                        <span class="badge badge-success">CONCLUIDO</span>
+                      {% elif b.resultado == 'RECHAZADO' %}
+                        <span class="badge badge-danger">RECHAZADO</span>
+                      {% else %}
+                        <span class="badge badge-secondary">PENDIENTE</span>
+                      {% endif %}
+                    </td>
+                    <td>{% if b.descarte %}<span class="badge badge-dark">SÍ</span>{% else %}No{% endif %}</td>
+                    <td>{{ fila.estado_inventario }}</td>
+                    <td>
+                      <button type="button" class="btn btn-primary btn-sm btn-editar-bolsa" data-id="{{ b.id }}">
+                        <i class="fa fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-warning btn-sm btn-rechazar-bolsa" data-id="{{ b.id }}" data-codigo="{{ b.codigo_hijo }}">
+                        <i class="fa fa-ban"></i>
+                      </button>
+                      <button type="button" class="btn btn-danger btn-sm btn-eliminar-bolsa" data-id="{{ b.id }}" data-codigo="{{ b.codigo_hijo }}">
+                        <i class="fa fa-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                  {% endwith %}
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <hr>
+
+        <div class="banco-actions">
+          <a href="{% url 'produccion:fraccionamiento_listar' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Volver al Listado
+          </a>
+
+          <a href="{% url 'produccion:fraccionamiento_detalle' produccion.id %}" class="btn btn-primary">
+            <i class="fa fa-eye"></i>
+            Ver Detalle
+          </a>
+
+          <a href="{% url 'produccion:fraccionamiento_pdf' produccion.id %}" target="_blank" class="btn btn-danger">
+            <i class="fa fa-file-pdf-o"></i>
+            PDF
+          </a>
+
+          <a href="{% url 'produccion:fraccionamiento_imprimir_codigos' produccion.id %}" target="_blank" class="btn btn-info">
+            <i class="fa fa-barcode"></i>
+            Imprimir Códigos de Barra
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ variantes_por_tipo|json_script:"variantes-data" }}
+
+<!-- ===================== MODAL AGREGAR / EDITAR BOLSA ===================== -->
+<div class="modal fade" id="modalBolsa" tabindex="-1" role="dialog" aria-labelledby="modalBolsaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalBolsaLabel">Agregar Bolsa Hija</h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+
+        <div id="modal_bolsa_error"></div>
+
+        <input type="hidden" id="modal_bolsa_id" value="">
+
+        <div class="row">
+          <div class="col-md-6 col-sm-12">
+            <div class="form-group">
+              <label>Tipo Hemocomponente</label>
+              <select id="modal_tipo_hemocomponente" class="form-control select2">
+                <option value="">-- Seleccione --</option>
+                {% for tipo in tipos_hemocomponente %}
+                  <option value="{{ tipo.id }}" data-vence="{{ tipo.vence|default:'' }}">
+                    {{ tipo.codigo }} - {{ tipo.descripcion|default:"" }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="col-md-3 col-sm-12">
+            <div class="form-group">
+              <label>Variante / Sufijo</label>
+              <select id="modal_variante" class="form-control">
+                <option value="">-- Seleccione --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="col-md-3 col-sm-12">
+            <div class="form-group">
+              <label>Volumen</label>
+              <select id="modal_volumen" class="form-control">
+                <option value="">-- Seleccione --</option>
+                {% for vol in volumenes %}
+                  <option value="{{ vol.id }}">{{ vol.cantidad }} {{ vol.unidad }}</option>
+                {% endfor %}
+                <option value="__nuevo__">+ Nuevo volumen...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="col-md-12 col-sm-12" id="modal_volumen_nuevo_box" style="display:none;">
+            <div class="row">
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>Cantidad (nuevo volumen)</label>
+                  <input type="number" id="modal_volumen_nuevo_cantidad" class="form-control" min="1">
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>Unidad</label>
+                  <input type="text" id="modal_volumen_nuevo_unidad" class="form-control" value="ml">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6 col-sm-12">
+            <div class="form-group">
+              <label>Código Hijo (vista previa)</label>
+              <input type="text" id="modal_codigo_hijo_preview" class="form-control" readonly>
+              <small id="modal_codigo_hijo_estado"></small>
+            </div>
+          </div>
+
+          <div class="col-md-4 col-sm-12">
+            <div class="form-group">
+              <label>Fecha Fraccionamiento</label>
+              <input type="date" id="modal_fecha_fraccionamiento" class="form-control">
+            </div>
+          </div>
+
+          <div class="col-md-4 col-sm-12">
+            <div class="form-group">
+              <label>Hora Fraccionamiento</label>
+              <input type="time" id="modal_hora_fraccionamiento" class="form-control">
+            </div>
+          </div>
+
+          <div class="col-md-4 col-sm-12">
+            <div class="form-group">
+              <label>Días Vencimiento</label>
+              <input type="number" id="modal_dias_vencimiento" class="form-control" min="0">
+              <div style="margin-top:6px;">
+                <button type="button" class="btn btn-outline-secondary btn-sm btn-dias-rapido-modal" data-dias="5">5 días</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm btn-dias-rapido-modal" data-dias="35">35 días</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm btn-dias-rapido-modal" data-dias="42">42 días</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4 col-sm-12">
+            <div class="form-group">
+              <label>Fecha Vencimiento</label>
+              <input type="date" id="modal_fecha_vencimiento" class="form-control">
+            </div>
+          </div>
+
+          <div class="col-md-4 col-sm-12">
+            <div class="form-group">
+              <label>Hora Vencimiento</label>
+              <input type="time" id="modal_hora_vencimiento" class="form-control">
+            </div>
+          </div>
+
+          <div class="col-md-4 col-sm-12">
+            <div class="form-group">
+              <label>Resultado</label>
+              <select id="modal_resultado" class="form-control">
+                <option value="CONCLUIDO">CONCLUIDO</option>
+                <option value="RECHAZADO">RECHAZADO</option>
+                <option value="PENDIENTE">PENDIENTE</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="col-md-12 col-sm-12">
+            <div class="form-group">
+              <label style="margin-right:10px;">
+                <input type="checkbox" id="modal_descarte" class="flat">
+                Descarte
+              </label>
+            </div>
+          </div>
+
+          <div class="col-md-12 col-sm-12" id="modal_motivo_baja_box" style="display:none;">
+            <div class="alert alert-warning">
+              Resultado RECHAZADO o Descarte activo: debe indicar el motivo de baja para sacar
+              la unidad de inventario disponible.
+            </div>
+
+            <div class="form-group">
+              <label>Motivo de Baja</label>
+              <select id="modal_motivo_baja" class="form-control">
+                <option value="">-- Seleccione --</option>
+                {% for m in motivos_baja %}
+                  <option value="{{ m.id }}">{{ m.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+        <button type="button" id="btn_guardar_bolsa_modal" class="btn btn-success">
+          <i class="fa fa-save"></i>
+          Guardar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL RECHAZAR BOLSA ===================== -->
+<div class="modal fade" id="modalRechazarBolsa" tabindex="-1" role="dialog" aria-labelledby="modalRechazarBolsaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="modalRechazarBolsaLabel">Rechazar Hemocomponente</h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          Va a rechazar la bolsa <strong id="rechazar_codigo_hijo"></strong>. Este rechazo afecta
+          únicamente al hemocomponente: no bloquea al donante ni a la donación.
+        </p>
+
+        <div id="rechazar_bolsa_error"></div>
+
+        <input type="hidden" id="rechazar_bolsa_id" value="">
+
+        <div class="form-group">
+          <label>Motivo de Baja</label>
+          <select id="rechazar_motivo_baja" class="form-control">
+            <option value="">-- Seleccione --</option>
+            {% for m in motivos_baja %}
+              <option value="{{ m.id }}">{{ m.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Observación</label>
+          <textarea id="rechazar_observacion" class="form-control" rows="3"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+        <button type="button" id="btn_confirmar_rechazar_bolsa" class="btn btn-danger">
+          <i class="fa fa-ban"></i>
+          Confirmar Rechazo
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<form id="form_csrf_editar">{% csrf_token %}</form>
+
+{% endblock %}
+
+{% block extra_js %}
+{{ bolsas_json|json_script:"bolsas-editar-data" }}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+
+  let variantesPorTipo = JSON.parse(document.getElementById("variantes-data").textContent);
+  let csrfToken = $("#form_csrf_editar input[name='csrfmiddlewaretoken']").val();
+  let codigoPadreId = {{ codigo_padre.id }};
+  let grupoSanguineoId = {{ grupo_sanguineo.id|default:"null" }};
+  let produccionId = {{ produccion.id }};
+
+  let codigoHijoActual = null;
+  let codigoHijoDisponibleEnSistema = false;
+  let horaVencimientoEditadaManualmente = false;
+
+  function escapeHtml(texto) {
+    return $("<div>").text(texto == null ? "" : texto).html();
+  }
+
+  function actualizarVariantesModal(tipoId, varianteSeleccionada) {
+    let variantes = variantesPorTipo[tipoId] || [];
+    let $select = $("#modal_variante");
+    $select.html('<option value="">-- Seleccione --</option>');
+
+    variantes.forEach(function(v) {
+      let seleccionado = (varianteSeleccionada && String(varianteSeleccionada) === String(v.id)) ? "selected" : "";
+      $select.append(
+        `<option value="${v.id}" data-descripcion="${escapeHtml(v.descripcion)}" ${seleccionado}>${escapeHtml(v.sufijo)}</option>`
+      );
+    });
+  }
+
+  function calcularFechaVencimientoModal() {
+    let fechaFrac = $("#modal_fecha_fraccionamiento").val();
+    let dias = parseInt($("#modal_dias_vencimiento").val());
+
+    if (!fechaFrac || !dias) {
+      return;
+    }
+
+    let fecha = new Date(fechaFrac + "T00:00:00");
+    fecha.setDate(fecha.getDate() + dias);
+
+    let anio = fecha.getFullYear();
+    let mes = String(fecha.getMonth() + 1).padStart(2, "0");
+    let dia = String(fecha.getDate()).padStart(2, "0");
+
+    $("#modal_fecha_vencimiento").val(`${anio}-${mes}-${dia}`);
+  }
+
+  function actualizarCodigoHijoPreviewModal() {
+    let varianteId = $("#modal_variante").val();
+
+    codigoHijoActual = null;
+    codigoHijoDisponibleEnSistema = false;
+    $("#modal_codigo_hijo_preview").val("");
+    $("#modal_codigo_hijo_estado").html("");
+
+    if (!varianteId) {
+      return;
+    }
+
+    $.ajax({
+      url: "{% url 'produccion:fraccionamiento_verificar_codigo_hijo' %}",
+      data: { codigo_padre_id: codigoPadreId, variante_id: varianteId },
+      success: function(data) {
+        if (!data.ok) {
+          $("#modal_codigo_hijo_estado").html(`<span class="text-danger">${escapeHtml(data.error)}</span>`);
+          return;
+        }
+
+        codigoHijoActual = data.codigo_hijo;
+        codigoHijoDisponibleEnSistema = data.disponible;
+        $("#modal_codigo_hijo_preview").val(data.codigo_hijo);
+
+        let idBolsaActual = $("#modal_bolsa_id").val();
+
+        if (!data.disponible && data.codigo_hijo !== $("#modal_codigo_hijo_preview").data("codigo-original")) {
+          $("#modal_codigo_hijo_estado").html('<span class="badge badge-danger">Ya existe en el sistema</span>');
+        } else {
+          $("#modal_codigo_hijo_estado").html('<span class="badge badge-success">Disponible</span>');
+        }
+      }
+    });
+  }
+
+  function actualizarVisibilidadMotivoBaja() {
+    let resultado = $("#modal_resultado").val();
+    let descarte = $("#modal_descarte").is(":checked");
+
+    if (resultado === "RECHAZADO" || descarte) {
+      $("#modal_motivo_baja_box").show();
+    } else {
+      $("#modal_motivo_baja_box").hide();
+    }
+  }
+
+  $("#modal_tipo_hemocomponente").on("change", function() {
+    actualizarVariantesModal($(this).val(), null);
+    $("#modal_codigo_hijo_preview").val("");
+    $("#modal_codigo_hijo_estado").html("");
+
+    let dias = $(this).find(":selected").data("vence");
+    if (dias) {
+      $("#modal_dias_vencimiento").val(dias);
+      calcularFechaVencimientoModal();
+    }
+  });
+
+  $("#modal_variante").on("change", actualizarCodigoHijoPreviewModal);
+
+  $("#modal_volumen").on("change", function() {
+    if ($(this).val() === "__nuevo__") {
+      $("#modal_volumen_nuevo_box").show();
+    } else {
+      $("#modal_volumen_nuevo_box").hide();
+    }
+  });
+
+  $("#modal_fecha_fraccionamiento, #modal_dias_vencimiento").on("change", calcularFechaVencimientoModal);
+
+  $(document).on("click", ".btn-dias-rapido-modal", function() {
+    $("#modal_dias_vencimiento").val($(this).data("dias"));
+    calcularFechaVencimientoModal();
+  });
+
+  $("#modal_hora_vencimiento").on("input", function() {
+    horaVencimientoEditadaManualmente = true;
+  });
+
+  $("#modal_hora_fraccionamiento").on("change", function() {
+    if (!horaVencimientoEditadaManualmente) {
+      $("#modal_hora_vencimiento").val($(this).val());
+    }
+  });
+
+  $("#modal_resultado, #modal_descarte").on("change", actualizarVisibilidadMotivoBaja);
+
+  function limpiarModalBolsa() {
+    $("#modal_bolsa_id").val("");
+    $("#modal_bolsa_error").html("");
+    $("#modal_tipo_hemocomponente").val("").trigger("change");
+    $("#modal_volumen").val("").trigger("change");
+    $("#modal_volumen_nuevo_cantidad").val("");
+    $("#modal_volumen_nuevo_unidad").val("ml");
+    $("#modal_fecha_fraccionamiento").val("");
+    $("#modal_hora_fraccionamiento").val("");
+    $("#modal_dias_vencimiento").val("");
+    $("#modal_fecha_vencimiento").val("");
+    $("#modal_hora_vencimiento").val("");
+    horaVencimientoEditadaManualmente = false;
+    $("#modal_resultado").val("CONCLUIDO");
+    $("#modal_descarte").prop("checked", false);
+    actualizarVisibilidadMotivoBaja();
+    codigoHijoActual = null;
+    codigoHijoDisponibleEnSistema = false;
+  }
+
+  $("#btn_abrir_agregar").on("click", function() {
+    limpiarModalBolsa();
+    $("#modalBolsaLabel").text("Agregar Bolsa Hija");
+    $("#modal_fecha_fraccionamiento").val(new Date().toISOString().slice(0, 10));
+    $("#modalBolsa").modal("show");
+  });
+
+  $(document).on("click", ".btn-editar-bolsa", function() {
+    let id = $(this).data("id");
+
+    limpiarModalBolsa();
+    $("#modalBolsaLabel").text("Editar Bolsa Hija");
+    $("#modal_bolsa_id").val(id);
+
+    // Los datos de la bolsa ya están disponibles en window.bolsasData
+    // (cargados al inicio de la página); se toman directamente sin
+    // otra petición.
+    let datos = window.bolsasData ? window.bolsasData[id] : null;
+
+    if (datos) {
+      $("#modal_tipo_hemocomponente").val(datos.tipo_hemocomponente_id).trigger("change");
+      setTimeout(function() {
+        $("#modal_variante").val(datos.variante_id).trigger("change");
+      }, 50);
+
+      if (datos.volumen_id) {
+        $("#modal_volumen").val(datos.volumen_id).trigger("change");
+      }
+
+      $("#modal_fecha_fraccionamiento").val(datos.fecha_fraccionamiento);
+      $("#modal_hora_fraccionamiento").val(datos.hora_fraccionamiento);
+      $("#modal_dias_vencimiento").val(datos.dias_vencimiento);
+      $("#modal_fecha_vencimiento").val(datos.fecha_vencimiento);
+      $("#modal_hora_vencimiento").val(datos.hora_vencimiento);
+      horaVencimientoEditadaManualmente = true;
+      $("#modal_resultado").val(datos.resultado);
+      $("#modal_descarte").prop("checked", datos.descarte);
+      actualizarVisibilidadMotivoBaja();
+    }
+
+    $("#modalBolsa").modal("show");
+  });
+
+  $("#btn_guardar_bolsa_modal").on("click", function() {
+    let bolsaId = $("#modal_bolsa_id").val();
+    let esEdicion = !!bolsaId;
+
+    let volumenSeleccion = $("#modal_volumen").val();
+    let volumenId = volumenSeleccion === "__nuevo__" ? "" : volumenSeleccion;
+    let volumenNuevo = null;
+
+    if (volumenSeleccion === "__nuevo__") {
+      let cantidad = $("#modal_volumen_nuevo_cantidad").val();
+      let unidad = $("#modal_volumen_nuevo_unidad").val().trim() || "ml";
+
+      if (!cantidad) {
+        $("#modal_bolsa_error").html('<div class="alert alert-danger">Ingrese la cantidad del nuevo volumen.</div>');
+        return;
+      }
+
+      volumenNuevo = JSON.stringify({ cantidad: cantidad, unidad: unidad });
+    }
+
+    if (!esEdicion && !$("#modal_variante").val()) {
+      $("#modal_bolsa_error").html('<div class="alert alert-danger">Debe seleccionar la variante de hemocomponente.</div>');
+      return;
+    }
+
+    let resultado = $("#modal_resultado").val();
+    let descarte = $("#modal_descarte").is(":checked");
+    let necesitaMotivo = (resultado === "RECHAZADO" || descarte);
+
+    if (necesitaMotivo && !$("#modal_motivo_baja").val()) {
+      $("#modal_bolsa_error").html('<div class="alert alert-danger">Debe seleccionar el motivo de baja.</div>');
+      return;
+    }
+
+    let datosPost = {
+      csrfmiddlewaretoken: csrfToken,
+      variante_hemocomponente_id: $("#modal_variante").val(),
+      grupo_sanguineo_id: grupoSanguineoId,
+      volumen_id: volumenId,
+      volumen_nuevo: volumenNuevo,
+      fecha_fraccionamiento: $("#modal_fecha_fraccionamiento").val(),
+      hora_fraccionamiento: $("#modal_hora_fraccionamiento").val(),
+      dias_vencimiento: $("#modal_dias_vencimiento").val(),
+      fecha_vencimiento: $("#modal_fecha_vencimiento").val(),
+      hora_vencimiento: $("#modal_hora_vencimiento").val(),
+      resultado: resultado,
+      descarte: descarte,
+      motivo_baja_id: $("#modal_motivo_baja").val(),
+      observacion_rechazo: "Rechazado/descartado desde edición de Producción."
+    };
+
+    let url = esEdicion
+      ? "/produccion/fraccionamiento/bolsa/" + bolsaId + "/editar/ajax/"
+      : "{% url 'produccion:bolsa_hija_agregar_ajax' produccion.id %}";
+
+    $.ajax({
+      url: url,
+      method: "POST",
+      data: datosPost,
+      success: function(data) {
+        if (!data.ok) {
+          $("#modal_bolsa_error").html(`<div class="alert alert-danger">${escapeHtml(data.error)}</div>`);
+          return;
+        }
+
+        $("#modalBolsa").modal("hide");
+        window.location.reload();
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo guardar la bolsa.";
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+        $("#modal_bolsa_error").html(`<div class="alert alert-danger">${escapeHtml(mensaje)}</div>`);
+      }
+    });
+  });
+
+  $(document).on("click", ".btn-rechazar-bolsa", function() {
+    $("#rechazar_bolsa_id").val($(this).data("id"));
+    $("#rechazar_codigo_hijo").text($(this).data("codigo"));
+    $("#rechazar_motivo_baja").val("");
+    $("#rechazar_observacion").val("");
+    $("#rechazar_bolsa_error").html("");
+    $("#modalRechazarBolsa").modal("show");
+  });
+
+  $("#btn_confirmar_rechazar_bolsa").on("click", function() {
+    let bolsaId = $("#rechazar_bolsa_id").val();
+    let motivoId = $("#rechazar_motivo_baja").val();
+
+    if (!motivoId) {
+      $("#rechazar_bolsa_error").html('<div class="alert alert-danger">Debe seleccionar el motivo de baja.</div>');
+      return;
+    }
+
+    $.ajax({
+      url: "/produccion/fraccionamiento/bolsa/" + bolsaId + "/rechazar/ajax/",
+      method: "POST",
+      data: {
+        csrfmiddlewaretoken: csrfToken,
+        motivo_baja_id: motivoId,
+        observacion: $("#rechazar_observacion").val()
+      },
+      success: function(data) {
+        if (!data.ok) {
+          $("#rechazar_bolsa_error").html(`<div class="alert alert-danger">${escapeHtml(data.error)}</div>`);
+          return;
+        }
+
+        $("#modalRechazarBolsa").modal("hide");
+        window.location.reload();
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo rechazar la bolsa.";
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+        $("#rechazar_bolsa_error").html(`<div class="alert alert-danger">${escapeHtml(mensaje)}</div>`);
+      }
+    });
+  });
+
+  $(document).on("click", ".btn-eliminar-bolsa", function() {
+    let id = $(this).data("id");
+    let codigo = $(this).data("codigo");
+
+    if (!confirm(`¿Confirma eliminar la bolsa ${codigo}? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+
+    $.ajax({
+      url: "/produccion/fraccionamiento/bolsa/" + id + "/eliminar/ajax/",
+      method: "POST",
+      data: { csrfmiddlewaretoken: csrfToken },
+      success: function(data) {
+        if (data.ok) {
+          $("#fila_bolsa_" + id).remove();
+        } else {
+          alert(data.error);
+        }
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo eliminar la bolsa.";
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+        alert(mensaje);
+      }
+    });
+  });
+
+  $(".select2").select2({
+    width: "100%",
+    placeholder: "Escriba para buscar...",
+    allowClear: true
+  });
+
+  window.bolsasData = JSON.parse(document.getElementById("bolsas-editar-data").textContent).reduce(function(acc, b) {
+    acc[b.id] = b;
+    return acc;
+  }, {});
+
+});
+</script>
+{% endblock %}

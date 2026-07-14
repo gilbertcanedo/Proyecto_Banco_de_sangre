@@ -1,0 +1,188 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .estado-tarjeta {
+    display: block;
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    color: #fff;
+    text-decoration: none;
+    transition: transform .1s;
+  }
+  .estado-tarjeta:hover {
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-2px);
+  }
+  .estado-tarjeta .numero {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .estado-tarjeta .etiqueta {
+    font-size: 13px;
+    text-transform: uppercase;
+    opacity: .9;
+  }
+
+  .tabla-cruzada th, .tabla-cruzada td {
+    text-align: center;
+    vertical-align: middle !important;
+  }
+  .tabla-cruzada td.tipo-nombre, .tabla-cruzada th.tipo-nombre {
+    text-align: left;
+  }
+  .celda-cero {
+    background: #fdecea;
+    color: #dc3545;
+    font-weight: 600;
+  }
+
+  .alerta-venc-item {
+    border-left: 4px solid #ccc;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    background: #f8f9fa;
+    border-radius: 0 6px 6px 0;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-dashboard"></i> Dashboard de Inventario</h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        {# ── Tarjetas de resumen por estado ── #}
+        <div class="row">
+          {% for tarjeta in tarjetas %}
+            <div class="col-lg-3 col-md-6 col-sm-12">
+              <a href="{% url 'inventario:inventario_stock_listar' %}?estado={{ tarjeta.id }}"
+                 class="estado-tarjeta" style="background-color:{{ tarjeta.color }};">
+                <span class="etiqueta">{{ tarjeta.nombre }}</span>
+                <div class="numero">{{ tarjeta.total }}</div>
+              </a>
+            </div>
+          {% empty %}
+            <div class="col-md-12">
+              <div class="alert alert-info">No hay unidades registradas en el inventario todavía.</div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="banco-actions">
+          {% if request.user.is_staff %}
+            <form method="post" action="{% url 'inventario:inventario_ejecutar_resumen' %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary">
+                <i class="fa fa-refresh"></i> Actualizar resumen diario
+              </button>
+            </form>
+          {% endif %}
+          <a href="{% url 'inventario:inventario_resumen_historico' %}" class="btn btn-secondary">
+            <i class="fa fa-line-chart"></i> Ver Resumen Histórico
+          </a>
+          <a href="{% url 'inventario:inventario_stock_listar' %}" class="btn btn-secondary">
+            <i class="fa fa-list"></i> Ver Stock Completo
+          </a>
+        </div>
+
+        <div class="divider-seccion" style="border-top:2px solid #e0e0e0; margin:24px 0 18px;"></div>
+
+        {# ── Tabla cruzada hemocomponente x grupo sanguíneo ── #}
+        <h4><i class="fa fa-table"></i> Stock EN ALMACEN por Hemocomponente y Grupo Sanguíneo</h4>
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped tabla-cruzada">
+            <thead>
+              <tr class="bg-primary text-white">
+                <th class="tipo-nombre">Hemocomponente</th>
+                {% for grupo in grupos %}
+                  <th>{{ grupo }}</th>
+                {% endfor %}
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for fila in filas_tabla %}
+                <tr>
+                  <td class="tipo-nombre"><strong>{{ fila.tipo.codigo }}</strong> — {{ fila.tipo.descripcion|default:"" }}</td>
+                  {% for cantidad in fila.celdas %}
+                    <td {% if cantidad == 0 %}class="celda-cero"{% endif %}>{{ cantidad }}</td>
+                  {% endfor %}
+                  <td><strong>{{ fila.total_fila }}</strong></td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="{{ grupos|length|add:2 }}" class="text-center text-muted">
+                    No hay tipos de hemocomponente registrados en el catálogo.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+            {% if filas_tabla %}
+              <tfoot>
+                <tr class="bg-light">
+                  <td class="tipo-nombre"><strong>Total</strong></td>
+                  {% for total_col in totales_columna %}
+                    <td><strong>{{ total_col }}</strong></td>
+                  {% endfor %}
+                  <td><strong>{{ total_general }}</strong></td>
+                </tr>
+              </tfoot>
+            {% endif %}
+          </table>
+        </div>
+
+        <div class="divider-seccion" style="border-top:2px solid #e0e0e0; margin:24px 0 18px;"></div>
+
+        {# ── Alertas de vencimiento próximo ── #}
+        <h4><i class="fa fa-exclamation-triangle"></i> Vencimiento Próximo (siguientes 3 días)</h4>
+
+        {% if alertas %}
+          {% for alerta in alertas %}
+            <div class="alerta-venc-item" style="border-left-color:{{ alerta.color }};">
+              <span class="badge" style="background-color:{{ alerta.color }}; color:#fff;">
+                {% if alerta.dias_restantes == 0 %}VENCE HOY
+                {% elif alerta.dias_restantes == 1 %}VENCE MAÑANA
+                {% else %}{{ alerta.dias_restantes }} DÍAS{% endif %}
+              </span>
+              <strong>{{ alerta.codigo }}</strong>
+              — {{ alerta.hemocomponente|default:"-" }}
+              — Grupo {{ alerta.grupo|default:"-" }}
+              — Vence: {{ alerta.fecha_vencimiento|date:"d/m/Y" }}
+            </div>
+          {% endfor %}
+          <div class="banco-actions">
+            <a href="{% url 'inventario:inventario_vencidas_listar' %}?dias=3" class="btn btn-warning btn-sm">
+              <i class="fa fa-eye"></i> Ver todas las próximas a vencer
+            </a>
+          </div>
+        {% else %}
+          <div class="alert alert-success">
+            <i class="fa fa-check-circle"></i> No hay unidades EN ALMACEN próximas a vencer en los siguientes 3 días.
+          </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

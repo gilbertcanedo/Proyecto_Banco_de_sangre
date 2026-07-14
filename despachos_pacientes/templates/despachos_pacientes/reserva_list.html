@@ -1,0 +1,86 @@
+{% extends 'panel/layouts/listado.html' %}
+
+{% block icono_listado %}fa fa-bookmark{% endblock %}
+{% block titulo_listado %}Historial de Reservas{% endblock %}
+
+{% block acciones_listado %}
+<a href="{% url 'despachos_pacientes:reserva_panel' %}" class="btn btn-warning">
+  <i class="fa fa-bookmark"></i> Nueva Reserva
+</a>
+<a href="{% url 'despachos_pacientes:entrega_paciente_panel' %}" class="btn btn-secondary">
+  <i class="fa fa-home"></i> Panel
+</a>
+{% endblock %}
+
+{% block tabla_listado %}
+<div class="table-responsive">
+  <table class="table table-bordered table-striped" id="tabla-reservas">
+    <thead>
+      <tr class="bg-primary text-white">
+        <th>Código Unidad</th>
+        <th>Tipo</th>
+        <th>Paciente</th>
+        <th>Documento</th>
+        <th>Motivo</th>
+        <th>Fecha Reserva</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in reservas %}
+      {% with anulacion=r.anulaciones.first %}
+      <tr {% if anulacion %}class="text-muted"{% endif %}>
+        <td>
+          {% if r.bolsa_hija_fk %}<code>{{ r.bolsa_hija_fk.codigo_hijo }}</code>
+          {% elif r.inventario_pediatrico_fk %}<code>{{ r.inventario_pediatrico_fk.codigo_barras_pediatrico }}</code>
+          {% elif r.inventario_lavado_fk %}<code>{{ r.inventario_lavado_fk.codigo_barras_lavado }}</code>
+          {% elif r.inventario_str_fk %}<code>{{ r.inventario_str_fk.codigo_barras_str }}</code>
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if r.bolsa_hija_fk %}Bolsa Hija
+          {% elif r.inventario_pediatrico_fk %}Pediátrico
+          {% elif r.inventario_lavado_fk %}Lavado
+          {% elif r.inventario_str_fk %}STR
+          {% else %}—{% endif %}
+        </td>
+        <td>{{ r.nombre_paciente }}</td>
+        <td>{{ r.documento_paciente|default:"—" }}</td>
+        <td>{{ r.observacion|default:"—"|truncatechars:60 }}</td>
+        <td>{{ r.fecha_reserva|date:"d/m/Y H:i" }}</td>
+        <td>
+          {% if anulacion %}
+            <span class="badge badge-danger">ANULADA</span>
+            <br><small class="text-muted">{{ anulacion.motivo_anulacion|truncatechars:40 }}</small>
+          {% else %}
+            <span class="badge badge-success">ACTIVA</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endwith %}
+      {% empty %}
+      <tr>
+        <td colspan="7" class="text-center text-muted">No hay reservas registradas.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+  $('#tabla-reservas').DataTable({
+    pageLength: 25,
+    order: [[5, 'desc']],
+    language: {
+      search: "Buscar:", lengthMenu: "Mostrar _MENU_ registros",
+      info: "Mostrando _START_ a _END_ de _TOTAL_",
+      paginate: { next: "Siguiente", previous: "Anterior" },
+      zeroRecords: "No se encontraron registros"
+    }
+  });
+});
+</script>
+{% endblock %}

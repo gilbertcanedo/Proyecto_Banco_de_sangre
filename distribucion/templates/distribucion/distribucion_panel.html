@@ -1,0 +1,128 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2><i class="fa fa-truck"></i> Distribución de Hemocomponentes</h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm float-right" onclick="window.location.reload();">
+          <i class="fa fa-sync-alt"></i> Actualizar
+        </button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="row">
+
+          {# ── Acciones rápidas ── #}
+          <div class="col-md-4 col-sm-12">
+            <div class="x_panel" style="border-left:4px solid #26B99A;">
+              <div class="x_title">
+                <h5><i class="fa fa-plus-circle text-success"></i> Nueva Distribución</h5>
+                <div class="clearfix"></div>
+              </div>
+              <div class="x_content">
+                <p class="text-muted" style="font-size:13px;">
+                  Registre una nueva solicitud de distribución de hemocomponentes
+                  a una unidad transfusional.
+                </p>
+                <a href="{% url 'distribucion:distribucion_crear' %}"
+                   class="btn btn-success btn-block">
+                  <i class="fa fa-plus"></i> Crear Nueva Distribución
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4 col-sm-12">
+            <div class="x_panel" style="border-left:4px solid #4a6fa5;">
+              <div class="x_title">
+                <h5><i class="fa fa-list text-primary"></i> Listado</h5>
+                <div class="clearfix"></div>
+              </div>
+              <div class="x_content">
+                <p class="text-muted" style="font-size:13px;">
+                  Consulte y gestione todas las distribuciones registradas,
+                  filtrando por fecha o unidad transfusional.
+                </p>
+                <a href="{% url 'distribucion:distribucion_listar' %}"
+                   class="btn btn-primary btn-block">
+                  <i class="fa fa-list"></i> Ver Todas las Distribuciones
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4 col-sm-12">
+            <div class="x_panel" style="border-left:4px solid #e8a000;">
+              <div class="x_title">
+                <h5><i class="fa fa-info-circle text-warning"></i> Flujo de Trabajo</h5>
+                <div class="clearfix"></div>
+              </div>
+              <div class="x_content" style="font-size:12px;">
+                <ol class="pl-3">
+                  <li>Crear distribución (cabecera con N° solicitud y unidad)</li>
+                  <li>Agregar productos requeridos (tipo + grupo + cantidad)</li>
+                  <li>Escanear unidades físicas por código de barras</li>
+                  <li>Seleccionar tarifa y confirmar cada escaneo</li>
+                  <li>Generar comprobante PDF</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {# ── Últimas distribuciones ── #}
+        {% if ultimas %}
+        <div class="row mt-3">
+          <div class="col-md-12">
+            <h5><i class="fa fa-clock-o"></i> Últimas Distribuciones</h5>
+            <div class="table-responsive">
+              <table class="table table-bordered table-striped table-sm">
+                <thead>
+                  <tr class="bg-primary text-white">
+                    <th>N° Solicitud</th>
+                    <th>Unidad Transfusional</th>
+                    <th>Fecha Entrega</th>
+                    <th>Tipo Cambio</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for d in ultimas %}
+                  <tr>
+                    <td><strong>{{ d.numero_solicitud }}</strong></td>
+                    <td>{{ d.unidad_transfusional_fk }}</td>
+                    <td>{{ d.fecha_entrega|date:"d/m/Y" }}</td>
+                    <td>{{ d.tipo_cambio|default:"-" }}</td>
+                    <td>
+                      <a href="{% url 'distribucion:distribucion_detalle' d.pk %}"
+                         class="btn btn-info btn-xs">
+                        <i class="fa fa-eye"></i> Detalle
+                      </a>
+                      <a href="{% url 'distribucion:distribucion_pdf' d.pk %}"
+                         target="_blank"
+                         class="btn btn-danger btn-xs">
+                        <i class="fa fa-file-pdf-o"></i> PDF
+                      </a>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

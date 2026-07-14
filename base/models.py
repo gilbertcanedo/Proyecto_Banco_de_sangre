@@ -40,7 +40,7 @@ class GrupoABO(models.Model):
 
 
 class FactorRH(models.Model):
-    simbolo = models.CharField(max_length=1, unique=True)
+    simbolo = models.CharField(max_length=5, unique=True)
     descripcion = models.CharField(max_length=10, unique=True)
 
     class Meta:
@@ -218,6 +218,17 @@ class RangosReferenciales(models.Model):
         verbose_name_plural = 'Rangos Referenciales'
 
 class FlujoEtapa(models.Model):
+
+    CONDICION_SIEMPRE = 'SIEMPRE'
+    CONDICION_CON_PRE_SEROLOGIA = 'SOLO_CON_PRE_SEROLOGIA'
+    CONDICION_SIN_PRE_SEROLOGIA = 'SOLO_SIN_PRE_SEROLOGIA'
+
+    CONDICION_CHOICES = [
+        (CONDICION_SIEMPRE,            'Siempre (sin condición)'),
+        (CONDICION_CON_PRE_SEROLOGIA,  'Solo cuando Pre-Serología = Sí'),
+        (CONDICION_SIN_PRE_SEROLOGIA,  'Solo cuando Pre-Serología = No'),
+    ]
+
     etapa_origen_fk = models.ForeignKey(
         'base.Etapa',
         on_delete=models.PROTECT,
@@ -228,6 +239,14 @@ class FlujoEtapa(models.Model):
         'base.Etapa',
         on_delete=models.PROTECT,
         related_name='flujos_destino'
+    )
+
+    condicion = models.CharField(
+        max_length=30,
+        choices=CONDICION_CHOICES,
+        default=CONDICION_SIEMPRE,
+        verbose_name='Condición de activación',
+        help_text='Define cuándo se habilita esta transición según el tipo de donación.',
     )
 
     activo = models.BooleanField(default=True)

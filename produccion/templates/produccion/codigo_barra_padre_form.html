@@ -2,16 +2,9 @@
 {% load static %}
 
 {% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  .barcode-preview-box {
-    border: 1px solid #d9dee4;
-    border-radius: 8px;
-    padding: 20px;
-    background: #f8fff9;
-    text-align: center;
-    margin-top: 20px;
-  }
-
   .print-preview {
     max-height: 430px;
     overflow-y: auto;
@@ -19,6 +12,7 @@
     border: 1px solid #d9dee4;
     border-radius: 8px;
     padding: 15px;
+    margin-top: 16px;
   }
 
   .print-sheet {
@@ -42,20 +36,16 @@
     background: white;
     box-sizing: border-box;
     flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
   }
 
-  .barcode-text {
-    font-weight: bold;
-    margin-bottom: 3px;
-    word-break: break-all;
-    line-height: 1.1;
-  }
-
-  @media (max-width: 768px) {
-    .btn {
-      width: 100%;
-      margin-bottom: 8px;
-    }
+  .barcode-label svg {
+    display: block;
+    width: 100% !important;
+    height: auto !important;
   }
 
   @media print {
@@ -66,25 +56,16 @@
       padding: 0 !important;
       overflow: hidden !important;
     }
-
-    body * {
-      visibility: hidden;
-    }
-
+    body * { visibility: hidden; }
     #area_impresion,
-    #area_impresion * {
-      visibility: visible;
-    }
-
+    #area_impresion * { visibility: visible; }
     #area_impresion {
       position: fixed;
-      left: 0;
-      top: 0;
+      left: 0; top: 0;
       margin: 0 !important;
       padding: 0 !important;
       width: 100%;
     }
-
     .print-sheet {
       border: none !important;
       margin: 0 !important;
@@ -93,7 +74,6 @@
       page-break-after: auto !important;
       break-after: auto !important;
     }
-
     .barcode-label {
       page-break-inside: avoid !important;
       break-inside: avoid !important;
@@ -108,11 +88,17 @@
   <div class="col-md-12 col-sm-12">
     <div class="x_panel">
 
-      <div class="x_title">
-        <h2>
-          <i class="fa fa-barcode"></i>
-          Registro de Código de Barra Padre
-        </h2>
+      <div class="x_title" style="border-bottom:none; padding-bottom:0;">
+        <div class="fp-hero">
+          <div class="fp-hero-left">
+            <div class="fp-hero-icon"><i class="fa fa-barcode"></i></div>
+            <div class="fp-hero-text">
+              <p class="fp-hero-title">Registro de Código de Barra Padre</p>
+              <p class="fp-hero-sub">Asigne el código de trazabilidad principal a la bolsa de sangre</p>
+            </div>
+          </div>
+          <span class="fp-hero-badge">Módulo Producción</span>
+        </div>
         <div class="clearfix"></div>
       </div>
 
@@ -120,161 +106,163 @@
 
         {% include "panel/componentes/mensajes.html" %}
 
-        <div class="alert alert-info">
-          <strong>Donación:</strong> {{ donacion.id }} <br>
-          <strong>Donante:</strong> {{ donacion.donante_fk }}
+        <!-- Card de contexto: datos de la donación -->
+        <div class="fp-context-card">
+          <div class="fp-context-avatar">
+            {{ donacion.donante_fk.nombre|slice:":1" }}{{ donacion.donante_fk.apellido_paterno|slice:":1" }}
+          </div>
+          <div class="fp-context-text">
+            <div class="fp-context-name">{{ donacion.donante_fk }}</div>
+            <div class="fp-context-meta">
+              <i class="fa fa-calendar"></i> Donación registrada &nbsp;&bull;&nbsp;
+              <i class="fa fa-hospital-o"></i> {{ donacion.centro_donacion_fk }}
+            </div>
+          </div>
+          <div class="fp-context-badge">
+            <i class="fa fa-tint"></i> Donación #{{ donacion.id }}
+          </div>
         </div>
 
         <div class="row">
 
+          <!-- Columna izquierda: formulario del código -->
           <div class="col-lg-5 col-md-12 col-sm-12">
-            <div class="x_panel">
-              <div class="x_title">
-                <h2><i class="fa fa-barcode"></i> Código de Barra Padre</h2>
-                <div class="clearfix"></div>
+            <div class="fp-card">
+              <div class="fp-card-header">
+                <div class="fp-icon-chip"><i class="fa fa-barcode"></i></div>
+                <div class="fp-card-header-text">
+                  <span class="fp-card-title">Código de Barra Padre</span>
+                  <span class="fp-card-subtitle">Escanee, escriba o genere el código</span>
+                </div>
               </div>
-
-              <div class="x_content">
-                <form method="post" class="form-horizontal form-label-left">
+              <div class="fp-card-body">
+                <form method="post">
                   {% csrf_token %}
 
-                  <div class="form-group">
-                    <label>Código de Barra Padre (*)</label>
-                    <div class="input-group">
-                      {{ form.codigo }}
-
-                      <div class="input-group-append">
-                        <button type="button" id="btn_generar_codigo_barra" class="btn btn-primary">
-                          <i class="fa fa-barcode"></i>
-                          Generar
-                        </button>
-                      </div>
+                  <label class="fp-label">Código de Barra Padre (*)</label>
+                  <div class="input-group" style="margin-bottom:6px;">
+                    {{ form.codigo }}
+                    <div class="input-group-append">
+                      <button type="button" id="btn_generar_codigo_barra" class="btn fp-btn-generate">
+                        <i class="fa fa-barcode"></i> Generar
+                      </button>
                     </div>
+                  </div>
+                  <small class="form-text text-muted" style="margin-bottom:0; font-family:'Inter',sans-serif;">
+                    Puede escanear con pistola, escribir manualmente o generar desde el sistema.
+                  </small>
 
-                    <small class="form-text text-muted">
-                      Puede escanear con pistola, escribir manualmente o generar desde el sistema.
-                    </small>
+                  <!-- Marco de vista previa del código -->
+                  <div class="fp-barcode-frame" id="barcode_frame">
+                    <div class="fp-barcode-empty" id="barcode_empty_state">
+                      <i class="fa fa-barcode"></i>
+                      <span>Escanee o genere para previsualizar</span>
+                    </div>
+                    <svg id="barcode_preview" style="max-width:100%;height:auto;display:none;"></svg>
                   </div>
 
-                  <div class="barcode-preview-box">
-                    <h4>Vista previa del código</h4>
-                    <svg id="barcode_preview"></svg>
-                    <div id="texto_preview" class="barcode-text"></div>
+                  <div class="fp-action-bar banco-form-actions" style="margin-top:20px;">
+                    <button type="submit" class="fp-btn-primary">
+                      <i class="fa fa-save"></i> Registrar Código
+                    </button>
+                    <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="fp-btn-ghost">
+                      <i class="fa fa-arrow-left"></i> Volver
+                    </a>
                   </div>
-
-                  <br>
-
-                  <button type="submit" class="btn btn-success">
-                    <i class="fa fa-save"></i>
-                    Registrar Código
-                  </button>
-
-                  <a href="{% url 'procesos:donacion_dashboard' donacion.id %}" class="btn btn-secondary">
-                    <i class="fa fa-arrow-left"></i>
-                    Volver
-                  </a>
                 </form>
               </div>
             </div>
           </div>
 
+          <!-- Columna derecha: panel de impresión -->
           <div class="col-lg-7 col-md-12 col-sm-12">
-            <div class="x_panel">
-              <div class="x_title">
-                <h2><i class="fa fa-print"></i> Imprimir Etiquetas</h2>
-                <div class="clearfix"></div>
+            <div class="fp-card">
+              <div class="fp-card-header">
+                <div class="fp-icon-chip"><i class="fa fa-print"></i></div>
+                <div class="fp-card-header-text">
+                  <span class="fp-card-title">Imprimir Etiquetas</span>
+                  <span class="fp-card-subtitle">Configuración de impresión</span>
+                </div>
               </div>
-
-              <div class="x_content">
+              <div class="fp-card-body">
 
                 <div class="row">
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Cantidad</label>
+                      <label class="fp-label">Cantidad</label>
                       <input type="number" id="cantidad_etiquetas" class="form-control" value="1" min="1" max="300">
                     </div>
                   </div>
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Ancho hoja (mm)</label>
+                      <label class="fp-label">Ancho hoja (mm)</label>
                       <input type="number" id="hoja_ancho_mm" class="form-control" value="80" min="20" max="300">
                     </div>
                   </div>
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Alto hoja (mm)</label>
+                      <label class="fp-label">Alto hoja (mm)</label>
                       <input type="number" id="hoja_alto_mm" class="form-control" value="150" min="20" max="500">
                     </div>
                   </div>
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Ancho etiqueta (mm)</label>
+                      <label class="fp-label">Ancho etiqueta (mm)</label>
                       <input type="number" id="etiqueta_ancho_mm" class="form-control" value="65" min="10" max="250">
                     </div>
                   </div>
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Alto etiqueta (mm)</label>
+                      <label class="fp-label">Alto etiqueta (mm)</label>
                       <input type="number" id="etiqueta_alto_mm" class="form-control" value="22" min="10" max="120">
                     </div>
                   </div>
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Margen hoja (mm)</label>
+                      <label class="fp-label">Margen hoja (mm)</label>
                       <input type="number" id="margen_hoja_mm" class="form-control" value="4" min="0" max="30">
                     </div>
                   </div>
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Separación etiquetas (mm)</label>
+                      <label class="fp-label">Separación etiquetas (mm)</label>
                       <input type="number" id="separacion_mm" class="form-control" value="2" min="0" max="20">
                     </div>
                   </div>
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Ancho barra</label>
+                      <label class="fp-label">Ancho barra</label>
                       <input type="number" id="barra_width" class="form-control" value="2" min="1" max="5" step="0.1">
                     </div>
                   </div>
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Alto barra (px)</label>
+                      <label class="fp-label">Alto barra (px)</label>
                       <input type="number" id="barra_height" class="form-control" value="45" min="20" max="180">
                     </div>
                   </div>
-
                   <div class="col-md-4 col-sm-12">
                     <div class="form-group">
-                      <label>Tamaño texto (px)</label>
+                      <label class="fp-label">Tamaño texto (px)</label>
                       <input type="number" id="texto_font_size" class="form-control" value="12" min="8" max="36">
                     </div>
                   </div>
-
                 </div>
 
-                <button type="button" id="btn_generar_vista_impresion" class="btn btn-primary">
-                  <i class="fa fa-eye"></i>
-                  Generar Vista
-                </button>
+                <div class="banco-actions" style="margin-top:4px;">
+                  <button type="button" id="btn_generar_vista_impresion" class="btn fp-btn-generate" style="border-radius:8px; height:auto; padding:9px 20px;">
+                    <i class="fa fa-eye"></i> Generar Vista
+                  </button>
+                  <button type="button" id="btn_imprimir_etiquetas" class="fp-btn-primary" style="padding:9px 20px;">
+                    <i class="fa fa-print"></i> Imprimir
+                  </button>
+                </div>
 
-                <button type="button" id="btn_imprimir_etiquetas" class="btn btn-success">
-                  <i class="fa fa-print"></i>
-                  Imprimir
-                </button>
-
-                <br><br>
-
-                <div class="alert alert-warning">
-                  Configure el tamaño de hoja y etiqueta según su impresora. El sistema acomodará automáticamente varias etiquetas dentro de cada hoja.
+                <div class="fp-alert-amber" style="margin-top:16px;">
+                  <i class="fa fa-info-circle"></i>
+                  <span>Configure el tamaño de hoja y etiqueta según su impresora.
+                  Para imprimir varias etiquetas use el campo "Cantidad" del sistema.
+                  En la ventana de impresión deje siempre "Copias" en 1.</span>
                 </div>
 
                 <div class="print-preview">
@@ -305,11 +293,7 @@ $(document).ready(function() {
 
   function valorNumero(id, defecto) {
     let valor = parseFloat($(id).val());
-
-    if (isNaN(valor) || valor <= 0) {
-      return defecto;
-    }
-
+    if (isNaN(valor) || valor <= 0) { return defecto; }
     return valor;
   }
 
@@ -332,21 +316,26 @@ $(document).ready(function() {
     let codigo = $("#id_codigo").val().trim();
 
     if (!codigo) {
-      $("#barcode_preview").html("");
-      $("#texto_preview").html("");
+      $("#barcode_preview").html("").hide();
+      $("#barcode_empty_state").show();
+      $("#barcode_frame").removeClass("has-code");
       $("#area_impresion").html("");
       return;
     }
 
-    JsBarcode("#barcode_preview", codigo, {
-      format: "CODE128",
-      width: 2,
-      height: 90,
-      displayValue: false,
-      margin: 0
-    });
+    $("#barcode_empty_state").hide();
+    $("#barcode_preview").show();
+    $("#barcode_frame").addClass("has-code");
 
-    $("#texto_preview").text(codigo);
+    JsBarcode("#barcode_preview", codigo, {
+      format      : "CODE128",
+      width       : 2,
+      height      : 80,
+      displayValue: true,
+      fontSize    : 14,
+      textMargin  : 4,
+      margin      : 6
+    });
   }
 
   function generarVistaImpresion() {
@@ -375,58 +364,58 @@ $(document).ready(function() {
     if (filas < 1) filas = 1;
 
     let etiquetasPorHoja = columnas * filas;
-    let totalHojas = Math.ceil(config.cantidad / etiquetasPorHoja);
+
+    if (config.cantidad > etiquetasPorHoja) {
+      config.cantidad = etiquetasPorHoja;
+      $("#cantidad_etiquetas").val(etiquetasPorHoja);
+    }
 
     let html = "";
     let contador = 1;
 
-    for (let h = 1; h <= totalHojas; h++) {
+    html += `
+      <div class="print-sheet" style="
+        width:${config.hojaAncho}mm;
+        min-height:${config.hojaAlto}mm;
+        max-height:${config.hojaAlto}mm;
+        padding:${config.margenHoja}mm;
+        gap:${config.separacion}mm;
+      ">
+    `;
+
+    for (let i = 1; i <= config.cantidad; i++) {
       html += `
-        <div class="print-sheet" style="
-          width:${config.hojaAncho}mm;
-          min-height:${config.hojaAlto}mm;
-          max-height:${config.hojaAlto}mm;
-          padding:${config.margenHoja}mm;
-          gap:${config.separacion}mm;
-        ">
+        <div class="barcode-label" style="width:${config.etiquetaAncho}mm; height:${config.etiquetaAlto}mm;">
+          <svg id="barcode_print_${contador}"></svg>
+        </div>
       `;
-
-      for (let i = 1; i <= etiquetasPorHoja && contador <= config.cantidad; i++) {
-        html += `
-          <div class="barcode-label" style="
-            width:${config.etiquetaAncho}mm;
-            height:${config.etiquetaAlto}mm;
-          ">
-            <div class="barcode-text" style="font-size:${config.textoFontSize}px;">
-              ${codigo}
-            </div>
-            <svg id="barcode_print_${contador}"></svg>
-          </div>
-        `;
-        contador++;
-      }
-
-      html += `</div>`;
+      contador++;
     }
+
+    html += `</div>`;
 
     $("#area_impresion").html(html);
 
     for (let i = 1; i <= config.cantidad; i++) {
-      JsBarcode(`#barcode_print_${i}`, codigo, {
-        format: "CODE128",
-        width: config.barraWidth,
-        height: config.barraHeight,
-        displayValue: false,
-        margin: 0
-      });
+      try {
+        JsBarcode(`#barcode_print_${i}`, codigo, {
+          format      : "CODE128",
+          width       : config.barraWidth,
+          height      : config.barraHeight,
+          displayValue: true,
+          fontSize    : config.textoFontSize,
+          textMargin  : 3,
+          margin      : 0
+        });
+      } catch(e) { console.warn(e); }
     }
+
+    $(".barcode-label svg").css({ width: "100%", height: "auto" });
   }
 
   function aplicarTamanoPaginaImpresion() {
     let config = leerConfiguracionImpresion();
-
     $("#estilo_impresion_dinamico").remove();
-
     $("head").append(`
       <style id="estilo_impresion_dinamico">
         @media print {
@@ -459,11 +448,7 @@ $(document).ready(function() {
       },
       error: function(xhr) {
         let mensaje = "No se pudo generar el código de barra padre.";
-
-        if (xhr.responseJSON && xhr.responseJSON.error) {
-          mensaje = xhr.responseJSON.error;
-        }
-
+        if (xhr.responseJSON && xhr.responseJSON.error) { mensaje = xhr.responseJSON.error; }
         alert(mensaje);
       }
     });
@@ -475,8 +460,74 @@ $(document).ready(function() {
 
   $("#btn_imprimir_etiquetas").on("click", function() {
     generarVistaImpresion();
-    aplicarTamanoPaginaImpresion();
-    window.print();
+
+    let config = leerConfiguracionImpresion();
+    let contenido = document.getElementById("area_impresion").innerHTML;
+
+    let ventana = window.open("", "_blank");
+
+    ventana.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Imprimir Código de Barra</title>
+        <style>
+          @page {
+            size: ${config.hojaAncho}mm ${config.hojaAlto}mm;
+            margin: 0;
+          }
+          html, body {
+            margin: 0; padding: 0;
+            width: ${config.hojaAncho}mm;
+            height: ${config.hojaAlto}mm;
+            overflow: hidden;
+          }
+          .print-sheet {
+            width: ${config.hojaAncho}mm !important;
+            height: ${config.hojaAlto}mm !important;
+            margin: 0 !important;
+            padding: ${config.margenHoja}mm !important;
+            box-sizing: border-box;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            justify-content: flex-start;
+            gap: ${config.separacion}mm;
+            overflow: hidden;
+            page-break-after: avoid;
+            break-after: avoid;
+          }
+          .barcode-label {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background: white;
+            box-sizing: border-box;
+            padding: 1.5mm;
+            page-break-inside: avoid;
+            break-inside: avoid;
+            border: none;
+          }
+          .barcode-label svg {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+          }
+        </style>
+      </head>
+      <body>${contenido}</body>
+      </html>
+    `);
+
+    ventana.document.close();
+
+    ventana.onload = function() {
+      ventana.focus();
+      ventana.print();
+      ventana.close();
+    };
   });
 
   $("#cantidad_etiquetas, #hoja_ancho_mm, #hoja_alto_mm, #etiqueta_ancho_mm, #etiqueta_alto_mm, #margen_hoja_mm, #separacion_mm, #barra_width, #barra_height, #texto_font_size").on("change keyup", function() {

@@ -1,14 +1,18 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'produccion:codigo_barra_padre_listar' as p_cbp %}
+{% if p_cbp %}
 <li>
   <a>
     <i class="fa fa-barcode"></i>
-    Producción
+    Codigo Barra
     <span class="fa fa-chevron-down"></span>
   </a>
   <ul class="nav child_menu">
     <li>
       <a href="{% url 'produccion:codigo_barra_padre_listar' %}">
-        Centro Código Barra Padre
+        Centro Código Barra 
       </a>
     </li>
   </ul>
 </li>
+{% endif %}

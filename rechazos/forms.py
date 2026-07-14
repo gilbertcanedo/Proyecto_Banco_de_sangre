@@ -1,5 +1,5 @@
 from django import forms
-from .models import PosibleRechazo, RechazoDonante
+from .models import PosibleRechazo, RechazoDonante, MotivoBaja
 
 
 class PosibleRechazoForm(forms.ModelForm):
@@ -48,3 +48,22 @@ class RechazoDonanteForm(forms.ModelForm):
                 "rows": 4
             }),
         }
+
+
+class MotivoBajaForm(forms.ModelForm):
+    class Meta:
+        model = MotivoBaja
+        fields = ["nombre", "descripcion"]
+
+        widgets = {
+            "nombre": forms.TextInput(attrs={"class": "form-control"}),
+            "descripcion": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+        }
+
+
+class AnulacionBajaForm(forms.Form):
+    motivo_anulacion = forms.CharField(
+        label="Motivo de anulación",
+        widget=forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+        min_length=5,
+    )

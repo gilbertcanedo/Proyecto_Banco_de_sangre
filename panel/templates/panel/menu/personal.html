@@ -1,0 +1,39 @@
+{% load permisos_tags %}
+{% tiene_permiso request 'personal:personal_listar'    as p_pers %}
+{% tiene_permiso request 'personal:grupo_listar'       as p_roles %}
+{% tiene_permiso request 'personal:personal_auditoria' as p_audit %}
+{% if p_pers or p_roles or p_audit %}
+<li>
+  <a>
+    <i class="fa fa-id-badge"></i>
+    Personal
+    <span class="fa fa-chevron-down"></span>
+  </a>
+  <ul class="nav child_menu">
+    {% if p_pers %}
+    <li>
+      <a href="{% url 'personal:personal_listar' %}">
+        <i class="fa fa-users"></i>
+        Personal Responsable
+      </a>
+    </li>
+    {% endif %}
+    {% if p_roles %}
+    <li>
+      <a href="{% url 'personal:grupo_listar' %}">
+        <i class="fa fa-user-secret"></i>
+        Gestión de Roles
+      </a>
+    </li>
+    {% endif %}
+    {% if p_audit %}
+    <li>
+      <a href="{% url 'personal:personal_auditoria' %}">
+        <i class="fa fa-history"></i>
+        Auditoría
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+{% endif %}

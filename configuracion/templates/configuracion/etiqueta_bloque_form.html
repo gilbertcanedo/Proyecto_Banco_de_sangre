@@ -1,0 +1,186 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-object-group"></i>
+          {{ titulo }}
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="alert alert-info">
+          <strong>Plantilla:</strong> {{ plantilla.nombre }} <br>
+          Las coordenadas X/Y se miden en milímetros desde la esquina superior izquierda.
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          {% if form.errors %}
+            <div class="alert alert-danger">
+              Revise los campos marcados.
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="row">
+
+            <div class="col-md-6 col-sm-12">
+              <div class="form-group">
+                <label>Nombre del bloque</label>
+                {{ form.nombre }}
+                {{ form.nombre.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+              <div class="form-group">
+                <label>Activo</label><br>
+                {{ form.activo }}
+                {{ form.activo.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+              <div class="form-group">
+                <label>Orden</label>
+                {{ form.orden }}
+                {{ form.orden.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+              <div class="form-group">
+                <label>Borde</label><br>
+                {{ form.mostrar_borde }}
+                {{ form.mostrar_borde.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Tipo de bloque</label>
+                {{ form.tipo_bloque }}
+                {{ form.tipo_bloque.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Campo dinámico</label>
+                {{ form.campo_origen }}
+                {{ form.campo_origen.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Alineación</label>
+                {{ form.alineacion }}
+                {{ form.alineacion.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label>Texto fijo</label>
+                {{ form.texto_fijo }}
+                {{ form.texto_fijo.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+              <div class="form-group">
+                <label>X mm</label>
+                {{ form.x_mm }}
+                {{ form.x_mm.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+              <div class="form-group">
+                <label>Y mm</label>
+                {{ form.y_mm }}
+                {{ form.y_mm.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+              <div class="form-group">
+                <label>Ancho mm</label>
+                {{ form.ancho_mm }}
+                {{ form.ancho_mm.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+              <div class="form-group">
+                <label>Alto mm</label>
+                {{ form.alto_mm }}
+                {{ form.alto_mm.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+              <div class="form-group">
+                <label>Tamaño fuente</label>
+                {{ form.tamano_fuente }}
+                {{ form.tamano_fuente.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+              <div class="form-group">
+                <label>Negrita</label><br>
+                {{ form.negrita }}
+                {{ form.negrita.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+              <div class="form-group">
+                <label>Alto código barras mm</label>
+                {{ form.barcode_altura_mm }}
+                {{ form.barcode_altura_mm.errors }}
+              </div>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+              <div class="form-group">
+                <label>Grosor código barras</label>
+                {{ form.barcode_grosor }}
+                {{ form.barcode_grosor.errors }}
+              </div>
+            </div>
+
+          </div>
+
+          <button type="submit" class="btn btn-success">
+            <i class="fa fa-save"></i>
+            {{ boton }}
+          </button>
+
+          <a href="{% url 'configuracion:etiqueta_bloques_listar' plantilla.id %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Volver
+          </a>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

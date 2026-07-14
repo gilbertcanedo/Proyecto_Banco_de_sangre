@@ -18,16 +18,37 @@
 
         <div class="text-center mb-8 mt-4">
             <div class="inline-flex mb-4">
-                <img src="{% static 'estadisticas/img/imagenTS.jpg' %}" alt="Logo" class="w-20 h-20 rounded-2xl object-cover shadow-md border-2 border-white">
+                <img src="{% if configuracion_sitio.logo %}{{ configuracion_sitio.logo.url }}{% else %}{% static 'estadisticas/img/imagenTS.jpg' %}{% endif %}" alt="Logo" class="w-20 h-20 rounded-2xl object-cover shadow-md border-2 border-white">
             </div>
             <h2 class="text-2xl font-extrabold text-slate-800 tracking-tight">Acceso</h2>
             <p class="text-slate-500 text-sm mt-1">Ingrese sus credenciales para continuar</p>
         </div>
 
-        {% if form.errors %}
-        <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm flex items-center animate-pulse">
-            <i class="fas fa-exclamation-circle mr-3"></i>
-            <span>Usuario o contraseña incorrectos.</span>
+        {% if bloqueado %}
+        <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm">
+            <div class="flex items-start">
+                <i class="fas fa-lock mr-3 mt-1 text-lg flex-shrink-0"></i>
+                <div>
+                    <strong>Acceso bloqueado temporalmente.</strong>
+                    <p class="mt-1">Superó el límite de {{ intentos_max }} intentos fallidos. Por seguridad, el acceso está suspendido por {{ minutos_bloqueo }} minutos. Intente nuevamente más tarde o contacte al administrador.</p>
+                </div>
+            </div>
+        </div>
+        {% elif form.errors %}
+        <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm">
+            <div class="flex items-start">
+                <i class="fas fa-exclamation-circle mr-3 mt-1 flex-shrink-0"></i>
+                <div>
+                    <span>Usuario o contraseña incorrectos.</span>
+                    {% if intentos_restantes is not None %}
+                        {% if intentos_restantes == 1 %}
+                        <p class="mt-1 font-semibold">Advertencia: solo le queda 1 intento antes del bloqueo temporal.</p>
+                        {% elif intentos_restantes <= 3 %}
+                        <p class="mt-1">Intentos restantes antes del bloqueo: {{ intentos_restantes }}.</p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
         </div>
         {% endif %}
 
@@ -50,7 +71,12 @@
                     <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 group-focus-within:text-blue-500 transition-colors">
                         <i class="fas fa-lock"></i>
                     </span>
-                    {% render_field form.password class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-sm" placeholder="••••••••" %}
+                    {% render_field form.password id="id_password" class="w-full pl-11 pr-11 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-sm" placeholder="••••••••" %}
+                    <button type="button" id="btn-toggle-password"
+                            class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-blue-500 transition-colors"
+                            tabindex="-1" aria-label="Mostrar u ocultar contraseña">
+                        <i id="icono-ojo" class="fas fa-eye"></i>
+                    </button>
                 </div>
             </div>
 
@@ -63,14 +89,31 @@
         </form>
 
         <div class="mt-8 pt-6 border-t border-slate-100 text-center">
-            <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-4">
+            <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2">
                 <i class="fas fa-shield-alt mr-1 text-blue-300"></i> Área de salud restringida
             </p>
-            
+            <p class="text-[10px] text-slate-400 mb-4">
+                ¿Problemas para acceder? Contacte al administrador del sistema.
+            </p>
             <a href="{% url 'home' %}" class="text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors uppercase tracking-tighter">
                 Regresar a la página principal
             </a>
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    var btn   = document.getElementById('btn-toggle-password');
+    var campo = document.getElementById('id_password');
+    var icono = document.getElementById('icono-ojo');
+    if (btn && campo && icono) {
+        btn.addEventListener('click', function () {
+            var visible = campo.type === 'text';
+            campo.type  = visible ? 'password' : 'text';
+            icono.className = visible ? 'fas fa-eye' : 'fas fa-eye-slash';
+        });
+    }
+})();
+</script>
 {% endblock %}

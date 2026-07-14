@@ -1,0 +1,157 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-cubes"></i>
+          Almacenamiento de Unidad
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <form method="post" action="{% url 'inventario:almacenamiento_registrar' %}">
+          {% csrf_token %}
+
+          <div class="row">
+
+            <div class="col-md-4 col-sm-12">
+              <div class="form-group">
+                <label>Código de Barras</label>
+                <input type="text" id="codigo_barras" name="codigo" class="form-control" autofocus required>
+              </div>
+            </div>
+
+            <div class="col-md-2 col-sm-12" style="margin-top:25px;">
+              <button type="button" id="btn_buscar_codigo" class="btn btn-primary">
+                <i class="fa fa-search"></i>
+                Buscar
+              </button>
+            </div>
+
+          </div>
+
+          <div id="datos_unidad" style="display:none; margin-top:15px;">
+            <div class="alert alert-info">
+              <strong>Código:</strong> <span id="info_codigo"></span><br>
+              <strong>Tipo:</strong> <span id="info_tipo"></span><br>
+              <strong>Hemocomponente:</strong> <span id="info_hemocomponente"></span><br>
+              <strong>Grupo:</strong> <span id="info_grupo"></span><br>
+              <strong>Volumen:</strong> <span id="info_volumen"></span><br>
+              <strong>Vencimiento:</strong> <span id="info_vencimiento"></span>
+            </div>
+
+            <div class="row">
+
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label>Equipo de Almacenamiento</label>
+                  <select id="equipo_id" class="form-control" required>
+                    <option value="">Seleccione equipo...</option>
+                    {% for equipo in equipos %}
+                      <option value="{{ equipo.id }}">
+                        {{ equipo }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label>Posición Libre</label>
+                  <select id="tipo_posicion_id" name="tipo_posicion_id" class="form-control" required>
+                    <option value="">Seleccione una posición...</option>
+                  </select>
+                </div>
+              </div>
+
+            </div>
+
+            <button type="submit" class="btn btn-success">
+              <i class="fa fa-save"></i>
+              Guardar Almacenamiento
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  $("#btn_buscar_codigo").on("click", function() {
+    let codigo = $("#codigo_barras").val();
+
+    $.ajax({
+      url: "{% url 'inventario:almacenamiento_buscar_codigo' %}",
+      method: "GET",
+      data: {
+        codigo: codigo
+      },
+      success: function(data) {
+        $("#datos_unidad").show();
+
+        $("#info_codigo").text(data.codigo);
+        $("#info_tipo").text(data.tipo);
+        $("#info_hemocomponente").text(data.hemocomponente);
+        $("#info_grupo").text(data.grupo);
+        $("#info_volumen").text(data.volumen);
+        $("#info_vencimiento").text(data.vencimiento);
+      },
+      error: function(xhr) {
+        let mensaje = "No se pudo buscar la unidad.";
+
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          mensaje = xhr.responseJSON.error;
+        }
+
+        alert(mensaje);
+        $("#datos_unidad").hide();
+      }
+    });
+  });
+
+  $("#equipo_id").on("change", function() {
+    let equipoId = $(this).val();
+
+    $("#tipo_posicion_id").html('<option value="">Cargando posiciones...</option>');
+
+    $.ajax({
+      url: "{% url 'inventario:posiciones_libres_por_equipo' %}",
+      method: "GET",
+      data: {
+        equipo_id: equipoId
+      },
+      success: function(data) {
+        let opciones = '<option value="">Seleccione una posición...</option>';
+
+        data.posiciones.forEach(function(p) {
+          opciones += `<option value="${p.id}">${p.texto}</option>`;
+        });
+
+        $("#tipo_posicion_id").html(opciones);
+      }
+    });
+  });
+
+});
+</script>
+{% endblock %}

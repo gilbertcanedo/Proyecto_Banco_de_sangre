@@ -1,0 +1,395 @@
+{% extends 'panel/index_master.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-md-12 col-sm-12">
+    <div class="x_panel">
+
+      <div class="x_title">
+        <h2>
+          <i class="fa fa-child"></i>
+          Registro de Fraccionamiento Pediátrico
+        </h2>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="x_content">
+
+        {% include "panel/componentes/mensajes.html" %}
+
+        <form method="post" id="form_pediatrico">
+          {% csrf_token %}
+          <input type="hidden" name="fracciones_json" id="fracciones_json">
+
+          <div class="x_panel">
+            <div class="x_title">
+              <h2>
+                <i class="fa fa-barcode"></i>
+                Datos de Bolsa Origen
+              </h2>
+              <div class="clearfix"></div>
+            </div>
+
+            <div class="x_content">
+              <div class="row">
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Código Hemocomponente</label>
+                    <input type="text" class="form-control" value="{{ bolsa.codigo_hijo }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Donante</label>
+                    <input type="text" class="form-control" value="***************************" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Código Donante</label>
+                    <input type="text" class="form-control" value="{{ donacion.donante_fk.codigo_donante|default:'-' }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Grupo Sanguíneo</label>
+                    <input type="text" class="form-control" value="{{ bolsa.id_grupo_sanguineo }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Lote</label>
+                    <input type="text" class="form-control" value="{{ extraccion.lote|default:'-' }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Tubuladura</label>
+                    <input type="text" class="form-control" value="{{ extraccion.numero_tubuladura|default:'-' }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Hemocomponente Origen</label>
+                    <input type="text" class="form-control" value="{{ bolsa.tipo_hemocomponente_fk }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Fecha Fraccionamiento Origen</label>
+                    <input type="date" class="form-control" value="{{ bolsa.fecha_fraccionamiento|date:'Y-m-d' }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Hora Fraccionamiento Origen</label>
+                    <input type="time" class="form-control" value="{{ bolsa.hora_fraccionamiento|time:'H:i' }}" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12">
+                  <div class="form-group">
+                    <label>Volumen Origen</label>
+                    <input type="text" class="form-control" value="{{ bolsa.volumen_fk }}" readonly>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <div class="x_panel">
+            <div class="x_title">
+              <h2>
+                <i class="fa fa-plus"></i>
+                Nueva Fracción Pediátrica
+              </h2>
+              <div class="clearfix"></div>
+            </div>
+
+            <div class="x_content">
+              <div class="row">
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Cantidad / Volumen ml</label>
+                    <input type="number" id="cantidad" class="form-control" min="1">
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Variante / Sufijo</label>
+                    <select id="variante_id" class="form-control">
+                      <option value="">Seleccione...</option>
+                      {% for v in variantes %}
+                        <option value="{{ v.id }}"
+                                data-sufijo="{{ v.sufijo }}">
+                          {{ v.tipo_hemocomponente_fk }} - {{ v.sufijo }} {{ v.descripcion|default:"" }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Código Pediátrico Generado</label>
+                    <input type="text" id="codigo_generado" class="form-control" readonly>
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Fecha Fraccionamiento</label>
+                    <input type="date" id="fecha_fraccionamiento" class="form-control" value="{{ bolsa.fecha_fraccionamiento|date:'Y-m-d' }}">
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Hora Fraccionamiento</label>
+                    <input type="time" id="hora_fraccionamiento" class="form-control" value="{{ bolsa.hora_fraccionamiento|time:'H:i' }}">
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Días Vencimiento</label>
+                    <input type="number" id="dias_vencimiento" class="form-control" min="1" value="1">
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Fecha Vencimiento</label>
+                    <input type="date" id="fecha_vencimiento" class="form-control">
+                  </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12">
+                  <div class="form-group">
+                    <label>Hora Vencimiento</label>
+                    <input type="time" id="hora_vencimiento" class="form-control" value="{{ bolsa.hora_fraccionamiento|time:'H:i' }}">
+                  </div>
+                </div>
+
+                <div class="col-md-4 col-sm-12" style="margin-top:25px;">
+                  <button type="button" id="btn_agregar" class="btn btn-primary">
+                    <i class="fa fa-plus"></i>
+                    Agregar Fracción
+                  </button>
+
+                  <button type="button" id="btn_limpiar" class="btn btn-secondary">
+                    <i class="fa fa-eraser"></i>
+                    Limpiar
+                  </button>
+                </div>
+
+              </div>
+
+              <hr>
+
+              <div class="alert alert-warning">
+                La suma de las fracciones pediátricas no debe superar el volumen de la bolsa origen.
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-bordered table-striped" id="tabla_fracciones">
+                  <thead>
+                    <tr>
+                      <th>Nro.</th>
+                      <th>Cantidad ml</th>
+                      <th>Variante</th>
+                      <th>Código Pediátrico</th>
+                      <th>Fraccionamiento</th>
+                      <th>Vencimiento</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+
+              <button type="submit" class="btn btn-success">
+                <i class="fa fa-save"></i>
+                Registrar Todo
+              </button>
+
+              <a href="{% url 'procesamiento:pediatrico_panel' %}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i>
+                Volver
+              </a>
+
+            </div>
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+
+  const CODIGO_ORIGEN = "{{ bolsa.codigo_hijo }}";
+  let fracciones = [];
+
+  function generarCodigoPediatrico(sufijo) {
+    if (!sufijo) return "";
+    return CODIGO_ORIGEN.substring(0, 13) + sufijo;
+  }
+
+  function calcularFechaVencimiento() {
+    let fecha = $("#fecha_fraccionamiento").val();
+    let dias = parseInt($("#dias_vencimiento").val()) || 0;
+
+    if (!fecha || !dias) {
+      $("#fecha_vencimiento").val("");
+      return;
+    }
+
+    let f = new Date(fecha + "T00:00:00");
+    f.setDate(f.getDate() + dias);
+
+    let yyyy = f.getFullYear();
+    let mm = String(f.getMonth() + 1).padStart(2, "0");
+    let dd = String(f.getDate()).padStart(2, "0");
+
+    $("#fecha_vencimiento").val(`${yyyy}-${mm}-${dd}`);
+  }
+
+  function actualizarCodigoGenerado() {
+    let sufijo = $("#variante_id option:selected").data("sufijo") || "";
+    $("#codigo_generado").val(generarCodigoPediatrico(sufijo));
+  }
+
+  function limpiarFormularioFila() {
+    $("#cantidad").val("");
+    $("#variante_id").val("");
+    $("#codigo_generado").val("");
+  }
+
+  function renderTabla() {
+    let tbody = $("#tabla_fracciones tbody");
+    tbody.html("");
+
+    fracciones.forEach(function(f, index) {
+      tbody.append(`
+        <tr>
+          <td>${index + 1}</td>
+          <td>${f.cantidad}</td>
+          <td>${f.variante_texto}</td>
+          <td><strong>${f.codigo}</strong></td>
+          <td>${f.fecha_fraccionamiento} ${f.hora_fraccionamiento || ""}</td>
+          <td>${f.fecha_vencimiento} ${f.hora_vencimiento || ""}</td>
+          <td>
+            <button type="button" class="btn btn-danger btn-sm btn-quitar" data-index="${index}">
+              <i class="fa fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `);
+    });
+  }
+
+  $("#variante_id").on("change", actualizarCodigoGenerado);
+  $("#fecha_fraccionamiento, #dias_vencimiento").on("change keyup", calcularFechaVencimiento);
+
+  $("#hora_fraccionamiento").on("change", function() {
+    $("#hora_vencimiento").val($(this).val());
+  });
+
+  calcularFechaVencimiento();
+
+  $("#btn_agregar").on("click", function() {
+    let cantidad = parseInt($("#cantidad").val()) || 0;
+    let varianteId = $("#variante_id").val();
+    let varianteOption = $("#variante_id option:selected");
+    let sufijo = varianteOption.data("sufijo");
+    let codigo = generarCodigoPediatrico(sufijo);
+
+    let fechaFraccionamiento = $("#fecha_fraccionamiento").val();
+    let horaFraccionamiento = $("#hora_fraccionamiento").val();
+    let fechaVencimiento = $("#fecha_vencimiento").val();
+    let horaVencimiento = $("#hora_vencimiento").val();
+
+    if (!cantidad || cantidad <= 0) {
+      alert("Debe ingresar una cantidad válida.");
+      return;
+    }
+
+    if (!varianteId) {
+      alert("Debe seleccionar una variante.");
+      return;
+    }
+
+    if (!codigo) {
+      alert("No se pudo generar el código pediátrico.");
+      return;
+    }
+
+    if (!fechaFraccionamiento || !fechaVencimiento) {
+      alert("Debe indicar fecha de fraccionamiento y fecha de vencimiento.");
+      return;
+    }
+
+    if (fracciones.some(f => f.codigo === codigo)) {
+      alert("Ya existe una fracción con ese código pediátrico en la lista.");
+      return;
+    }
+
+    fracciones.push({
+      cantidad: cantidad,
+      variante_id: varianteId,
+      variante_texto: varianteOption.text().trim(),
+      codigo: codigo,
+      fecha_fraccionamiento: fechaFraccionamiento,
+      hora_fraccionamiento: horaFraccionamiento,
+      dias_vencimiento: $("#dias_vencimiento").val(),
+      fecha_vencimiento: fechaVencimiento,
+      hora_vencimiento: horaVencimiento,
+    });
+
+    renderTabla();
+    limpiarFormularioFila();
+  });
+
+  $("#btn_limpiar").on("click", limpiarFormularioFila);
+
+  $(document).on("click", ".btn-quitar", function() {
+    let index = $(this).data("index");
+    fracciones.splice(index, 1);
+    renderTabla();
+  });
+
+  $("#form_pediatrico").on("submit", function(e) {
+    if (fracciones.length === 0) {
+      e.preventDefault();
+      alert("Debe agregar al menos una fracción pediátrica.");
+      return;
+    }
+
+    $("#fracciones_json").val(JSON.stringify(fracciones));
+  });
+
+});
+</script>
+{% endblock %}

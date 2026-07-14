@@ -1,0 +1,118 @@
+{% extends 'panel/index_master.html' %}
+
+{% block extra_css %}
+<style>
+  .seccion-cabecera  { background: #f5f7fa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 18px 20px 10px; margin-bottom: 20px; }
+  .divider-seccion   { border-top: 2px solid #e0e0e0; margin: 20px 0 18px; }
+  .productos-placeholder { background: #fafafa; border: 2px dashed #d0d0d0; border-radius: 6px; padding: 30px; text-align: center; color: #aaa; }
+  .productos-placeholder i { font-size: 36px; display: block; margin-bottom: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="x_panel">
+      <div class="x_title">
+        <h2><i class="fa fa-user-md"></i> {{ titulo }}</h2>
+        <div class="clearfix"></div>
+      </div>
+      <div class="x_content">
+        {% include "panel/componentes/mensajes.html" %}
+
+        <div class="seccion-cabecera">
+          <h5 style="margin-top:0; margin-bottom:14px; color:#555;">
+            <i class="fa fa-edit"></i> Datos del Paciente y Entrega
+          </h5>
+          <form method="post">
+            {% csrf_token %}
+            <div class="row">
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>{{ form.numero_solicitud.label }}</label>
+                  {{ form.numero_solicitud }}
+                </div>
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>{{ form.fecha_entrega.label }}</label>
+                  {{ form.fecha_entrega }}
+                </div>
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>{{ form.hora_entrega.label }}</label>
+                  {{ form.hora_entrega }}
+                </div>
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                  <label>{{ form.tipo_cambio_moneda_oficial.label }}</label>
+                  {{ form.tipo_cambio_moneda_oficial }}
+                  <small class="text-muted">{{ form.tipo_cambio_moneda_oficial.help_text }}</small>
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form.nombre_paciente.label }}</label>
+                  {{ form.nombre_paciente }}
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form.documento.label }}</label>
+                  {{ form.documento }}
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form.hospital_fk.label }}</label>
+                  {{ form.hospital_fk }}
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="form-group">
+                  <label>{{ form.tipo_paciente_fk.label }}</label>
+                  {{ form.tipo_paciente_fk }}
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-12">
+                {% if entrega %}
+                <button type="submit" class="btn btn-warning btn-sm">
+                  <i class="fa fa-save"></i> Guardar Edición
+                </button>
+                <a href="{% url 'despachos_pacientes:entrega_paciente_detalle' entrega.pk %}" class="btn btn-default btn-sm">
+                  Cancelar
+                </a>
+                {% else %}
+                <button type="submit" class="btn btn-success btn-sm">
+                  <i class="fa fa-save"></i> Guardar y Continuar
+                </button>
+                <a href="{% url 'despachos_pacientes:entrega_paciente_panel' %}" class="btn btn-default btn-sm">
+                  <i class="fa fa-arrow-left"></i> Cancelar
+                </a>
+                {% endif %}
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="divider-seccion"></div>
+
+        <h5><i class="fa fa-list-ul"></i> Productos Solicitados</h5>
+        <div class="productos-placeholder">
+          <i class="fa fa-lock"></i>
+          <strong>Guarde primero los datos del paciente</strong><br>
+          <span style="font-size:13px;">
+            Una vez guardada la entrega, podrá agregar los productos solicitados
+            y escanear las unidades.
+          </span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

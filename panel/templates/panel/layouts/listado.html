@@ -22,9 +22,12 @@
         <div class="banco-actions">
           {% block acciones_listado %}
           {% endblock %}
+          <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.location.reload();">
+            <i class="fa fa-sync-alt"></i> Actualizar
+          </button>
         </div>
 
-        <br>
+        {% block filtros_listado %}{% endblock %}
 
         <div class="table-responsive">
           {% block tabla_listado %}

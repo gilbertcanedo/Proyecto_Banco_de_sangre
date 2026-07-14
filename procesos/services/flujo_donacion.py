@@ -353,33 +353,18 @@ def habilitar_etapas_siguientes(donacion, nombre_etapa_origen):
 
     etapas_habilitadas = []
 
+    pre_serologia = getattr(donacion, 'extraccion_previa_serologia', False)
+
     for flujo in flujos:
-        nombre_destino = flujo.etapa_destino_fk.nombre
-
-        # Regla especial:
-        # Desde TAMIZAJE PRE-LABORATORIAL existen, además del camino normal
-        # hacia TAMIZAJE CLINICO, filas de FlujoEtapa configuradas para el
-        # camino alterno de serología previa (LABORATORIO INMUNOSEROLOGIA y
-        # LABORATORIO INMUNOHEMATOLOGIA). De esas:
-        #   - TAMIZAJE CLINICO siempre debe habilitarse (con o sin pre-serología),
-        #     para no bloquear el flujo normal de la donación.
-        #   - LABORATORIO INMUNOSEROLOGIA solo debe habilitarse en paralelo
-        #     cuando la donación tiene extraccion_previa_serologia=True.
-        #   - LABORATORIO INMUNOHEMATOLOGIA nunca debe habilitarse desde aquí:
-        #     solo corresponde después de EXTRACCION.
-        if nombre_etapa_origen == "TAMIZAJE PRE-LABORATORIAL":
-            if nombre_destino == "LABORATORIO INMUNOHEMATOLOGIA":
-                continue
-
-            if (
-                nombre_destino == "LABORATORIO INMUNOSEROLOGIA"
-                and not donacion.extraccion_previa_serologia
-            ):
-                continue
+        # Evaluar condición del flujo según el tipo de donación
+        if flujo.condicion == 'SOLO_CON_PRE_SEROLOGIA' and not pre_serologia:
+            continue
+        if flujo.condicion == 'SOLO_SIN_PRE_SEROLOGIA' and pre_serologia:
+            continue
 
         control = habilitar_etapa_control(
             donacion,
-            nombre_destino
+            flujo.etapa_destino_fk.nombre
         )
 
         etapas_habilitadas.append(control)
@@ -466,6 +451,69 @@ def procesar_resultado_inmunoserologia(
 
         return rechazo
     
+def revertir_etapa(donacion, nombre_etapa):
+    """
+    Revierte una etapa COMPLETADA a HABILITADA y elimina sus etapas descendientes.
+    Lanza ValidationError si alguna etapa posterior ya está COMPLETADA (no se puede deshacer).
+    Devuelve el DonacionEtapaControl revertido.
+    """
+    from django.core.exceptions import ValidationError
+    from procesos.models import DonacionEtapaControl
+
+    control = DonacionEtapaControl.objects.filter(
+        donacion_fk=donacion,
+        etapa_fk__nombre=nombre_etapa
+    ).first()
+
+    if not control or control.estado != "COMPLETADA":
+        raise ValidationError(
+            f"La etapa '{nombre_etapa}' no está en estado COMPLETADA y no puede revertirse."
+        )
+
+    # Etapas que se habilitaron AL COMPLETAR esta etapa (sus descendientes directos)
+    etapas_destino = list(
+        FlujoEtapa.objects.filter(etapa_origen_fk__nombre=nombre_etapa, activo=True)
+        .values_list('etapa_destino_fk__nombre', flat=True)
+    )
+
+    # No permitir revertir si alguna etapa descendiente ya está COMPLETADA
+    completadas = DonacionEtapaControl.objects.filter(
+        donacion_fk=donacion,
+        etapa_fk__nombre__in=etapas_destino,
+        estado="COMPLETADA"
+    )
+    if completadas.exists():
+        nombres = ", ".join(c.etapa_fk.nombre for c in completadas.select_related('etapa_fk'))
+        raise ValidationError(
+            f"No se puede revertir '{nombre_etapa}' porque las siguientes etapas ya están "
+            f"completadas: {nombres}. Revierta esas etapas primero."
+        )
+
+    # Eliminar los DonacionEtapaControl descendientes (estaban HABILITADA/BLOQUEADA)
+    DonacionEtapaControl.objects.filter(
+        donacion_fk=donacion,
+        etapa_fk__nombre__in=etapas_destino
+    ).delete()
+
+    # Revertir la etapa actual a HABILITADA
+    control.estado = "HABILITADA"
+    control.fecha_completado = None
+    control.save(update_fields=["estado", "fecha_completado"])
+
+    # Regresar donacion.etapa_fk a la etapa predecesora (origen en FlujoEtapa con SIEMPRE)
+    flujo_origen = (
+        FlujoEtapa.objects
+        .filter(etapa_destino_fk__nombre=nombre_etapa, condicion='SIEMPRE', activo=True)
+        .select_related('etapa_origen_fk')
+        .first()
+    )
+    if flujo_origen:
+        donacion.etapa_fk = flujo_origen.etapa_origen_fk
+        donacion.save(update_fields=['etapa_fk'])
+
+    return control
+
+
 def guardar_tamizaje_pre_laboratorial(donacion):
 
     habilitar_etapa_control(
@@ -598,22 +646,43 @@ def guardar_fraccionamiento(donacion):
 
     return etapas
 
+def _avanzar_etapa_si_habilitada(donacion, nombre_etapa):
+    from procesos.models import DonacionEtapaControl
+    ctrl = DonacionEtapaControl.objects.filter(
+        donacion_fk=donacion, etapa_fk__nombre=nombre_etapa
+    ).first()
+    if not ctrl or ctrl.estado != "HABILITADA":
+        return
+    completar_etapa_y_habilitar_siguientes(donacion, nombre_etapa)
+    etapa = Etapa.objects.filter(nombre=nombre_etapa).first()
+    if etapa:
+        donacion.etapa_fk = etapa
+        donacion.save(update_fields=['etapa_fk'])
+
+
 def guardar_almacenamiento(donacion):
-    etapas = completar_etapa_y_habilitar_siguientes(
-        donacion,
-        "ALMACENAMIENTO"
-    )
+    _avanzar_etapa_si_habilitada(donacion, "ALMACENAMIENTO")
 
-    etapa = Etapa.objects.get(
-        nombre="ALMACENAMIENTO"
-    )
 
-    donacion.etapa_fk = etapa
-    donacion.save(
-        update_fields=['etapa_fk']
-    )
+def guardar_fraccionamiento_pediatrico(donacion):
+    _avanzar_etapa_si_habilitada(donacion, "FRACCIONAMIENTO PEDIATRICO")
 
-    return etapas
+
+def guardar_fraccionamiento_lavado(donacion):
+    _avanzar_etapa_si_habilitada(donacion, "FRACCIONAMIENTO LAVADO")
+
+
+def guardar_fraccionamiento_str(donacion):
+    _avanzar_etapa_si_habilitada(donacion, "FRACCIONAMIENTO STR")
+
+
+def guardar_distribucion(donacion):
+    _avanzar_etapa_si_habilitada(donacion, "DISTRIBUCION")
+
+
+def guardar_entrega_paciente(donacion):
+    _avanzar_etapa_si_habilitada(donacion, "ENTREGA A PACIENTE")
+
 
 def guardar_finalizado(donacion):
     completar_etapa_y_habilitar_siguientes(
